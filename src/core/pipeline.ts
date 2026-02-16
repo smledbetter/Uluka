@@ -70,22 +70,25 @@ export async function runPipeline(
     }
   }
 
-  // Extract from README if it exists
-  const readmeFile = files.find(f => /^readme\.md$/i.test(f));
-  if (readmeFile) {
-    try {
-      const readmePath = join(absolutePath, readmeFile);
-      const readmeClaims = await extractClaimsFromReadme(readmePath);
-      claims.push(...readmeClaims);
-    } catch (error) {
-      console.error(`Warning: Could not extract claims from README: ${(error as Error).message}`);
+  // Extract from README if it exists (README.md is not in source file globs, check directly)
+  const readmeCandidates = ['README.md', 'readme.md', 'Readme.md'];
+  for (const readme of readmeCandidates) {
+    const readmePath = join(absolutePath, readme);
+    if (existsSync(readmePath)) {
+      try {
+        const readmeClaims = await extractClaimsFromReadme(readmePath);
+        claims.push(...readmeClaims);
+      } catch (error) {
+        console.error(`Warning: Could not extract claims from README: ${(error as Error).message}`);
+      }
+      break;
     }
   }
 
   // Extract implicit claims from all source files
   for (const [file, content] of sourceCode.entries()) {
     try {
-      const implicitClaims = await extractImplicitClaims(content, file);
+      const implicitClaims = await extractImplicitClaims(file, content);
       claims.push(...implicitClaims);
     } catch (error) {
       console.error(`Warning: Could not extract implicit claims from ${file}: ${(error as Error).message}`);

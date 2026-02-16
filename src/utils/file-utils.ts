@@ -40,6 +40,7 @@ export async function discoverFiles(
       ignore,
       absolute: false,
       onlyFiles: true,
+      suppressErrors: true,
     });
 
     return files;
