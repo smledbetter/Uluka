@@ -79,33 +79,34 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLAM-01 | — | Pending |
-| CLAM-02 | — | Pending |
-| CLAM-03 | — | Pending |
-| CLAM-04 | — | Pending |
-| CLAM-05 | — | Pending |
-| DETC-01 | — | Pending |
-| DETC-02 | — | Pending |
-| DETC-03 | — | Pending |
-| DETC-04 | — | Pending |
-| DETC-05 | — | Pending |
-| CLI-01 | — | Pending |
-| CLI-02 | — | Pending |
-| CLI-03 | — | Pending |
-| CLI-04 | — | Pending |
-| REPT-01 | — | Pending |
-| REPT-02 | — | Pending |
-| REPT-03 | — | Pending |
-| REPT-04 | — | Pending |
-| LANG-01 | — | Pending |
-| LANG-02 | — | Pending |
-| LANG-03 | — | Pending |
+| CLAM-01 | 1 | Pending |
+| CLAM-02 | 1 | Pending |
+| CLAM-03 | 1 | Pending |
+| CLAM-04 | 1 | Pending |
+| CLAM-05 | 1 | Pending |
+| DETC-01 | 1 | Pending |
+| DETC-02 | 1 | Pending |
+| DETC-03 | 1 | Pending |
+| DETC-04 | 1 | Pending |
+| DETC-05 | 1 | Pending |
+| CLI-01 | 1 | Pending |
+| CLI-02 | 1 | Pending |
+| CLI-03 | 1 | Pending |
+| CLI-04 | 1 | Pending |
+| REPT-01 | 1 | Pending |
+| REPT-02 | 1 | Pending |
+| REPT-03 | 1 | Pending |
+| REPT-04 | 1 | Pending |
+| LANG-01 | 1 | Pending |
+| LANG-02 | 1 | Pending |
+| LANG-03 | 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 21 total
-- Mapped to phases: 0
-- Unmapped: 21 ⚠️
+- Mapped to phases: 21
+- Unmapped: 0
 
 ---
+
 *Requirements defined: 2026-02-16*
-*Last updated: 2026-02-16 after initial definition*
+*Last updated: 2026-02-16 after roadmap creation*
