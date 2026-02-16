@@ -9,10 +9,10 @@
 
 **Milestone:** v1 Planning
 **Phase:** 1 of 1 (Claim Verification & Detection MVP)
-**Plan:** 2 of 3 (Foundation & Claim Extraction complete)
+**Plan:** 3 of 3 (Foundation, Claim Extraction, Detection Engine complete)
 **Status:** Executing Phase 1 plans
 
-**Progress:** [===       ] 33% (Plan 01 complete: claim extraction implemented)
+**Progress:** [======    ] 67% (Plans 01-02 complete: claim extraction + detection engine implemented)
 
 ---
 
@@ -20,7 +20,7 @@
 
 | Phase | Goal | Status | Progress |
 |-------|------|--------|----------|
-| 1 | Claim verification, hardcoded secrets, OWASP patterns, CLI, JSON/Markdown reports | In progress | 1/3 plans |
+| 1 | Claim verification, hardcoded secrets, OWASP patterns, CLI, JSON/Markdown reports | In progress | 2/3 plans |
 
 ---
 
@@ -35,6 +35,9 @@
 | Three-tier confidence system (01-01) | high=JSDoc tags, medium=README keywords, low=implicit patterns; enables graded trust | Locked |
 | ts-morph for AST traversal (01-01) | Standard TypeScript AST library; reliable JSDoc comment extraction | Locked |
 | Pattern-based implicit detection (01-01) | 7+ security patterns (auth, crypto, validation) for baseline expectations | Locked |
+| 28 high-confidence rules (01-02) | Quality over quantity approach minimizes false positives; better to start conservative than aggressive | Locked |
+| Regex-only Python detection for MVP (01-02) | AST deferred to Phase 2 for scope management; regex provides 80% value with 20% complexity | Locked |
+| Preserve regex flags in RuleEngine (01-02) | Case-insensitive patterns require flag preservation when adding global flag for matchAll | Locked |
 
 ---
 
@@ -89,19 +92,21 @@
 
 ## Session Continuity
 
-**Last session:** 2026-02-16T19:50:36Z
-- Completed Phase 01 Plan 01: Foundation & Claim Extraction
-- Implemented three-tier claim extraction: JSDoc tags (high), README keywords (medium), implicit patterns (low)
-- Established TypeScript project with ts-morph, zod, vitest
-- All 24 tests passing, TypeScript compiling successfully
-- Created SUMMARY.md with 4 task commits (9c48dde, 3d758a0, fc41d52, 8f619c6)
+**Last session:** 2026-02-16T19:51:39Z
+- Completed Phase 01 Plan 02: Rule-Based Detection Engine
+- Implemented RuleEngine with regex pattern matching and suppression mechanisms
+- Created 28 curated detection rules: 10 secrets, 4 auth, 10 injection, 4 crypto
+- Added Python-specific rules (8 rules) via regex patterns (AST deferred to Phase 2)
+- Built comprehensive rule documentation with examples and remediation guidance
+- All 63 tests passing (39 new detector tests), TypeScript compiling successfully
+- Created SUMMARY.md with 5 task commits (29bfb3e, 378d3a6, 671af0f, 3fdf5c7, 63c1bc2)
 
-**Stopped at:** Completed 01-01-PLAN.md
+**Stopped at:** Completed 01-02-PLAN.md
 
-**Next session:** Execute `/gsd:execute-phase 01-claim-verification-detection-mvp` for Plan 02
-- Implement rule engine foundation
-- Add hardcoded secret detection
-- Add OWASP pattern rules
+**Next session:** Execute `/gsd:execute-phase 01-claim-verification-detection-mvp` for Plan 03
+- Implement verification engine (claim vs reality comparison)
+- Build reporting formatters (JSON, Markdown)
+- Create CLI interface
 
 ---
 
