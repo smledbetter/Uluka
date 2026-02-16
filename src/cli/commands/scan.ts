@@ -2,7 +2,89 @@
  * Scan command - Detect security vulnerabilities
  */
 
-export async function scanCommand(projectPath: string, options: any): Promise<void> {
-  console.log('Scan command - to be implemented in Task 2');
-  process.exit(0);
+import { resolve, join } from 'path';
+import { existsSync } from 'fs';
+import { runPipeline } from '../../core/pipeline.js';
+import { loadConfig } from '../../core/config.js';
+import { renderSummary, renderFindings } from '../../reporters/terminal-reporter.js';
+import { generateSarif, writeSarifReport } from '../../reporters/sarif-reporter.js';
+
+interface ScanOptions {
+  format?: string;
+  verbose?: boolean;
+  quiet?: boolean;
+}
+
+export async function scanCommand(projectPath: string, options: ScanOptions): Promise<void> {
+  const absolutePath = resolve(projectPath);
+
+  if (!existsSync(absolutePath)) {
+    console.error(`Error: Project path does not exist: ${absolutePath}`);
+    process.exit(1);
+  }
+
+  try {
+    // Load config from .ulukarc if exists
+    const configPath = join(absolutePath, '.ulukarc');
+    const config = existsSync(configPath) ? loadConfig(configPath) : loadConfig();
+
+    // Run the pipeline
+    const context = await runPipeline(absolutePath, config);
+
+    // Generate output based on format
+    const format = options.format || 'text';
+
+    if (format === 'json') {
+      // Output JSON to stdout
+      console.log(JSON.stringify({
+        version: '0.1.0',
+        scannedAt: new Date().toISOString(),
+        projectPath: absolutePath,
+        summary: {
+          totalFiles: context.files.length,
+          totalClaims: context.claims.length,
+          totalFindings: context.findings.length,
+        },
+        claims: context.claims,
+        findings: context.findings,
+      }, null, 2));
+    } else if (format === 'sarif') {
+      // Generate SARIF and write to file
+      const sarif = generateSarif(context.findings, absolutePath);
+      const sarifPath = join(absolutePath, 'uluka-report.sarif');
+      await writeSarifReport(sarif, sarifPath);
+      if (!options.quiet) {
+        console.log(`SARIF report written to: ${sarifPath}`);
+      }
+    } else {
+      // Default: terminal output
+      if (!options.quiet) {
+        renderSummary(context.findings, context.claims);
+        console.log('');
+        renderFindings(context.findings, options.verbose || false);
+      }
+
+      // Also write SARIF file
+      const sarif = generateSarif(context.findings, absolutePath);
+      const sarifPath = join(absolutePath, 'uluka-report.sarif');
+      await writeSarifReport(sarif, sarifPath);
+      if (!options.quiet) {
+        console.log('');
+        console.log(`SARIF report: ${sarifPath}`);
+      }
+    }
+
+    // Calculate exit code
+    let exitCode = 0;
+    if (context.findings.length > 0) {
+      const hasCritical = context.findings.some(f => f.severity === 'critical');
+      exitCode = hasCritical ? 2 : 1;
+    }
+
+    process.exit(exitCode);
+  } catch (error) {
+    console.error('Error during scan:', (error as Error).message);
+    console.error((error as Error).stack);
+    process.exit(1);
+  }
 }

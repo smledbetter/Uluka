@@ -1,0 +1,110 @@
+/**
+ * Main analysis pipeline orchestration
+ * Stages: Parse → Extract Claims → Detect Vulnerabilities
+ */
+
+import { join, resolve } from 'path';
+import { existsSync } from 'fs';
+import type { Claim } from '../types/claim.js';
+import type { Finding } from '../detectors/types.js';
+import type { UlukaConfig } from '../types/config.js';
+import { discoverFiles, readFile } from '../utils/file-utils.js';
+import { extractClaimsFromComments } from '../extractors/comment-extractor.js';
+import { extractClaimsFromReadme } from '../extractors/readme-extractor.js';
+import { extractImplicitClaims } from '../extractors/implicit-extractor.js';
+import { RuleEngine } from '../detectors/rule-engine.js';
+import { DEFAULT_RULES } from '../config/default-rules.js';
+
+/**
+ * Context object containing all pipeline data
+ */
+export interface PipelineContext {
+  files: string[];
+  sourceCode: Map<string, string>;
+  claims: Claim[];
+  findings: Finding[];
+}
+
+/**
+ * Run the complete analysis pipeline
+ *
+ * @param projectPath - Path to project root
+ * @param config - Optional Uluka configuration
+ * @returns Pipeline context with all extracted data
+ */
+export async function runPipeline(
+  projectPath: string,
+  config?: UlukaConfig
+): Promise<PipelineContext> {
+  const absolutePath = resolve(projectPath);
+
+  if (!existsSync(absolutePath)) {
+    throw new Error(`Project path does not exist: ${absolutePath}`);
+  }
+
+  // Stage 1: Parse - Discover and read source files
+  const files = await discoverFiles(absolutePath, config?.exclude || []);
+
+  const sourceCode = new Map<string, string>();
+  for (const file of files) {
+    try {
+      const content = await readFile(join(absolutePath, file));
+      sourceCode.set(file, content);
+    } catch (error) {
+      console.error(`Warning: Could not read ${file}: ${(error as Error).message}`);
+    }
+  }
+
+  // Stage 2: Extract Claims
+  const claims: Claim[] = [];
+
+  // Extract from comments (TypeScript/JavaScript files)
+  const tsJsFiles = files.filter(f => /\.(ts|tsx|js|jsx)$/.test(f));
+  for (const file of tsJsFiles) {
+    try {
+      const filePath = join(absolutePath, file);
+      const commentClaims = await extractClaimsFromComments(filePath);
+      claims.push(...commentClaims);
+    } catch (error) {
+      console.error(`Warning: Could not extract claims from ${file}: ${(error as Error).message}`);
+    }
+  }
+
+  // Extract from README if it exists
+  const readmeFile = files.find(f => /^readme\.md$/i.test(f));
+  if (readmeFile) {
+    try {
+      const readmePath = join(absolutePath, readmeFile);
+      const readmeClaims = await extractClaimsFromReadme(readmePath);
+      claims.push(...readmeClaims);
+    } catch (error) {
+      console.error(`Warning: Could not extract claims from README: ${(error as Error).message}`);
+    }
+  }
+
+  // Extract implicit claims from all source files
+  for (const [file, content] of sourceCode.entries()) {
+    try {
+      const implicitClaims = await extractImplicitClaims(content, file);
+      claims.push(...implicitClaims);
+    } catch (error) {
+      console.error(`Warning: Could not extract implicit claims from ${file}: ${(error as Error).message}`);
+    }
+  }
+
+  // Stage 3: Detect Vulnerabilities
+  const ruleEngine = new RuleEngine(DEFAULT_RULES, {
+    disabledRules: config?.disabledRules || [],
+    disabledCategories: config?.disabledCategories || [],
+  });
+
+  const findings = ruleEngine.findAll(sourceCode);
+
+  // Stage 4: Return complete context
+  return {
+    files,
+    sourceCode,
+    claims,
+    findings,
+  };
+}
