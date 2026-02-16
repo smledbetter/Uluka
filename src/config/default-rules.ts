@@ -3,6 +3,8 @@ import { secretRules } from '../detectors/rules/secrets.js';
 import { authRules } from '../detectors/rules/auth.js';
 import { injectionRules } from '../detectors/rules/injection.js';
 import { cryptoRules } from '../detectors/rules/crypto.js';
+import { pythonSecretRules } from '../detectors/rules/python-secrets.js';
+import { pythonInjectionRules } from '../detectors/rules/python-injection.js';
 
 /**
  * Default rule registry combining all built-in detection rules
@@ -12,16 +14,19 @@ export const DEFAULT_RULES: Rule[] = [
   ...authRules,
   ...injectionRules,
   ...cryptoRules,
+  ...pythonSecretRules,
+  ...pythonInjectionRules,
 ];
 
 /**
  * Rule counts by category for documentation
  */
 export const RULE_COUNT = {
-  secrets: secretRules.length,
+  secrets: secretRules.length + pythonSecretRules.length,
   auth: authRules.length,
-  injection: injectionRules.length,
+  injection: injectionRules.length + pythonInjectionRules.length,
   crypto: cryptoRules.length,
+  python: pythonSecretRules.length + pythonInjectionRules.length,
   total: DEFAULT_RULES.length,
 };
 
