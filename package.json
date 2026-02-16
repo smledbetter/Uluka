@@ -1,0 +1,42 @@
+{
+  "name": "uluka",
+  "version": "0.1.0",
+  "description": "Security Evaluation CLI - Verify that code does what it claims to do",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "dist/index.js",
+  "bin": {
+    "uluka": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "security",
+    "linter",
+    "static-analysis",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ts-morph": "^22.0.0",
+    "chalk": "^5.3.0",
+    "commander": "^11.1.0",
+    "fast-glob": "^3.3.2",
+    "js-yaml": "^4.1.0",
+    "cli-table3": "^0.6.3",
+    "comment-parser": "^1.4.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/js-yaml": "^4.0.9",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  }
+}
