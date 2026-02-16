@@ -39,7 +39,12 @@
 
 7. Tool works out-of-box with sensible defaults after `npm install -g uluka`; configuration via YAML optional
 
-**Plans:** TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — TypeScript foundation and claim extraction from comments and README
+- [ ] 01-02-PLAN.md — Detection rules engine with secrets, auth, injection, and crypto patterns
+- [ ] 01-03-PLAN.md — CLI commands (scan/verify) and reporting (SARIF + terminal output)
 
 ---
 
@@ -47,7 +52,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Claim Verification & Detection MVP | 0/1 | Not started | — |
+| 1. Claim Verification & Detection MVP | 0/3 | Not started | — |
 
 ---
 
@@ -60,11 +65,11 @@ After Phase 1 proves claim extraction and rule accuracy on real projects, Phase 
 
 ## Next Steps
 
-1. Run `/gsd:plan-phase 1` to decompose Phase 1 into executable plans with must-haves
+1. Run `/gsd:execute-phase 1` to execute Phase 1 plans
 2. Review research gaps and validation needs before implementation
 3. Identify 5-10 real GitHub projects for claim extraction validation (Phase 1 success criteria)
 
 ---
 
 *Roadmap created: 2026-02-16*
-*Status: Awaiting approval / Ready for planning*
+*Roadmap updated: 2026-02-16*
