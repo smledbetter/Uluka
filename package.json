@@ -8,12 +8,13 @@
   },
   "main": "dist/index.js",
   "bin": {
-    "uluka": "dist/cli.js"
+    "uluka": "./bin/uluka.js"
   },
   "scripts": {
     "build": "tsc",
     "test": "vitest",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "cli": "node bin/uluka.js"
   },
   "keywords": [
     "security",
