@@ -40,7 +40,9 @@ export class RuleEngine {
         }
 
         // Find all matches for this rule in the file
-        const matches = content.matchAll(new RegExp(rule.pattern, 'g'));
+        // Preserve original flags and add 'g' for matchAll
+        const flags = rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g';
+        const matches = content.matchAll(new RegExp(rule.pattern.source, flags));
 
         for (const match of matches) {
           if (match.index === undefined) continue;
