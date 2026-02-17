@@ -68,24 +68,24 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| VRFY-01 | — | Pending |
-| VRFY-02 | — | Pending |
-| VRFY-03 | — | Pending |
-| VRFY-04 | — | Pending |
-| VRFY-05 | — | Pending |
-| VRFY-06 | — | Pending |
-| SCOP-01 | — | Pending |
-| SCOP-02 | — | Pending |
-| REPT-05 | — | Pending |
-| REPT-06 | — | Pending |
-| REPT-07 | — | Pending |
-| REPT-08 | — | Pending |
+| VRFY-01 | Phase 2 | Pending |
+| VRFY-02 | Phase 2 | Pending |
+| VRFY-03 | Phase 3 | Pending |
+| VRFY-04 | Phase 3 | Pending |
+| VRFY-05 | Phase 2 | Pending |
+| VRFY-06 | Phase 2 | Pending |
+| SCOP-01 | Phase 2 | Pending |
+| SCOP-02 | Phase 3 | Pending |
+| REPT-05 | Phase 4 | Pending |
+| REPT-06 | Phase 4 | Pending |
+| REPT-07 | Phase 4 | Pending |
+| REPT-08 | Phase 4 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 12 total
-- Mapped to phases: 0
-- Unmapped: 12 ⚠️
+- Mapped to phases: 12
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-02-17*
-*Last updated: 2026-02-17 after initial definition*
+*Last updated: 2026-02-16 after roadmap creation*
