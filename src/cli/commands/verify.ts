@@ -36,26 +36,28 @@ export async function verifyCommand(projectPath: string, options: VerifyOptions)
     if (format === 'json') {
       // Output JSON verification report
       console.log(JSON.stringify({
-        version: '0.1.0',
+        version: '0.2.0',
         verifiedAt: new Date().toISOString(),
         projectPath: absolutePath,
         summary: {
           totalClaims: context.claims.length,
-          totalFindings: context.findings.length,
+          verified: context.verifiedClaims.filter(vc => vc.status === 'verified').length,
+          contradicted: context.verifiedClaims.filter(vc => vc.status === 'contradicted').length,
+          unverified: context.verifiedClaims.filter(vc => vc.status === 'unverified').length,
+          inconclusive: context.verifiedClaims.filter(vc => vc.status === 'inconclusive').length,
         },
-        claims: context.claims,
-        findings: context.findings,
+        verifiedClaims: context.verifiedClaims,
       }, null, 2));
     } else {
       // Default: terminal output with claim verification
       if (!options.quiet) {
-        renderClaimVerification(context.claims, context.findings);
+        renderClaimVerification(context.verifiedClaims, context.findings);
       }
     }
 
-    // Exit code: 0 if all claims verified (simplified for MVP)
-    // In reality, we'd need more sophisticated claim-vs-finding matching
-    const exitCode = context.findings.length > 0 ? 1 : 0;
+    // Exit code 1 if any claim is contradicted (acts as CI gate), exit 0 otherwise
+    const hasContradictions = context.verifiedClaims.some(vc => vc.status === 'contradicted');
+    const exitCode = hasContradictions ? 1 : 0;
     process.exit(exitCode);
   } catch (error) {
     console.error('Error during verification:', (error as Error).message);
