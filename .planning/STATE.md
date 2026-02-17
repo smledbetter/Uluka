@@ -7,8 +7,11 @@
 
 ## Current Position
 
-**Milestone:** v1.0 complete
-**Status:** Between milestones — ready for v2 planning
+**Milestone:** v1.1 Real Claim Verification
+**Phase:** Not started (defining requirements)
+**Plan:** —
+**Status:** Defining requirements
+**Last activity:** 2026-02-17 — Milestone v1.1 started
 
 ---
 
@@ -17,7 +20,7 @@
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** Planning next milestone
+**Current focus:** Real claim verification — connecting claims to code evidence
 
 ---
 
@@ -27,27 +30,41 @@ See PROJECT.md Key Decisions table for full list with outcomes.
 
 ---
 
+## Accumulated Context
+
+### v1.0 Gap (discovered during real-world testing on Weaveto.do)
+- Claim extraction works (13 claims found) but verification is cosmetic
+- All claims show ✓ without checking if code implements what's claimed
+- Claims and findings are separate lists with no connection
+- Coverage files (test output) scanned as production code — false XSS positives
+- User sees "13 claims, 2 findings" and can't tell if the 11 other claims are actually true
+
+### Blockers
+- None
+
+---
+
 ## Risk Registry
 
 | Risk | Impact | Mitigation | Status |
 |------|--------|-----------|--------|
-| Claim extraction doesn't work reliably on real code | High | Validated during v1.0 UAT on test fixtures | Mitigated |
-| Hardcoded secret rules generate >10% false positives | High | 28 conservative rules with quality-over-quantity approach | Mitigated |
+| Claim verification too vague to be deterministic | High | Define specific verification strategies per claim type | Active |
+| False verification (claiming verified when it's not) | High | Conservative — prefer "inconclusive" over false "verified" | Active |
 | Analysis too slow on large codebases | Medium | Pipeline architecture supports optimization | Active |
-| Developers suppress all findings (tool becomes useless) | Medium | @uluka-ignore suppression with audit trail | Active |
 
 ---
 
 ## Session Continuity
 
 **Last session:** 2026-02-17
-- Completed v1.0 milestone archival
-- All 21 requirements satisfied, audit passed
-- PROJECT.md evolved with validated requirements and decision outcomes
+- Started v1.1 milestone planning
+- Tested Uluka on Weaveto.do — discovered verification gap
+- User confirmed: real claim verification is top priority
 
-**Next steps:** `/gsd:new-milestone` to start v2 planning
+**Next steps:** Define requirements → create roadmap
 
 ---
 
 *State initialized: 2026-02-16*
 *Milestone v1.0 completed: 2026-02-17*
+*Milestone v1.1 started: 2026-02-17*

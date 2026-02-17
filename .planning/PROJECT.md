@@ -44,9 +44,20 @@ Verify that code does what it claims to do — especially around security. If a 
 - Dependency vulnerability scanning — partner with Snyk/npm audit
 - Auto-fix / code modification — too risky for security tool
 
+## Current Milestone: v1.1 Real Claim Verification
+
+**Goal:** Make claim verification actually work — connect extracted claims to code evidence and produce verified/unverified/inconclusive results instead of listing everything with a checkmark.
+
+**Target features:**
+- Claim-to-code evidence matching (does the code back up what the claim says?)
+- Per-claim verification status (verified/unverified/partial/inconclusive)
+- Clear verify output showing evidence for and against each claim
+- Coverage file exclusion (don't scan test/coverage output as production code)
+
 ## Context
 
 - Shipped v1.0 with 2,764 LOC TypeScript across 35 source files.
+- **v1.0 gap discovered:** Claim extraction works but verification is cosmetic — all claims show ✓ without checking if code actually implements what's claimed. The verify command lists claims and findings separately with no connection between them.
 - Tech stack: TypeScript, Node.js, ts-morph (AST), Commander.js (CLI), Chalk + cli-table3 (terminal output), Zod (validation), fast-glob (file discovery).
 - Claim-to-code verification is the primary differentiator — no competitor does this.
 - 28 hand-curated detection rules with quality-over-quantity approach to minimize false positives.
@@ -76,4 +87,4 @@ Verify that code does what it claims to do — especially around security. If a 
 | Claude Code hooks deferred to v2 | CLI-first approach, hooks add integration complexity | — Pending |
 
 ---
-*Last updated: 2026-02-17 after v1.0 milestone*
+*Last updated: 2026-02-17 after v1.1 milestone start*
