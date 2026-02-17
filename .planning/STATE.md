@@ -9,11 +9,11 @@
 
 **Milestone:** v1.2 LLM-Powered Verification + Distribution
 **Phase:** 5 of 7 (Configuration System)
-**Plan:** 0 of 2 in current phase
-**Status:** Ready to plan
-**Last activity:** 2026-02-17 — v1.2 roadmap created with 3 phases
+**Plan:** 1 of 2 in current phase
+**Status:** Executing
+**Last activity:** 2026-02-17 — Completed plan 05-01 (Configuration System Core)
 
-Progress: [████████░░░░░░░░░░░░] 11/17 plans (65%)
+Progress: [████████░░░░░░░░░░░░] 12/17 plans (71%)
 
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11 (3 v1.0 + 7 v1.1 + 1 planning)
-- Average duration: 198.2s (v1.1 only)
-- Total execution time: 1189s (v1.1 only)
+- Total plans completed: 12 (3 v1.0 + 7 v1.1 + 1 v1.2 + 1 planning)
+- Average duration: 218.5s (v1.1-v1.2)
+- Total execution time: 1720s (v1.1-v1.2)
 
 **By Phase:**
 
@@ -41,7 +41,7 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 | 2. Core Verification Engine | 2/2 | 363s | 181.5s |
 | 3. Claim Type Verification | 2/2 | 417s | 208.5s |
 | 4. Enhanced Verification Reporting | 3/3 | 664s | 221.3s |
-| 5. Configuration System | 0/2 | - | - |
+| 5. Configuration System | 1/2 | 531s | 531.0s |
 | 6. LLM Verifier Integration | 0/3 | - | - |
 | 7. npm Distribution & Release | 0/1 | - | - |
 
@@ -57,6 +57,8 @@ Recent decisions affecting v1.2:
 - Hybrid rules + LLM over pure LLM (cost control, rules-first approach)
 - Pluggable VerifierRegistry architecture (easy to add LLMVerifier)
 - Conservative verification defaults (deterministic verifiers are source of truth)
+- Levenshtein distance for config typo suggestions (more accurate than fuzzy matching for single-key typos)
+- Lenient config parsing (unknown keys warn but don't block execution)
 
 ---
 
@@ -88,9 +90,9 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-02-17T18:02:10.689Z
-Stopped at: v1.2 roadmap created (3 phases: Config System, LLM Integration, npm Distribution)
-Resume: /gsd:plan-phase 5
+**Last session:** 2026-02-17T19:22:36Z
+Stopped at: Completed 05-01-PLAN.md (Configuration System Core)
+Resume: /gsd:execute-plan 05-02 (Interactive Config Wizard + Validation)
 
 ---
 
