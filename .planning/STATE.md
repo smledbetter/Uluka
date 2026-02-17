@@ -7,13 +7,11 @@
 
 ## Current Position
 
-**Milestone:** v1.2 LLM-Powered Verification + Distribution (COMPLETE)
-**Phase:** 7 of 7 (npm Distribution & Release)
-**Plan:** 2 of 2 in current phase
-**Status:** v1.2 milestone complete
-**Last activity:** 2026-02-17 — Completed plan 07-02 (Documentation and Publication Validation)
-
-Progress: [████████████████████] 18/18 plans (100%)
+**Milestone:** v2.0 Ecosystem Complement + Claim Verification Deep Dive
+**Phase:** Not started (defining requirements)
+**Plan:** —
+**Status:** Defining requirements
+**Last activity:** 2026-02-17 — Milestone v2.0 started
 
 ---
 
@@ -22,7 +20,7 @@ Progress: [████████████████████] 18/18 p
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** All milestones shipped — planning next milestone
+**Current focus:** v2.0 — Ecosystem Complement + Claim Verification Deep Dive
 
 ---
 
@@ -109,9 +107,9 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-02-17T21:21:43Z
-Stopped at: Completed 07-02-PLAN.md (Documentation and Publication Validation)
-Resume: All phases complete. Package ready for npm publication.
+**Last session:** 2026-02-17
+Stopped at: Starting v2.0 milestone — defining requirements
+Resume: Run research, define requirements, create roadmap, then plan and sprint.
 
 ---
 
@@ -119,4 +117,4 @@ Resume: All phases complete. Package ready for npm publication.
 *Milestone v1.0 completed: 2026-02-17*
 *Milestone v1.1 completed: 2026-02-17*
 *Milestone v1.2 completed: 2026-02-17*
-*Roadmap updated: 2026-02-17*
+*Milestone v2.0 started: 2026-02-17*

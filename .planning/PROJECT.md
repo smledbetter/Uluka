@@ -49,7 +49,16 @@ Verify that code does what it claims to do — especially around security. If a 
 
 ### Active
 
-(No active requirements — planning next milestone)
+**Current Milestone: v2.0 — Ecosystem Complement + Claim Verification Deep Dive**
+
+**Goal:** Make Uluka the best complement to Semgrep/CodeQL by integrating with their output, and double down on claim verification as the uncontested core differentiator.
+
+**Target features:**
+- SARIF import — consume Semgrep/CodeQL/Gitleaks output as evidence for claim verification
+- Automatic claim discovery — extract claims from function names, middleware patterns, OpenAPI specs
+- New type-specific verifiers — input validation, authorization/RBAC, rate limiting
+- Unified multi-tool reporting — merged view across Uluka + imported external findings
+- First-run UX improvements — zero-claims messaging, source attribution, frictionless onboarding
 
 ### Future
 
@@ -72,9 +81,9 @@ Verify that code does what it claims to do — especially around security. If a 
 
 ## Current State
 
-**Latest release:** v1.2 (all milestones shipped 2026-02-17)
-**Status:** Published to npm as `uluka` — ready for public use
-**Next:** Planning next milestone (`/gsd:new-milestone`)
+**Latest release:** v1.2 (shipped 2026-02-17)
+**Status:** v2.0 milestone in progress — Ecosystem Complement + Claim Verification Deep Dive
+**Next:** Define requirements and roadmap for v2.0
 
 ## Context
 
@@ -124,6 +133,9 @@ Verify that code does what it claims to do — especially around security. If a 
 | .npmignore over files array | More maintainable exclusion pattern, clearer intent | ✓ Good — 81.8KB package |
 | Programmatic API via src/index.ts | Enables `import { VerificationEngine } from 'uluka'` | ✓ Good — dual CLI/library |
 | Claude Code hooks deferred to v2 | CLI-first approach, hooks add integration complexity | — Pending |
+| Complement Semgrep/CodeQL, don't compete | Uluka's 28 rules overlap with mature tools (2000+ rules); claim verification is uncontested | — Pending |
+| Keep built-in rules as zero-config fallback | Users without Semgrep/CodeQL still get value; import when available | — Pending |
+| Automatic claim discovery over manual-only | Adoption bottleneck: nobody writes @uluka-claim tags without seeing value first | — Pending |
 
 ---
-*Last updated: 2026-02-17 after v1.2 milestone completion*
+*Last updated: 2026-02-17 after v2.0 milestone start*
