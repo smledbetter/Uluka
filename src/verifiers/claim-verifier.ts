@@ -1,5 +1,6 @@
 import type { Claim, VerifiedClaim, VerificationStatus } from '../types/claim.js';
 import type { Finding } from '../detectors/types.js';
+import type { UlukaConfig } from '../types/config.js';
 import { ClaimMatcher } from './claim-matcher.js';
 import { EvidenceLinker } from './evidence-linker.js';
 import { VerificationEngine } from './verification-engine.js';
@@ -24,11 +25,11 @@ export class ClaimVerifier {
   private registry: VerifierRegistry;
   private sourceCode: Map<string, string>;
 
-  constructor(sourceCode: Map<string, string>, projectPath: string) {
+  constructor(sourceCode: Map<string, string>, projectPath: string, config?: UlukaConfig) {
     this.matcher = new ClaimMatcher(sourceCode, projectPath);
     this.linker = new EvidenceLinker();
     this.engine = new VerificationEngine();
-    this.registry = new VerifierRegistry();
+    this.registry = new VerifierRegistry(config);
     this.sourceCode = sourceCode;
   }
 

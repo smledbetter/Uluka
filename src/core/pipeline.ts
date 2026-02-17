@@ -106,7 +106,7 @@ export async function runPipeline(
   const findings = ruleEngine.findAll(sourceCode);
 
   // Stage 4: Verify Claims
-  const verifier = new ClaimVerifier(sourceCode, absolutePath);
+  const verifier = new ClaimVerifier(sourceCode, absolutePath, config);
   const verifiedClaims = await verifier.verifyAll(claims, findings);
 
   // Stage 5: Return complete context
