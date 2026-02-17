@@ -5,6 +5,8 @@
 import { Command } from 'commander';
 import { scanCommand } from './commands/scan.js';
 import { verifyCommand } from './commands/verify.js';
+import { initCommand } from './commands/init.js';
+import { configCommand } from './commands/config.js';
 
 const program = new Command();
 
@@ -42,6 +44,18 @@ program
   }, [])
   .option('-s, --severity <level>', 'Set blanket severity for all rules (warn|error)')
   .action(verifyCommand);
+
+// Register init command
+program
+  .command('init')
+  .description('Create a new Uluka configuration file')
+  .option('-y, --yes', 'Skip confirmation prompts')
+  .action(async (options) => {
+    await initCommand({ yes: options.yes });
+  });
+
+// Register config command with subcommands
+program.addCommand(configCommand());
 
 // Parse CLI arguments
 program.parse(process.argv);
