@@ -1,0 +1,109 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep",
+          "version": "1.50.0",
+          "informationUri": "https://semgrep.dev",
+          "rules": [
+            {
+              "id": "javascript.lang.security.audit.sqli.node-postgres-sqli",
+              "name": "node-postgres-sqli",
+              "shortDescription": {
+                "text": "SQL injection via string concatenation"
+              },
+              "help": {
+                "text": "Use parameterized queries instead of string concatenation"
+              }
+            },
+            {
+              "id": "javascript.express.security.audit.xss.mustache.direct-response-write",
+              "name": "direct-response-write",
+              "shortDescription": {
+                "text": "Unescaped user input in response"
+              },
+              "help": {
+                "text": "Sanitize user input before writing to response"
+              }
+            },
+            {
+              "id": "generic.secrets.security.detected-jwt-token",
+              "name": "detected-jwt-token",
+              "shortDescription": {
+                "text": "JWT token detected in source code"
+              },
+              "help": {
+                "text": "Remove hardcoded JWT tokens and use environment variables"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "javascript.lang.security.audit.sqli.node-postgres-sqli",
+          "level": "error",
+          "message": {
+            "text": "Detected string concatenation with a non-literal variable in a pg query"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/db/queries.ts"
+                },
+                "region": {
+                  "startLine": 42,
+                  "startColumn": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "javascript.express.security.audit.xss.mustache.direct-response-write",
+          "level": "warning",
+          "message": {
+            "text": "Unescaped user input written directly to response"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/routes/api.ts"
+                },
+                "region": {
+                  "startLine": 18,
+                  "startColumn": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "generic.secrets.security.detected-jwt-token",
+          "level": "error",
+          "message": {
+            "text": "JWT token detected in source code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/config/auth.ts"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 14
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

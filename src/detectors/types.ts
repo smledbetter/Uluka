@@ -3,9 +3,9 @@
  * Defines rules, findings, and metadata structures
  */
 
-export type RuleSeverity = 'critical' | 'high' | 'medium' | 'low';
+export type RuleSeverity = "critical" | "high" | "medium" | "low";
 
-export type RuleCategory = 'secrets' | 'auth' | 'injection' | 'crypto';
+export type RuleCategory = "secrets" | "auth" | "injection" | "crypto";
 
 /**
  * A detection rule with pattern matching and metadata
@@ -69,4 +69,18 @@ export interface Finding {
 
   /** Whether this finding is in a test file */
   isTestFile: boolean;
+}
+
+/**
+ * A finding imported from an external SARIF tool report
+ */
+export interface ImportedFinding extends Finding {
+  /** Name of the tool that produced this finding (e.g., 'semgrep', 'codeql') */
+  sourceTool: string;
+
+  /** SHA-256 fingerprint for deduplication */
+  fingerprint?: string;
+
+  /** Original rule ID from the source tool */
+  originalRuleId?: string;
 }
