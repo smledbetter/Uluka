@@ -36,12 +36,12 @@ export class ClaimVerifier {
    * Verify a single claim against all findings.
    * Returns a VerifiedClaim with status, confidence, evidence, and explanation.
    */
-  verifyClaim(claim: Claim, allFindings: Finding[]): VerifiedClaim {
+  async verifyClaim(claim: Claim, allFindings: Finding[]): Promise<VerifiedClaim> {
     // Step 1: Find code locations related to the claim
     const claimLocations = this.matcher.matchClaim(claim);
 
     // Step 2: Try type-specific verification first
-    const typeSpecificEvidence = this.registry.getTypeSpecificEvidence(
+    const typeSpecificEvidence = await this.registry.getTypeSpecificEvidence(
       claim,
       claimLocations,
       allFindings,
@@ -52,7 +52,7 @@ export class ClaimVerifier {
       // Calculate test file context
       const sourceIsTestFile = isTestFile(claim.file);
       const testCodeLocationCount = claimLocations.filter(loc => isTestFile(loc.file)).length;
-      const testContradictionCount = typeSpecificEvidence.contradicting.filter(f => f.isTestFile).length;
+      const testContradictionCount = typeSpecificEvidence.contradicting.filter((f: Finding) => f.isTestFile).length;
 
       // Use type-specific evidence and confidence
       return {
@@ -133,7 +133,7 @@ export class ClaimVerifier {
    * Verify multiple claims against all findings.
    * Returns an array of VerifiedClaim objects.
    */
-  verifyAll(claims: Claim[], allFindings: Finding[]): VerifiedClaim[] {
-    return claims.map(claim => this.verifyClaim(claim, allFindings));
+  async verifyAll(claims: Claim[], allFindings: Finding[]): Promise<VerifiedClaim[]> {
+    return Promise.all(claims.map(claim => this.verifyClaim(claim, allFindings)));
   }
 }

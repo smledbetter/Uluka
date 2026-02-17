@@ -36,19 +36,20 @@ export class VerifierRegistry {
 
   /**
    * Get type-specific evidence or return null to use generic
+   * Supports both synchronous and asynchronous verifiers
    */
-  getTypeSpecificEvidence(
+  async getTypeSpecificEvidence(
     claim: Claim,
     claimLocations: CodeLocation[],
     allFindings: Finding[],
     sourceCode: Map<string, string>
-  ): TypeSpecificEvidence | null {
+  ): Promise<TypeSpecificEvidence | null> {
     const verifier = this.findVerifier(claim);
 
     if (!verifier) {
       return null; // No type-specific verifier — use generic Phase 2 logic
     }
 
-    return verifier.linkEvidence(claim, claimLocations, allFindings, sourceCode);
+    return await verifier.linkEvidence(claim, claimLocations, allFindings, sourceCode);
   }
 }

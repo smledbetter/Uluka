@@ -107,7 +107,7 @@ export async function runPipeline(
 
   // Stage 4: Verify Claims
   const verifier = new ClaimVerifier(sourceCode, absolutePath);
-  const verifiedClaims = verifier.verifyAll(claims, findings);
+  const verifiedClaims = await verifier.verifyAll(claims, findings);
 
   // Stage 5: Return complete context
   return {

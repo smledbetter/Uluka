@@ -30,14 +30,14 @@ export abstract class BaseVerifier {
    * @param claimLocations - Code locations from ClaimMatcher
    * @param allFindings - All findings from rule detection
    * @param sourceCode - Source code map for AST/regex analysis
-   * @returns Type-specific evidence with higher confidence
+   * @returns Type-specific evidence with higher confidence (sync or async)
    */
   abstract linkEvidence(
     claim: Claim,
     claimLocations: CodeLocation[],
     allFindings: Finding[],
     sourceCode: Map<string, string>
-  ): TypeSpecificEvidence;
+  ): TypeSpecificEvidence | Promise<TypeSpecificEvidence>;
 
   /**
    * Check if claim is too vague to verify
