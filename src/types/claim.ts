@@ -4,6 +4,11 @@ export type ClaimSource = 'comment' | 'readme';
 
 export type ClaimConfidence = 'high' | 'medium' | 'low';
 
+/**
+ * Claim type for routing to type-specific verifiers
+ */
+export type ClaimType = 'encryption' | 'authentication' | 'input-validation' | 'secrets' | 'generic';
+
 export interface Claim {
   id: string;
   text: string;
@@ -40,4 +45,58 @@ export interface VerifiedClaim {
 
   // Metadata
   explanation: string;
+}
+
+/**
+ * Classify claim by keywords to route to type-specific verifier
+ */
+export function classifyClaimType(claimText: string): ClaimType {
+  const text = claimText.toLowerCase();
+
+  // Encryption claims
+  if (
+    text.includes('encrypt') ||
+    text.includes('cipher') ||
+    text.includes('aes') ||
+    text.includes('rsa') ||
+    text.includes('crypto') ||
+    text.includes('hash') ||
+    text.includes('bcrypt') ||
+    text.includes('argon')
+  ) {
+    return 'encryption';
+  }
+
+  // Authentication claims
+  if (
+    text.includes('auth') ||
+    text.includes('login') ||
+    text.includes('route') && (text.includes('protect') || text.includes('require')) ||
+    text.includes('middleware') && text.includes('require')
+  ) {
+    return 'authentication';
+  }
+
+  // Input validation claims
+  if (
+    text.includes('validat') ||
+    text.includes('sanitiz') ||
+    text.includes('escape') ||
+    text.includes('xss') ||
+    text.includes('injection')
+  ) {
+    return 'input-validation';
+  }
+
+  // Secrets claims
+  if (
+    text.includes('secret') ||
+    text.includes('key') && !text.includes('keyboard') ||
+    text.includes('credential') ||
+    text.includes('token') && !text.includes('csrf')
+  ) {
+    return 'secrets';
+  }
+
+  return 'generic';
 }
