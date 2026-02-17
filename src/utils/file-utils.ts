@@ -91,3 +91,49 @@ export function normalizePath(path: string): string {
   // Use posix.normalize to ensure forward slashes on all platforms
   return posix.normalize(normalize(path).replace(/\\/g, '/'));
 }
+
+/**
+ * Check if a file is a test file, fixture, mock, or test data
+ *
+ * Per CONTEXT.md: Includes both directory patterns and file naming patterns,
+ * plus test fixtures, mocks, test helpers, and test data directories.
+ */
+export function isTestFile(filePath: string): boolean {
+  const testPatterns = [
+    // File naming patterns
+    /\.test\.(ts|js|tsx|jsx)$/,
+    /\.spec\.(ts|js|tsx|jsx)$/,
+    /_test\.py$/,
+    /^test_.*\.py$/,
+    /\.test\./i,
+    /\.spec\./i,
+
+    // Directory patterns
+    /__tests__\//,
+    /\/test\//,
+    /\/tests\//,
+    /\/spec\//,
+    /\/specs\//,
+
+    // Test fixtures and mocks (per CONTEXT.md)
+    /__fixtures__\//,
+    /\/fixtures\//,
+    /__mocks__\//,
+    /\/mocks\//,
+    /\/mock\//,
+
+    // Test data and helpers
+    /\/testdata\//,
+    /\/test-data\//,
+    /\/test_data\//,
+    /test-helpers?\//,
+    /test-utils?\//,
+
+    // Common test directories
+    /\/e2e\//,
+    /\/integration\//,
+    /\/unit\//,
+  ];
+
+  return testPatterns.some(pattern => pattern.test(filePath));
+}
