@@ -3,7 +3,8 @@ import { load } from 'js-yaml';
 import type { UlukaConfig } from '../types/config.js';
 import { ConfigSchema } from '../types/config.js';
 
-const DEFAULT_CONFIG: UlukaConfig = {
+// Export DEFAULT_CONFIG for use by resolver
+export const DEFAULT_CONFIG: UlukaConfig = {
   exclude: [],
   disabledRules: [],
   disabledCategories: [],
@@ -12,6 +13,7 @@ const DEFAULT_CONFIG: UlukaConfig = {
 /**
  * Load and validate Uluka configuration from YAML file.
  *
+ * @deprecated Use the new config loading flow: findConfigFile -> loadConfigFile -> resolveConfig
  * @param configPath - Optional path to .ulukarc file
  * @returns Validated configuration object with defaults
  */

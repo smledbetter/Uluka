@@ -20,6 +20,12 @@ program
   .option('-f, --format <type>', 'Output format (text|json|sarif)', 'text')
   .option('-v, --verbose', 'Verbose output')
   .option('-q, --quiet', 'Minimal output')
+  .option('-c, --config <path>', 'Path to custom config file')
+  .option('-r, --rule <name=level>', 'Override rule severity (can be repeated)', (value, previous: string[] = []) => {
+    previous.push(value);
+    return previous;
+  }, [])
+  .option('-s, --severity <level>', 'Set blanket severity for all rules (warn|error)')
   .action(scanCommand);
 
 // Register verify command
@@ -29,6 +35,12 @@ program
   .option('-f, --format <type>', 'Output format (text|json|sarif)', 'text')
   .option('-v, --verbose', 'Verbose output')
   .option('-q, --quiet', 'Minimal output')
+  .option('-c, --config <path>', 'Path to custom config file')
+  .option('-r, --rule <name=level>', 'Override rule severity (can be repeated)', (value, previous: string[] = []) => {
+    previous.push(value);
+    return previous;
+  }, [])
+  .option('-s, --severity <level>', 'Set blanket severity for all rules (warn|error)')
   .action(verifyCommand);
 
 // Parse CLI arguments

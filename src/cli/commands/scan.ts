@@ -5,15 +5,21 @@
 import { resolve, join } from 'path';
 import { existsSync } from 'fs';
 import { runPipeline } from '../../core/pipeline.js';
-import { loadConfig } from '../../core/config.js';
+import { DEFAULT_CONFIG } from '../../core/config.js';
 import { renderSummary, renderFindings } from '../../reporters/terminal-reporter.js';
 import { generateSarif, writeSarifReport } from '../../reporters/sarif-reporter.js';
 import type { VerifiedClaim } from '../../types/claim.js';
+import { findConfigFile } from '../config/discovery.js';
+import { loadConfigFile } from '../config/loader.js';
+import { resolveConfig, parseEnvVars, parseCLIOptions } from '../config/resolver.js';
 
 interface ScanOptions {
   format?: string;
   verbose?: boolean;
   quiet?: boolean;
+  config?: string;
+  rule?: string[];
+  severity?: string;
 }
 
 export async function scanCommand(projectPath: string, options: ScanOptions): Promise<void> {
@@ -25,9 +31,37 @@ export async function scanCommand(projectPath: string, options: ScanOptions): Pr
   }
 
   try {
-    // Load config from .ulukarc if exists
-    const configPath = join(absolutePath, '.ulukarc');
-    const config = existsSync(configPath) ? loadConfig(configPath) : loadConfig();
+    // New config loading flow with precedence resolution
+    let fileConfig = undefined;
+
+    // 1. Find config file (custom path via --config or auto-discover in CWD)
+    if (options.config) {
+      // Custom config path via CLI flag
+      if (existsSync(options.config)) {
+        fileConfig = await loadConfigFile(resolve(options.config));
+      } else {
+        console.error(`Error: Config file not found: ${options.config}`);
+        process.exit(1);
+      }
+    } else {
+      // Auto-discover in CWD
+      const discoveredPath = await findConfigFile(absolutePath);
+      if (discoveredPath) {
+        fileConfig = await loadConfigFile(discoveredPath);
+      }
+    }
+
+    // 2. Parse env vars and CLI options
+    const envConfig = parseEnvVars();
+    const cliConfig = parseCLIOptions(options);
+
+    // 3. Resolve with precedence: CLI > env > file > defaults
+    const config = resolveConfig({
+      defaults: DEFAULT_CONFIG,
+      file: fileConfig,
+      env: envConfig,
+      cli: cliConfig,
+    });
 
     // Run the pipeline
     const context = await runPipeline(absolutePath, config);
