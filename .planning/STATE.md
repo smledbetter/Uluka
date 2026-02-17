@@ -9,11 +9,11 @@
 
 **Milestone:** v1.1 Real Claim Verification
 **Phase:** 2 of 4 (Core Verification Engine)
-**Plan:** 1 of 2 complete
-**Status:** In progress
-**Last activity:** 2026-02-17 — Completed plan 02-01 (Core Verification Engine)
+**Plan:** 2 of 2 complete
+**Status:** Phase complete
+**Last activity:** 2026-02-17 — Completed plan 02-02 (Pipeline Integration & Reporting)
 
-Progress: [████░░░░░░] 25% (1/4 phases complete)
+Progress: [█████░░░░░] 50% (2/4 phases complete)
 
 ---
 
@@ -29,27 +29,28 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4 (3 v1.0 + 1 v1.1)
-- Average duration: 194s (v1.1 only)
-- Total execution time: 194s (v1.1 only)
+- Total plans completed: 5 (3 v1.0 + 2 v1.1)
+- Average duration: 181.5s (v1.1 only)
+- Total execution time: 363s (v1.1 only)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1. Foundation & Detection | 3/3 | - | - |
-| 2. Core Verification Engine | 1/2 | 194s | 194s |
+| 2. Core Verification Engine | 2/2 | 363s | 181.5s |
 
 **Recent Metrics:**
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 02-core-verification-engine P01 | 194s | 5 tasks | 5 files |
+| Phase 02-core-verification-engine P02 | 169s | 4 tasks | 4 files |
 
 **Recent Trend:**
-- v1.1 execution started
-- First plan: 194s for 5 tasks
-- Trend: Baseline (need 3+ data points)
+- Phase 2 complete: 2 plans, avg 181.5s per plan
+- Trend: Consistent execution (169-194s range)
+- Velocity stable
 
 *Updated after each plan completion*
 
@@ -68,6 +69,10 @@ Recent decisions affecting current work:
 - Phase 02-01: Contradicted wins - any critical/high finding contradicts claim
 - Phase 02-01: Semantic category mapping - explicit keyword-to-pattern maps
 - Phase 02-01: File proximity matters - 50-line threshold for colocation
+- Phase 02-02: Hardcoded exclusions always applied (user cannot override)
+- Phase 02-02: Exit code 1 only for contradicted claims (not unverified)
+- Phase 02-02: Summary-first display pattern (counts before details)
+- Phase 02-02: Severity-based sorting (contradicted first, verified last)
 
 ---
 
@@ -104,9 +109,9 @@ None yet.
 
 ## Session Continuity
 
-**Last session:** 2026-02-17T12:52:52Z
-Stopped at: Completed Phase 02 Plan 01 (Core Verification Engine)
-Resume file: .planning/phases/02-core-verification-engine/02-01-SUMMARY.md
+**Last session:** 2026-02-17T12:58:26Z
+Stopped at: Completed Phase 02 Plan 02 (Pipeline Integration & Reporting) — Phase 2 complete
+Resume file: .planning/phases/02-core-verification-engine/02-02-SUMMARY.md
 
 ---
 
