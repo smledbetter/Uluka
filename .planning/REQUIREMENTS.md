@@ -79,34 +79,34 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SARIF-01 | — | Pending |
-| SARIF-02 | — | Pending |
-| SARIF-03 | — | Pending |
-| SARIF-04 | — | Pending |
-| SARIF-05 | — | Pending |
-| SARIF-06 | — | Pending |
-| DISC-01 | — | Pending |
-| DISC-02 | — | Pending |
-| DISC-03 | — | Pending |
-| DISC-04 | — | Pending |
-| DISC-05 | — | Pending |
-| VERF-01 | — | Pending |
-| VERF-02 | — | Pending |
-| REPT-01 | — | Pending |
-| REPT-02 | — | Pending |
-| REPT-03 | — | Pending |
-| REPT-04 | — | Pending |
-| REPT-05 | — | Pending |
-| SECR-01 | — | Pending |
-| SECR-02 | — | Pending |
-| CONF-01 | — | Pending |
-| CONF-02 | — | Pending |
+| SARIF-01 | Phase 8 | Pending |
+| SARIF-02 | Phase 8 | Pending |
+| SARIF-03 | Phase 8 | Pending |
+| SARIF-04 | Phase 8 | Pending |
+| SARIF-05 | Phase 8 | Pending |
+| SARIF-06 | Phase 8 | Pending |
+| DISC-01 | Phase 9 | Pending |
+| DISC-02 | Phase 9 | Pending |
+| DISC-03 | Phase 9 | Pending |
+| DISC-04 | Phase 9 | Pending |
+| DISC-05 | Phase 9 | Pending |
+| VERF-01 | Phase 10 | Pending |
+| VERF-02 | Phase 10 | Pending |
+| REPT-01 | Phase 11 | Pending |
+| REPT-02 | Phase 11 | Pending |
+| REPT-03 | Phase 11 | Pending |
+| REPT-04 | Phase 11 | Pending |
+| REPT-05 | Phase 11 | Pending |
+| SECR-01 | Phase 8 | Pending |
+| SECR-02 | Phase 9 | Pending |
+| CONF-01 | Phase 8 | Pending |
+| CONF-02 | Phase 11 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 22 total
-- Mapped to phases: 0
-- Unmapped: 22 ⚠️
+- Mapped to phases: 22
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-02-17*
-*Last updated: 2026-02-17 after initial definition*
+*Last updated: 2026-02-17 after roadmap creation*

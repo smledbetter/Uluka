@@ -8,10 +8,10 @@
 ## Current Position
 
 **Milestone:** v2.0 Ecosystem Complement + Claim Verification Deep Dive
-**Phase:** Not started (defining requirements)
-**Plan:** —
-**Status:** Defining requirements
-**Last activity:** 2026-02-17 — Milestone v2.0 started
+**Phase:** 8 of 12 (SARIF Import Infrastructure)
+**Plan:** 0/3 — not yet planned
+**Status:** Roadmap created, ready to plan phases
+**Last activity:** 2026-02-17 — v2.0 roadmap created (5 phases, 12 plans, 22 requirements)
 
 ---
 
