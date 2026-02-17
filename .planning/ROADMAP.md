@@ -68,10 +68,12 @@ Plans:
   2. Each claim displays a confidence level (high/medium/low) based on evidence quality
   3. JSON output includes verification results with evidence arrays and status per claim
   4. SARIF output includes verification metadata (claim references, evidence locations)
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: TBD
+- [ ] 04-01-PLAN.md — Terminal reporter enhancements (confidence bars, verbose flag, evidence display)
+- [ ] 04-02-PLAN.md — JSON reporter with flat schema and numeric confidence scores
+- [ ] 04-03-PLAN.md — SARIF reporter enhancements (claims as results with evidence)
 
 ## Progress
 
@@ -83,4 +85,4 @@ Phases execute in numeric order: 2 → 3 → 4
 | 1. Foundation & Detection | v1.0 | 3/3 | Complete | 2026-02-17 |
 | 2. Core Verification Engine | v1.1 | 2/2 | Complete | 2026-02-17 |
 | 3. Claim-Type Verification | v1.1 | 2/2 | Complete | 2026-02-17 |
-| 4. Enhanced Verification Reporting | v1.1 | 0/0 | Not started | - |
+| 4. Enhanced Verification Reporting | v1.1 | 0/3 | Not started | - |
