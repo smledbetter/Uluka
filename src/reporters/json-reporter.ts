@@ -135,6 +135,8 @@ export function generateVerificationReport(
         type: loc.type,
       })),
     },
+    // Include LLM insights if present (undefined means not enabled, null means timed out)
+    ...(vc.llmInsights !== undefined && { llmInsights: vc.llmInsights }),
   }));
 
   return {

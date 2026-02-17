@@ -226,6 +226,24 @@ export function renderClaimVerification(
     console.log(`${icon} ${confidenceBar} ${testBadge}${vc.claim.text}`);
     console.log(`   ${chalk.dim(`[${vc.confidence} confidence]`)} ${vc.explanation}`);
 
+    // Show LLM insights if available (only in verbose mode)
+    if (options?.verbose && vc.llmInsights) {
+      console.log(chalk.blue('   LLM Analysis:'));
+      console.log(chalk.blue(`     Status: ${vc.llmInsights.status}`));
+      console.log(chalk.blue(`     Confidence: ${vc.llmInsights.confidence}`));
+      console.log(chalk.blue(`     Reasoning: ${vc.llmInsights.reasoning}`));
+
+      if (vc.llmInsights.evidence.length > 0) {
+        console.log(chalk.blue('     Evidence:'));
+        vc.llmInsights.evidence.forEach(ev => {
+          const symbol = ev.type === 'supporting' ? '✓' : '✗';
+          console.log(chalk.blue(`       ${symbol} ${ev.description}`));
+        });
+      }
+    } else if (options?.verbose && vc.llmInsights === null) {
+      console.log(chalk.yellow('   LLM Analysis: Unavailable (timeout or error)'));
+    }
+
     // Show contradicting evidence (ALWAYS for contradicted claims, regardless of verbose)
     if (vc.contradictingFindings.length > 0) {
       const finding = vc.contradictingFindings[0];
