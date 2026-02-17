@@ -19,6 +19,7 @@ interface VerifyOptions {
   config?: string;
   rule?: string[];
   severity?: string;
+  llm?: boolean;
 }
 
 export async function verifyCommand(projectPath: string, options: VerifyOptions): Promise<void> {
@@ -26,6 +27,19 @@ export async function verifyCommand(projectPath: string, options: VerifyOptions)
 
   if (!existsSync(absolutePath)) {
     console.error(`Error: Project path does not exist: ${absolutePath}`);
+    process.exit(1);
+  }
+
+  // Fail-fast API key validation if --llm flag passed
+  if (options.llm && !process.env.ANTHROPIC_API_KEY) {
+    console.error('Error: --llm flag requires ANTHROPIC_API_KEY environment variable');
+    console.error('');
+    console.error('Set the API key:');
+    console.error('  export ANTHROPIC_API_KEY=sk-ant-...');
+    console.error('');
+    console.error('Or configure in .ulukarc:');
+    console.error('  llm:');
+    console.error('    enabled: true');
     process.exit(1);
   }
 

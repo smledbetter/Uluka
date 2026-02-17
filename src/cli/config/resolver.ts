@@ -76,6 +76,7 @@ export function parseCLIOptions(options: {
   config?: string;
   rule?: string[];
   severity?: string;
+  llm?: boolean;
 }): Partial<UlukaConfig> {
   const config: Partial<UlukaConfig> = {};
 
@@ -107,6 +108,11 @@ export function parseCLIOptions(options: {
         }
       }
     }
+  }
+
+  // LLM flag from --llm
+  if (options.llm !== undefined) {
+    config.llm = { enabled: options.llm };
   }
 
   return config;

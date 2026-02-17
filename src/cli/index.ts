@@ -43,6 +43,7 @@ program
     return previous;
   }, [])
   .option('-s, --severity <level>', 'Set blanket severity for all rules (warn|error)')
+  .option('--llm', 'Enable Claude-powered verification (requires ANTHROPIC_API_KEY)')
   .action(verifyCommand);
 
 // Register init command
