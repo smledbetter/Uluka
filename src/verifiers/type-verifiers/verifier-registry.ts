@@ -1,0 +1,54 @@
+import type { Claim, CodeLocation } from '../../types/claim.js';
+import type { Finding } from '../../detectors/types.js';
+import { BaseVerifier, TypeSpecificEvidence } from './base-verifier.js';
+import { EncryptionVerifier } from './encryption-verifier.js';
+import { AuthVerifier } from './auth-verifier.js';
+
+/**
+ * Registry for type-specific verifiers
+ *
+ * Routes claims to appropriate domain-specific verifiers.
+ * Falls back to generic Phase 2 logic if no type-specific verifier matches.
+ */
+export class VerifierRegistry {
+  private verifiers: BaseVerifier[];
+
+  constructor() {
+    // Register type-specific verifiers
+    this.verifiers = [
+      new EncryptionVerifier(),
+      new AuthVerifier(),
+    ];
+  }
+
+  /**
+   * Find type-specific verifier for claim
+   * Returns null if no type-specific verifier matches (use generic)
+   */
+  findVerifier(claim: Claim): BaseVerifier | null {
+    for (const verifier of this.verifiers) {
+      if (verifier.canVerify(claim)) {
+        return verifier;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Get type-specific evidence or return null to use generic
+   */
+  getTypeSpecificEvidence(
+    claim: Claim,
+    claimLocations: CodeLocation[],
+    allFindings: Finding[],
+    sourceCode: Map<string, string>
+  ): TypeSpecificEvidence | null {
+    const verifier = this.findVerifier(claim);
+
+    if (!verifier) {
+      return null; // No type-specific verifier — use generic Phase 2 logic
+    }
+
+    return verifier.linkEvidence(claim, claimLocations, allFindings, sourceCode);
+  }
+}
