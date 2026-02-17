@@ -60,12 +60,12 @@ Plans:
   3. Deterministic verifiers (EncryptionVerifier, AuthVerifier) are tried first and are source of truth
   4. LLM provides supplemental insights for rule-verified claims and handles unmatched claim types
   5. LLM timeout produces graceful fallback to rule-only results with warning
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 06-01: TBD
-- [ ] 06-02: TBD
-- [ ] 06-03: TBD
+- [ ] 06-01-PLAN.md — LLM client setup and verifier plugin with structured outputs
+- [ ] 06-02-PLAN.md — CLI integration with --llm flag and API key validation
+- [ ] 06-03-PLAN.md — Supplemental insights storage and reporter integration
 
 ### Phase 7: npm Distribution & Release
 **Goal**: Package Uluka for npm distribution and publish to registry
