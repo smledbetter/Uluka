@@ -16,6 +16,8 @@ import { RuleEngine } from "../detectors/rule-engine.js";
 import { DEFAULT_RULES } from "../config/default-rules.js";
 import { ClaimVerifier } from "../verifiers/claim-verifier.js";
 import { SarifImporter } from "../importers/sarif-importer.js";
+import { extractClaimsFromFunctionNames } from "../extractors/function-name-extractor.js";
+import { extractMiddlewareClaims } from "../extractors/middleware-extractor.js";
 
 /**
  * Context object containing all pipeline data
@@ -109,6 +111,30 @@ export async function runPipeline(
     } catch (error) {
       console.error(
         `Warning: Could not extract implicit claims from ${file}: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  // Extract claims from function names (DISC-02)
+  for (const [file, content] of sourceCode.entries()) {
+    try {
+      const fnClaims = await extractClaimsFromFunctionNames(file, content);
+      claims.push(...fnClaims);
+    } catch (error) {
+      console.error(
+        `Warning: Could not extract function-name claims from ${file}: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  // Extract claims from middleware patterns (DISC-03)
+  for (const [file, content] of sourceCode.entries()) {
+    try {
+      const mwClaims = await extractMiddlewareClaims(file, content);
+      claims.push(...mwClaims);
+    } catch (error) {
+      console.error(
+        `Warning: Could not extract middleware claims from ${file}: ${(error as Error).message}`,
       );
     }
   }

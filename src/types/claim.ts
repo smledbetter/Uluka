@@ -1,14 +1,19 @@
-import type { Finding } from '../detectors/types.js';
-import type { LLMVerificationResult } from '../verifiers/type-verifiers/llm-verifier.js';
+import type { Finding } from "../detectors/types.js";
+import type { LLMVerificationResult } from "../verifiers/type-verifiers/llm-verifier.js";
 
-export type ClaimSource = 'comment' | 'readme';
+export type ClaimSource = "comment" | "readme" | "implicit" | "inferred";
 
-export type ClaimConfidence = 'high' | 'medium' | 'low';
+export type ClaimConfidence = "high" | "medium" | "low";
 
 /**
  * Claim type for routing to type-specific verifiers
  */
-export type ClaimType = 'encryption' | 'authentication' | 'input-validation' | 'secrets' | 'generic';
+export type ClaimType =
+  | "encryption"
+  | "authentication"
+  | "input-validation"
+  | "secrets"
+  | "generic";
 
 export interface Claim {
   id: string;
@@ -20,15 +25,19 @@ export interface Claim {
   context?: string;
 }
 
-export type VerificationStatus = 'verified' | 'unverified' | 'contradicted' | 'inconclusive';
-export type VerificationConfidence = 'high' | 'medium' | 'low';
+export type VerificationStatus =
+  | "verified"
+  | "unverified"
+  | "contradicted"
+  | "inconclusive";
+export type VerificationConfidence = "high" | "medium" | "low";
 
 export interface CodeLocation {
   file: string;
   line: number;
   column: number;
-  context: string;  // Code snippet (3-5 lines of context)
-  type: 'function' | 'route' | 'module' | 'expression';
+  context: string; // Code snippet (3-5 lines of context)
+  type: "function" | "route" | "module" | "expression";
 }
 
 export interface VerifiedClaim {
@@ -80,48 +89,49 @@ export function classifyClaimType(claimText: string): ClaimType {
 
   // Encryption claims
   if (
-    text.includes('encrypt') ||
-    text.includes('cipher') ||
-    text.includes('aes') ||
-    text.includes('rsa') ||
-    text.includes('crypto') ||
-    text.includes('hash') ||
-    text.includes('bcrypt') ||
-    text.includes('argon')
+    text.includes("encrypt") ||
+    text.includes("cipher") ||
+    text.includes("aes") ||
+    text.includes("rsa") ||
+    text.includes("crypto") ||
+    text.includes("hash") ||
+    text.includes("bcrypt") ||
+    text.includes("argon")
   ) {
-    return 'encryption';
+    return "encryption";
   }
 
   // Authentication claims
   if (
-    text.includes('auth') ||
-    text.includes('login') ||
-    text.includes('route') && (text.includes('protect') || text.includes('require')) ||
-    text.includes('middleware') && text.includes('require')
+    text.includes("auth") ||
+    text.includes("login") ||
+    (text.includes("route") &&
+      (text.includes("protect") || text.includes("require"))) ||
+    (text.includes("middleware") && text.includes("require"))
   ) {
-    return 'authentication';
+    return "authentication";
   }
 
   // Input validation claims
   if (
-    text.includes('validat') ||
-    text.includes('sanitiz') ||
-    text.includes('escape') ||
-    text.includes('xss') ||
-    text.includes('injection')
+    text.includes("validat") ||
+    text.includes("sanitiz") ||
+    text.includes("escape") ||
+    text.includes("xss") ||
+    text.includes("injection")
   ) {
-    return 'input-validation';
+    return "input-validation";
   }
 
   // Secrets claims
   if (
-    text.includes('secret') ||
-    text.includes('key') && !text.includes('keyboard') ||
-    text.includes('credential') ||
-    text.includes('token') && !text.includes('csrf')
+    text.includes("secret") ||
+    (text.includes("key") && !text.includes("keyboard")) ||
+    text.includes("credential") ||
+    (text.includes("token") && !text.includes("csrf"))
   ) {
-    return 'secrets';
+    return "secrets";
   }
 
-  return 'generic';
+  return "generic";
 }
