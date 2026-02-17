@@ -6,6 +6,7 @@ import chalk from 'chalk';
 import Table from 'cli-table3';
 import type { Claim, VerifiedClaim } from '../types/claim.js';
 import type { Finding, RuleSeverity } from '../detectors/types.js';
+import { isTestFile } from '../utils/file-utils.js';
 
 /**
  * Get color function for severity
@@ -190,7 +191,11 @@ export function renderClaimVerification(
       unverified: chalk.gray('–'),
     }[vc.status];
 
-    console.log(`${icon} ${vc.claim.text}`);
+    const testBadge = vc.sourceIsTestFile
+      ? chalk.bgCyan.black(' TEST ') + ' '
+      : '';
+
+    console.log(`${icon} ${testBadge}${vc.claim.text}`);
     console.log(`   ${chalk.dim(`[${vc.confidence} confidence]`)} ${vc.explanation}`);
 
     // Show contradicting evidence
@@ -217,19 +222,45 @@ export function renderClaimVerification(
     console.log('');
   }
 
-  // Orphan findings section (findings not linked to any claim)
-  if (orphanFindings.length > 0) {
-    console.log(chalk.bold('Additional Findings (not linked to claims):'));
+  // Test Findings Section (NEW for Phase 3)
+  const testFindings = orphanFindings.filter(f => f.isTestFile);
+  const productionOrphanFindings = orphanFindings.filter(f => !f.isTestFile);
+
+  if (testFindings.length > 0) {
+    console.log(chalk.cyan.bold('🧪 Test Findings'));
+    console.log(chalk.dim('Findings in test files, fixtures, and mocks (not production issues)'));
     console.log('');
-    for (const finding of orphanFindings.slice(0, 5)) {
+
+    const testFindingsToShow = testFindings.slice(0, 5);
+    for (const finding of testFindingsToShow) {
+      const icon = getSeverityIcon(finding.severity);
+      const colorFn = getSeverityColor(finding.severity);
+      console.log(`  ${icon} ${colorFn(finding.ruleName)} ${chalk.dim(`[${finding.severity}]`)}`);
+      console.log(`     ${chalk.gray(`${finding.file}:${finding.line}`)} — ${finding.description}`);
+    }
+
+    if (testFindings.length > 5) {
+      console.log(`  ${chalk.dim(`... and ${testFindings.length - 5} more test findings`)}`);
+    }
+    console.log('');
+  }
+
+  // Orphan findings section (findings not linked to any claim)
+  if (productionOrphanFindings.length > 0) {
+    console.log(chalk.yellow.bold('⚠️  Orphan Findings'));
+    console.log(chalk.dim('Findings not linked to any claim'));
+    console.log('');
+
+    const orphansToShow = productionOrphanFindings.slice(0, 5);
+    for (const finding of orphansToShow) {
       const icon = getSeverityIcon(finding.severity);
       const colorFn = getSeverityColor(finding.severity);
       console.log(`${icon} ${colorFn(finding.ruleName)} ${chalk.dim(`[${finding.severity}]`)}`);
       console.log(`   ${chalk.gray(`${finding.file}:${finding.line}`)} — ${finding.description}`);
       console.log('');
     }
-    if (orphanFindings.length > 5) {
-      console.log(chalk.dim(`... and ${orphanFindings.length - 5} more orphan findings.`));
+    if (productionOrphanFindings.length > 5) {
+      console.log(chalk.dim(`... and ${productionOrphanFindings.length - 5} more orphan findings.`));
       console.log('');
     }
   }
