@@ -8,12 +8,12 @@
 ## Current Position
 
 **Milestone:** v1.1 Real Claim Verification
-**Phase:** 3 of 4 (Claim Type Verification)
-**Plan:** 2 of 2 complete
-**Status:** Phase complete
-**Last activity:** 2026-02-17 — Completed plan 03-02 (Test File Detection and Labeling)
+**Phase:** 4 of 4 (Enhanced Verification Reporting)
+**Plan:** 2 of 3 complete
+**Status:** In progress
+**Last activity:** 2026-02-17 — Completed plan 04-02 (JSON Reporter with Programmatic Schema)
 
-Progress: [███████░░░] 75% (3/4 phases complete)
+Progress: [████████░░] 83% (7/9 plans complete)
 
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6 (3 v1.0 + 3 v1.1)
-- Average duration: 205s (v1.1 only)
-- Total execution time: 615s (v1.1 only)
+- Total plans completed: 7 (3 v1.0 + 4 v1.1)
+- Average duration: 195s (v1.1 only)
+- Total execution time: 781s (v1.1 only)
 
 **By Phase:**
 
@@ -40,19 +40,20 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 | 1. Foundation & Detection | 3/3 | - | - |
 | 2. Core Verification Engine | 2/2 | 363s | 181.5s |
 | 3. Claim Type Verification | 2/2 | 417s | 208.5s |
+| 4. Enhanced Verification Reporting | 2/3 | 335s | 167.5s |
 
 **Recent Metrics:**
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
-| Phase 02-core-verification-engine P02 | 169s | 4 tasks | 4 files |
 | Phase 03-claim-type-verification P01 | 252s | 5 tasks | 7 files |
 | Phase 03-claim-type-verification P02 | 165s | 5 tasks | 5 files |
+| Phase 04-enhanced-verification-reporting P02 | 166s | 2 tasks | 3 files |
 
 **Recent Trend:**
-- Phase 3 complete: 2 plans, 417s total, 208.5s average
-- Trend: Type-specific verifiers more complex (252s) than output formatting (165s)
-- AST analysis adds complexity but provides higher confidence
+- Phase 4 in progress: 2 plans, 335s total, 167.5s average
+- Trend: JSON reporter (166s) similar to Phase 3 output formatting (165s)
+- Reporting features consistently faster than verification logic (252s)
 
 *Updated after each plan completion*
 
@@ -83,6 +84,9 @@ Recent decisions affecting current work:
 - Phase 03-02: Test file detection includes both directory and file naming patterns
 - Phase 03-02: Test findings reported in separate section, not suppressed
 - Phase 03-02: Test fixtures, mocks, helpers, and data directories all labeled as test code
+- Phase 04-02: Numeric confidence scores (0.0-1.0) instead of string labels for programmatic filtering
+- Phase 04-02: Flat JSON schema (max 2 levels) for query-friendliness
+- Phase 04-02: Evidence arrays at claim level, not nested under verification status
 
 ---
 
@@ -119,9 +123,9 @@ None yet.
 
 ## Session Continuity
 
-**Last session:** 2026-02-17T15:03:06.870Z
-Stopped at: Completed Phase 03 Plan 02 (Test File Detection and Labeling) - Phase 3 Complete
-Resume file: .planning/phases/03-claim-type-verification/03-02-SUMMARY.md
+**Last session:** 2026-02-17T16:19:46Z
+Stopped at: Completed Phase 04 Plan 02 (JSON Reporter with Programmatic Schema)
+Resume file: .planning/phases/04-enhanced-verification-reporting/04-02-SUMMARY.md
 
 ---
 
