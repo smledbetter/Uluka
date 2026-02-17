@@ -7,6 +7,7 @@
     "node": ">=18.0.0"
   },
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "bin": {
     "uluka": "./bin/uluka.js"
   },
@@ -14,7 +15,8 @@
     "build": "tsc",
     "test": "vitest",
     "dev": "tsc --watch",
-    "cli": "node bin/uluka.js"
+    "cli": "node bin/uluka.js",
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "security",
