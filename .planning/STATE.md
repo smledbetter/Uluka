@@ -9,9 +9,9 @@
 
 **Milestone:** v1.1 Real Claim Verification
 **Phase:** 2 of 4 (Core Verification Engine)
-**Plan:** Ready to plan
-**Status:** Not started
-**Last activity:** 2026-02-16 — Roadmap created for v1.1
+**Plan:** 1 of 2 complete
+**Status:** In progress
+**Last activity:** 2026-02-17 — Completed plan 02-01 (Core Verification Engine)
 
 Progress: [████░░░░░░] 25% (1/4 phases complete)
 
@@ -29,19 +29,27 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3 (v1.0)
-- Average duration: Not yet tracked
-- Total execution time: Not yet tracked
+- Total plans completed: 4 (3 v1.0 + 1 v1.1)
+- Average duration: 194s (v1.1 only)
+- Total execution time: 194s (v1.1 only)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1. Foundation & Detection | 3/3 | - | - |
+| 2. Core Verification Engine | 1/2 | 194s | 194s |
+
+**Recent Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 02-core-verification-engine P01 | 194s | 5 tasks | 5 files |
 
 **Recent Trend:**
-- v1.1 execution not yet started
-- Trend: Baseline
+- v1.1 execution started
+- First plan: 194s for 5 tasks
+- Trend: Baseline (need 3+ data points)
 
 *Updated after each plan completion*
 
@@ -56,6 +64,10 @@ Recent decisions affecting current work:
 - v1.0: Three-tier confidence system (high=JSDoc, medium=README, low=implicit)
 - v1.0: 4-stage pipeline architecture (Parse → Extract → Detect → Report)
 - v1.1: Add verification stage between Detect and Report
+- Phase 02-01: Conservative approach - default to inconclusive unless strong evidence
+- Phase 02-01: Contradicted wins - any critical/high finding contradicts claim
+- Phase 02-01: Semantic category mapping - explicit keyword-to-pattern maps
+- Phase 02-01: File proximity matters - 50-line threshold for colocation
 
 ---
 
@@ -92,9 +104,9 @@ None yet.
 
 ## Session Continuity
 
-**Last session:** 2026-02-17T02:25:22.027Z
-Stopped at: Roadmap created for v1.1 milestone
-Resume file: None
+**Last session:** 2026-02-17T12:52:52Z
+Stopped at: Completed Phase 02 Plan 01 (Core Verification Engine)
+Resume file: .planning/phases/02-core-verification-engine/02-01-SUMMARY.md
 
 ---
 
