@@ -1,21 +1,23 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { z } from 'zod';
-import type { Claim, CodeLocation } from '../../types/claim.js';
-import type { Finding } from '../../detectors/types.js';
-import { BaseVerifier, type TypeSpecificEvidence } from './base-verifier.js';
-import { createLLMClient } from '../../utils/llm-client.js';
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import type { Claim, CodeLocation } from "../../types/claim.js";
+import type { Finding } from "../../detectors/types.js";
+import { BaseVerifier, type TypeSpecificEvidence } from "./base-verifier.js";
+import { createLLMClient } from "../../utils/llm-client.js";
 
 /**
  * Zod schema for Claude response structure
  */
 export const LLMVerificationResultSchema = z.object({
-  status: z.enum(['verified', 'unverified', 'contradicted', 'inconclusive']),
-  confidence: z.enum(['high', 'medium', 'low']),
+  status: z.enum(["verified", "unverified", "contradicted", "inconclusive"]),
+  confidence: z.enum(["high", "medium", "low"]),
   reasoning: z.string(),
-  evidence: z.array(z.object({
-    type: z.enum(['supporting', 'contradicting']),
-    description: z.string(),
-  })),
+  evidence: z.array(
+    z.object({
+      type: z.enum(["supporting", "contradicting"]),
+      description: z.string(),
+    }),
+  ),
 });
 
 export type LLMVerificationResult = z.infer<typeof LLMVerificationResultSchema>;
@@ -52,7 +54,7 @@ export class LLMVerifier extends BaseVerifier {
   async analyze(
     claim: Claim,
     claimLocations: CodeLocation[],
-    allFindings: Finding[]
+    allFindings: Finding[],
   ): Promise<LLMVerificationResult> {
     return this.callLLMWithTimeout(claim, claimLocations, allFindings);
   }
@@ -66,10 +68,14 @@ export class LLMVerifier extends BaseVerifier {
     claim: Claim,
     claimLocations: CodeLocation[],
     allFindings: Finding[],
-    sourceCode: Map<string, string>
+    sourceCode: Map<string, string>,
   ): Promise<TypeSpecificEvidence> {
     try {
-      const result = await this.callLLMWithTimeout(claim, claimLocations, allFindings);
+      const result = await this.callLLMWithTimeout(
+        claim,
+        claimLocations,
+        allFindings,
+      );
 
       return {
         supporting: [], // LLM doesn't return Finding objects; insights go to explanation
@@ -82,7 +88,7 @@ export class LLMVerifier extends BaseVerifier {
       return {
         supporting: [],
         contradicting: [],
-        confidence: 'low',
+        confidence: "low",
         explanation: `LLM verification unavailable: ${(error as Error).message}`,
       };
     }
@@ -94,10 +100,13 @@ export class LLMVerifier extends BaseVerifier {
   private async callLLMWithTimeout(
     claim: Claim,
     claimLocations: CodeLocation[],
-    allFindings: Finding[]
+    allFindings: Finding[],
   ): Promise<LLMVerificationResult> {
     const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('LLM verification timeout')), this.timeoutMs)
+      setTimeout(
+        () => reject(new Error("LLM verification timeout")),
+        this.timeoutMs,
+      ),
     );
 
     const llmPromise = this.callLLM(claim, claimLocations, allFindings);
@@ -105,7 +114,7 @@ export class LLMVerifier extends BaseVerifier {
     try {
       return await Promise.race([llmPromise, timeoutPromise]);
     } catch (error) {
-      if ((error as Error).message.includes('timeout')) {
+      if ((error as Error).message.includes("timeout")) {
         console.warn(`LLM verification timed out after ${this.timeoutMs}ms`);
         throw error;
       }
@@ -119,41 +128,48 @@ export class LLMVerifier extends BaseVerifier {
   private async callLLM(
     claim: Claim,
     claimLocations: CodeLocation[],
-    allFindings: Finding[]
+    allFindings: Finding[],
   ): Promise<LLMVerificationResult> {
     const prompt = this.buildPrompt(claim, claimLocations, allFindings);
 
     const response = await this.client.messages.create({
-      model: 'claude-opus-4-6',
+      model: "claude-opus-4-6",
       max_tokens: 1024,
       messages: [
         {
-          role: 'user',
+          role: "user",
           content: prompt,
         },
       ],
       output_config: {
         format: {
-          type: 'json_schema',
+          type: "json_schema",
           schema: {
-            type: 'object',
+            type: "object",
             properties: {
-              status: { enum: ['verified', 'unverified', 'contradicted', 'inconclusive'] },
-              confidence: { enum: ['high', 'medium', 'low'] },
-              reasoning: { type: 'string' },
+              status: {
+                enum: [
+                  "verified",
+                  "unverified",
+                  "contradicted",
+                  "inconclusive",
+                ],
+              },
+              confidence: { enum: ["high", "medium", "low"] },
+              reasoning: { type: "string" },
               evidence: {
-                type: 'array',
+                type: "array",
                 items: {
-                  type: 'object',
+                  type: "object",
                   properties: {
-                    type: { enum: ['supporting', 'contradicting'] },
-                    description: { type: 'string' },
+                    type: { enum: ["supporting", "contradicting"] },
+                    description: { type: "string" },
                   },
-                  required: ['type', 'description'],
+                  required: ["type", "description"],
                 },
               },
             },
-            required: ['status', 'confidence', 'reasoning', 'evidence'],
+            required: ["status", "confidence", "reasoning", "evidence"],
             additionalProperties: false,
           },
         },
@@ -161,9 +177,9 @@ export class LLMVerifier extends BaseVerifier {
     });
 
     // Extract text content from response
-    const textContent = response.content.find(block => block.type === 'text');
-    if (!textContent || textContent.type !== 'text') {
-      throw new Error('No text content in LLM response');
+    const textContent = response.content.find((block) => block.type === "text");
+    if (!textContent || textContent.type !== "text") {
+      throw new Error("No text content in LLM response");
     }
 
     const jsonText = textContent.text;
@@ -173,7 +189,9 @@ export class LLMVerifier extends BaseVerifier {
       const validated = LLMVerificationResultSchema.parse(parsed);
       return validated;
     } catch (zodError) {
-      console.warn(`LLM response validation failed: ${(zodError as Error).message}`);
+      console.warn(
+        `LLM response validation failed: ${(zodError as Error).message}`,
+      );
       throw zodError;
     }
   }
@@ -181,14 +199,31 @@ export class LLMVerifier extends BaseVerifier {
   /**
    * Build verification prompt with claim and evidence context
    */
-  private buildPrompt(claim: Claim, claimLocations: CodeLocation[], allFindings: Finding[]): string {
-    const locationsText = claimLocations.length > 0
-      ? claimLocations.map(loc => `- ${loc.file}:${loc.line}: ${loc.context}`).join('\n')
-      : 'No code locations found';
+  private buildPrompt(
+    claim: Claim,
+    claimLocations: CodeLocation[],
+    allFindings: Finding[],
+  ): string {
+    const locationsText =
+      claimLocations.length > 0
+        ? claimLocations
+            .map((loc) => `- ${loc.file}:${loc.line}: ${loc.context}`)
+            .join("\n")
+        : "No code locations found";
 
-    const findingsText = allFindings.length > 0
-      ? allFindings.map(f => `- ${f.ruleName} at ${f.file}:${f.line} (${f.severity})`).join('\n')
-      : 'No rule-based findings';
+    // SECR-01: For imported findings (sourceTool present), only include structured fields
+    // to prevent prompt injection via user-controlled SARIF description/remediation text
+    const findingsText =
+      allFindings.length > 0
+        ? allFindings
+            .map((f) => {
+              if ("sourceTool" in f) {
+                return `- [imported:${(f as any).sourceTool}] ${f.ruleId} at ${f.file}:${f.line} (${f.severity})`;
+              }
+              return `- ${f.ruleName} at ${f.file}:${f.line} (${f.severity})`;
+            })
+            .join("\n")
+        : "No rule-based findings";
 
     return `You are a security expert reviewing a code claim. Analyze the following:
 

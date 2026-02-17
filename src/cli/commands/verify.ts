@@ -2,15 +2,20 @@
  * Verify command - Verify security claims against code implementation
  */
 
-import { resolve, join } from 'path';
-import { existsSync } from 'fs';
-import { runPipeline } from '../../core/pipeline.js';
-import { DEFAULT_CONFIG } from '../../core/config.js';
-import { renderClaimVerification } from '../../reporters/terminal-reporter.js';
-import { generateVerificationReport } from '../../reporters/json-reporter.js';
-import { findConfigFile } from '../config/discovery.js';
-import { loadConfigFile } from '../config/loader.js';
-import { resolveConfig, parseEnvVars, parseCLIOptions } from '../config/resolver.js';
+import { resolve, join } from "path";
+import { existsSync } from "fs";
+import { runPipeline } from "../../core/pipeline.js";
+import type { PipelineOptions } from "../../core/pipeline.js";
+import { DEFAULT_CONFIG } from "../../core/config.js";
+import { renderClaimVerification } from "../../reporters/terminal-reporter.js";
+import { generateVerificationReport } from "../../reporters/json-reporter.js";
+import { findConfigFile } from "../config/discovery.js";
+import { loadConfigFile } from "../config/loader.js";
+import {
+  resolveConfig,
+  parseEnvVars,
+  parseCLIOptions,
+} from "../config/resolver.js";
 
 interface VerifyOptions {
   format?: string;
@@ -20,9 +25,14 @@ interface VerifyOptions {
   rule?: string[];
   severity?: string;
   llm?: boolean;
+  import?: string[];
+  importOnly?: boolean;
 }
 
-export async function verifyCommand(projectPath: string, options: VerifyOptions): Promise<void> {
+export async function verifyCommand(
+  projectPath: string,
+  options: VerifyOptions,
+): Promise<void> {
   const absolutePath = resolve(projectPath);
 
   if (!existsSync(absolutePath)) {
@@ -32,14 +42,16 @@ export async function verifyCommand(projectPath: string, options: VerifyOptions)
 
   // Fail-fast API key validation if --llm flag passed
   if (options.llm && !process.env.ANTHROPIC_API_KEY) {
-    console.error('Error: --llm flag requires ANTHROPIC_API_KEY environment variable');
-    console.error('');
-    console.error('Set the API key:');
-    console.error('  export ANTHROPIC_API_KEY=sk-ant-...');
-    console.error('');
-    console.error('Or configure in .ulukarc:');
-    console.error('  llm:');
-    console.error('    enabled: true');
+    console.error(
+      "Error: --llm flag requires ANTHROPIC_API_KEY environment variable",
+    );
+    console.error("");
+    console.error("Set the API key:");
+    console.error("  export ANTHROPIC_API_KEY=sk-ant-...");
+    console.error("");
+    console.error("Or configure in .ulukarc:");
+    console.error("  llm:");
+    console.error("    enabled: true");
     process.exit(1);
   }
 
@@ -77,28 +89,45 @@ export async function verifyCommand(projectPath: string, options: VerifyOptions)
     });
 
     // Run the pipeline
-    const context = await runPipeline(absolutePath, config);
+    // Build pipeline options from CLI flags
+    const pipelineOptions: PipelineOptions = {};
+    if (options.import?.length) {
+      pipelineOptions.importPaths = options.import;
+    }
+    if (options.importOnly) {
+      pipelineOptions.importOnly = true;
+    }
+
+    const context = await runPipeline(absolutePath, config, pipelineOptions);
 
     // Generate output based on format
-    const format = options.format || 'text';
+    const format = options.format || "text";
 
-    if (format === 'json') {
+    if (format === "json") {
       // Output JSON verification report
-      const report = generateVerificationReport(context.verifiedClaims, absolutePath);
+      const report = generateVerificationReport(
+        context.verifiedClaims,
+        absolutePath,
+      );
       console.log(JSON.stringify(report, null, 2));
     } else {
       // Default: terminal output with claim verification
       if (!options.quiet) {
-        renderClaimVerification(context.verifiedClaims, context.findings, { verbose: options.verbose, quiet: options.quiet });
+        renderClaimVerification(context.verifiedClaims, context.findings, {
+          verbose: options.verbose,
+          quiet: options.quiet,
+        });
       }
     }
 
     // Exit code 1 if any claim is contradicted (acts as CI gate), exit 0 otherwise
-    const hasContradictions = context.verifiedClaims.some(vc => vc.status === 'contradicted');
+    const hasContradictions = context.verifiedClaims.some(
+      (vc) => vc.status === "contradicted",
+    );
     const exitCode = hasContradictions ? 1 : 0;
     process.exit(exitCode);
   } catch (error) {
-    console.error('Error during verification:', (error as Error).message);
+    console.error("Error during verification:", (error as Error).message);
     console.error((error as Error).stack);
     process.exit(1);
   }

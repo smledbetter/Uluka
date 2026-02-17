@@ -2,16 +2,27 @@
  * Scan command - Detect security vulnerabilities
  */
 
-import { resolve, join } from 'path';
-import { existsSync } from 'fs';
-import { runPipeline } from '../../core/pipeline.js';
-import { DEFAULT_CONFIG } from '../../core/config.js';
-import { renderSummary, renderFindings } from '../../reporters/terminal-reporter.js';
-import { generateSarif, writeSarifReport } from '../../reporters/sarif-reporter.js';
-import type { VerifiedClaim } from '../../types/claim.js';
-import { findConfigFile } from '../config/discovery.js';
-import { loadConfigFile } from '../config/loader.js';
-import { resolveConfig, parseEnvVars, parseCLIOptions } from '../config/resolver.js';
+import { resolve, join } from "path";
+import { existsSync } from "fs";
+import { runPipeline } from "../../core/pipeline.js";
+import type { PipelineOptions } from "../../core/pipeline.js";
+import { DEFAULT_CONFIG } from "../../core/config.js";
+import {
+  renderSummary,
+  renderFindings,
+} from "../../reporters/terminal-reporter.js";
+import {
+  generateSarif,
+  writeSarifReport,
+} from "../../reporters/sarif-reporter.js";
+import type { VerifiedClaim } from "../../types/claim.js";
+import { findConfigFile } from "../config/discovery.js";
+import { loadConfigFile } from "../config/loader.js";
+import {
+  resolveConfig,
+  parseEnvVars,
+  parseCLIOptions,
+} from "../config/resolver.js";
 
 interface ScanOptions {
   format?: string;
@@ -20,9 +31,13 @@ interface ScanOptions {
   config?: string;
   rule?: string[];
   severity?: string;
+  import?: string[];
 }
 
-export async function scanCommand(projectPath: string, options: ScanOptions): Promise<void> {
+export async function scanCommand(
+  projectPath: string,
+  options: ScanOptions,
+): Promise<void> {
   const absolutePath = resolve(projectPath);
 
   if (!existsSync(absolutePath)) {
@@ -64,29 +79,45 @@ export async function scanCommand(projectPath: string, options: ScanOptions): Pr
     });
 
     // Run the pipeline
-    const context = await runPipeline(absolutePath, config);
+    // Build pipeline options from CLI flags
+    const pipelineOptions: PipelineOptions = {};
+    if (options.import?.length) {
+      pipelineOptions.importPaths = options.import;
+    }
+
+    const context = await runPipeline(absolutePath, config, pipelineOptions);
 
     // Generate output based on format
-    const format = options.format || 'text';
+    const format = options.format || "text";
 
-    if (format === 'json') {
+    if (format === "json") {
       // Output JSON to stdout
-      console.log(JSON.stringify({
-        version: '0.1.0',
-        scannedAt: new Date().toISOString(),
-        projectPath: absolutePath,
-        summary: {
-          totalFiles: context.files.length,
-          totalClaims: context.claims.length,
-          totalFindings: context.findings.length,
-        },
-        claims: context.claims,
-        findings: context.findings,
-      }, null, 2));
-    } else if (format === 'sarif') {
+      console.log(
+        JSON.stringify(
+          {
+            version: "0.1.0",
+            scannedAt: new Date().toISOString(),
+            projectPath: absolutePath,
+            summary: {
+              totalFiles: context.files.length,
+              totalClaims: context.claims.length,
+              totalFindings: context.findings.length,
+            },
+            claims: context.claims,
+            findings: context.findings,
+          },
+          null,
+          2,
+        ),
+      );
+    } else if (format === "sarif") {
       // Generate SARIF and write to file
-      const sarif = generateSarif(context.findings, absolutePath, context.verifiedClaims);
-      const sarifPath = join(absolutePath, 'uluka-report.sarif');
+      const sarif = generateSarif(
+        context.findings,
+        absolutePath,
+        context.verifiedClaims,
+      );
+      const sarifPath = join(absolutePath, "uluka-report.sarif");
       await writeSarifReport(sarif, sarifPath);
       if (!options.quiet) {
         console.log(`SARIF report written to: ${sarifPath}`);
@@ -95,16 +126,20 @@ export async function scanCommand(projectPath: string, options: ScanOptions): Pr
       // Default: terminal output
       if (!options.quiet) {
         renderSummary(context.findings, context.claims);
-        console.log('');
+        console.log("");
         renderFindings(context.findings, options.verbose || false);
       }
 
       // Also write SARIF file
-      const sarif = generateSarif(context.findings, absolutePath, context.verifiedClaims);
-      const sarifPath = join(absolutePath, 'uluka-report.sarif');
+      const sarif = generateSarif(
+        context.findings,
+        absolutePath,
+        context.verifiedClaims,
+      );
+      const sarifPath = join(absolutePath, "uluka-report.sarif");
       await writeSarifReport(sarif, sarifPath);
       if (!options.quiet) {
-        console.log('');
+        console.log("");
         console.log(`SARIF report: ${sarifPath}`);
       }
     }
@@ -112,13 +147,15 @@ export async function scanCommand(projectPath: string, options: ScanOptions): Pr
     // Calculate exit code
     let exitCode = 0;
     if (context.findings.length > 0) {
-      const hasCritical = context.findings.some(f => f.severity === 'critical');
+      const hasCritical = context.findings.some(
+        (f) => f.severity === "critical",
+      );
       exitCode = hasCritical ? 2 : 1;
     }
 
     process.exit(exitCode);
   } catch (error) {
-    console.error('Error during scan:', (error as Error).message);
+    console.error("Error during scan:", (error as Error).message);
     console.error((error as Error).stack);
     process.exit(1);
   }
