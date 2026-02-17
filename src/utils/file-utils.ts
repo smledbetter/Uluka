@@ -7,6 +7,25 @@ import fg from 'fast-glob';
 import { posix, normalize } from 'path';
 
 /**
+ * Hardcoded exclusion patterns for generated files and artifacts
+ * These are always excluded from analysis regardless of user-provided patterns
+ */
+const GENERATED_FILE_EXCLUSIONS = [
+  '**/coverage/**',
+  '**/dist/**',
+  '**/node_modules/**',
+  '**/.next/**',
+  '**/build/**',
+  '**/out/**',
+  '**/.cache/**',
+  '**/__pycache__/**',
+  '**/.nyc_output/**',
+  '**/.turbo/**',
+  '**/tmp/**',
+  '**/temp/**',
+];
+
+/**
  * Discover source files in a project
  *
  * @param rootPath - Root directory to search
@@ -26,13 +45,11 @@ export async function discoverFiles(
   ];
 
   const defaultIgnore = [
-    'node_modules/**',
-    'dist/**',
-    'build/**',
     '**/*.d.ts',
   ];
 
-  const ignore = [...defaultIgnore, ...excludePatterns];
+  // Merge: GENERATED_FILE_EXCLUSIONS (always applied) + defaultIgnore + user excludePatterns
+  const ignore = [...GENERATED_FILE_EXCLUSIONS, ...defaultIgnore, ...excludePatterns];
 
   try {
     const files = await fg(patterns, {
