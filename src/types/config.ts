@@ -23,6 +23,10 @@ export interface UlukaConfig {
     trustedSources?: string[];
     imports?: Array<{ path: string; tool?: string }>;
   };
+  discovery?: {
+    enabled?: boolean;
+    minConfidence?: "high" | "medium" | "low";
+  };
 }
 
 // Zod schema with expanded fields
@@ -61,6 +65,12 @@ export const UlukaConfigSchema = z.object({
         .optional(),
     })
     .optional(),
+  discovery: z
+    .object({
+      enabled: z.boolean().optional(),
+      minConfidence: z.enum(["high", "medium", "low"]).optional(),
+    })
+    .optional(),
 });
 
 // Export for backward compatibility
@@ -79,4 +89,5 @@ export const VALID_CONFIG_KEYS = [
   "output",
   "llm",
   "integrations",
+  "discovery",
 ] as const;

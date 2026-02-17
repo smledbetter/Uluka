@@ -44,6 +44,11 @@ program
     collect,
     [],
   )
+  .option(
+    "--min-confidence <level>",
+    "Minimum claim confidence (high|medium|low)",
+    "low",
+  )
   .action(scanCommand);
 
 // Register verify command
@@ -75,6 +80,11 @@ program
     [],
   )
   .option("--import-only", "Skip Uluka scan, use only imported findings")
+  .option(
+    "--min-confidence <level>",
+    "Minimum claim confidence (high|medium|low)",
+    "low",
+  )
   .action(verifyCommand);
 
 // Register init command

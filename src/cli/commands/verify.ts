@@ -27,6 +27,7 @@ interface VerifyOptions {
   llm?: boolean;
   import?: string[];
   importOnly?: boolean;
+  minConfidence?: string;
 }
 
 export async function verifyCommand(
@@ -100,20 +101,26 @@ export async function verifyCommand(
 
     const context = await runPipeline(absolutePath, config, pipelineOptions);
 
+    // Apply confidence filter (DISC-05)
+    const minConf =
+      options.minConfidence || config?.discovery?.minConfidence || "low";
+    const confOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    const minLevel = confOrder[minConf] || 1;
+    const filteredClaims = context.verifiedClaims.filter(
+      (vc) => (confOrder[vc.claim.confidence] || 1) >= minLevel,
+    );
+
     // Generate output based on format
     const format = options.format || "text";
 
     if (format === "json") {
       // Output JSON verification report
-      const report = generateVerificationReport(
-        context.verifiedClaims,
-        absolutePath,
-      );
+      const report = generateVerificationReport(filteredClaims, absolutePath);
       console.log(JSON.stringify(report, null, 2));
     } else {
       // Default: terminal output with claim verification
       if (!options.quiet) {
-        renderClaimVerification(context.verifiedClaims, context.findings, {
+        renderClaimVerification(filteredClaims, context.findings, {
           verbose: options.verbose,
           quiet: options.quiet,
         });
@@ -121,7 +128,7 @@ export async function verifyCommand(
     }
 
     // Exit code 1 if any claim is contradicted (acts as CI gate), exit 0 otherwise
-    const hasContradictions = context.verifiedClaims.some(
+    const hasContradictions = filteredClaims.some(
       (vc) => vc.status === "contradicted",
     );
     const exitCode = hasContradictions ? 1 : 0;

@@ -103,39 +103,44 @@ export async function runPipeline(
     }
   }
 
+  // Auto-discovery extractors (can be disabled via config.discovery.enabled)
+  const discoveryEnabled = config?.discovery?.enabled !== false;
+
   // Extract implicit claims from all source files
-  for (const [file, content] of sourceCode.entries()) {
-    try {
-      const implicitClaims = await extractImplicitClaims(file, content);
-      claims.push(...implicitClaims);
-    } catch (error) {
-      console.error(
-        `Warning: Could not extract implicit claims from ${file}: ${(error as Error).message}`,
-      );
+  if (discoveryEnabled) {
+    for (const [file, content] of sourceCode.entries()) {
+      try {
+        const implicitClaims = await extractImplicitClaims(file, content);
+        claims.push(...implicitClaims);
+      } catch (error) {
+        console.error(
+          `Warning: Could not extract implicit claims from ${file}: ${(error as Error).message}`,
+        );
+      }
     }
-  }
 
-  // Extract claims from function names (DISC-02)
-  for (const [file, content] of sourceCode.entries()) {
-    try {
-      const fnClaims = await extractClaimsFromFunctionNames(file, content);
-      claims.push(...fnClaims);
-    } catch (error) {
-      console.error(
-        `Warning: Could not extract function-name claims from ${file}: ${(error as Error).message}`,
-      );
+    // Extract claims from function names (DISC-02)
+    for (const [file, content] of sourceCode.entries()) {
+      try {
+        const fnClaims = await extractClaimsFromFunctionNames(file, content);
+        claims.push(...fnClaims);
+      } catch (error) {
+        console.error(
+          `Warning: Could not extract function-name claims from ${file}: ${(error as Error).message}`,
+        );
+      }
     }
-  }
 
-  // Extract claims from middleware patterns (DISC-03)
-  for (const [file, content] of sourceCode.entries()) {
-    try {
-      const mwClaims = await extractMiddlewareClaims(file, content);
-      claims.push(...mwClaims);
-    } catch (error) {
-      console.error(
-        `Warning: Could not extract middleware claims from ${file}: ${(error as Error).message}`,
-      );
+    // Extract claims from middleware patterns (DISC-03)
+    for (const [file, content] of sourceCode.entries()) {
+      try {
+        const mwClaims = await extractMiddlewareClaims(file, content);
+        claims.push(...mwClaims);
+      } catch (error) {
+        console.error(
+          `Warning: Could not extract middleware claims from ${file}: ${(error as Error).message}`,
+        );
+      }
     }
   }
 

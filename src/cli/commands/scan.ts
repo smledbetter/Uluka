@@ -32,6 +32,7 @@ interface ScanOptions {
   rule?: string[];
   severity?: string;
   import?: string[];
+  minConfidence?: string;
 }
 
 export async function scanCommand(
