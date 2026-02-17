@@ -39,16 +39,16 @@
 **Depends on**: Phase 4
 **Requirements**: CONF-01, CONF-02, CONF-03, CONF-04
 **Success Criteria** (what must be TRUE):
-  1. User can create .ulukarc file (YAML or JSON) and Uluka loads it automatically
+  1. User can create uluka.config.yml or uluka.config.json and Uluka loads it automatically
   2. CLI flags override config file settings, env vars override .ulukarc defaults
-  3. User can enable/disable individual rules and customize severity levels in .ulukarc
+  3. User can enable/disable individual rules and customize severity levels in config
   4. Invalid config produces clear error message with line reference
   5. All v1.1 tests pass without config file (backward compatible)
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 05-01: TBD
-- [ ] 05-02: TBD
+- [ ] 05-01-PLAN.md — Config file loading, validation, and precedence resolution
+- [ ] 05-02-PLAN.md — Interactive init wizard and config validate command
 
 ### Phase 6: LLM Verifier Integration
 **Goal**: Add Claude-powered reasoning for nuanced claim analysis and catch-all verification
