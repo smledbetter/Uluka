@@ -41,6 +41,20 @@ function getSeverityIcon(severity: RuleSeverity): string {
 }
 
 /**
+ * Render confidence bar for verification confidence levels
+ */
+export function renderConfidenceBar(confidence: 'high' | 'medium' | 'low'): string {
+  switch (confidence) {
+    case 'high':
+      return '███'; // Full blocks
+    case 'medium':
+      return '██░'; // Two full, one light
+    case 'low':
+      return '█░░'; // One full, two light
+  }
+}
+
+/**
  * Render summary table with findings by severity
  */
 export function renderSummary(findings: Finding[], claims: Claim[]): void {
@@ -163,8 +177,19 @@ export function renderClaimVerification(
     inconclusive: verifiedClaims.filter(vc => vc.status === 'inconclusive').length,
   };
 
+  // Calculate confidence breakdown
+  const confidenceCounts = {
+    high: verifiedClaims.filter(vc => vc.confidence === 'high').length,
+    medium: verifiedClaims.filter(vc => vc.confidence === 'medium').length,
+    low: verifiedClaims.filter(vc => vc.confidence === 'low').length,
+  };
+
   // Summary section
   console.log(chalk.bold(`Verification Summary: ${counts.verified}/${verifiedClaims.length} verified`));
+  console.log(chalk.dim(`  ${renderConfidenceBar('high')} High confidence: ${confidenceCounts.high}`));
+  console.log(chalk.dim(`  ${renderConfidenceBar('medium')} Medium confidence: ${confidenceCounts.medium}`));
+  console.log(chalk.dim(`  ${renderConfidenceBar('low')} Low confidence: ${confidenceCounts.low}`));
+  console.log('');
   if (counts.contradicted > 0) {
     console.log(chalk.red(`  ${counts.contradicted} contradicted`));
   }
@@ -195,7 +220,9 @@ export function renderClaimVerification(
       ? chalk.bgCyan.black(' TEST ') + ' '
       : '';
 
-    console.log(`${icon} ${testBadge}${vc.claim.text}`);
+    const confidenceBar = renderConfidenceBar(vc.confidence);
+
+    console.log(`${icon} ${confidenceBar} ${testBadge}${vc.claim.text}`);
     console.log(`   ${chalk.dim(`[${vc.confidence} confidence]`)} ${vc.explanation}`);
 
     // Show contradicting evidence
