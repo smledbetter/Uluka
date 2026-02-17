@@ -6,6 +6,7 @@ import { EvidenceLinker } from './evidence-linker.js';
 import { VerificationEngine } from './verification-engine.js';
 import { VerifierRegistry } from './type-verifiers/verifier-registry.js';
 import type { TypeSpecificEvidence } from './type-verifiers/base-verifier.js';
+import type { LLMVerificationResult } from './type-verifiers/llm-verifier.js';
 import { isTestFile } from '../utils/file-utils.js';
 
 /**
@@ -55,6 +56,18 @@ export class ClaimVerifier {
       const testCodeLocationCount = claimLocations.filter(loc => isTestFile(loc.file)).length;
       const testContradictionCount = typeSpecificEvidence.contradicting.filter((f: Finding) => f.isTestFile).length;
 
+      // Try LLM supplemental analysis if enabled
+      let llmInsights: LLMVerificationResult | null | undefined = undefined;
+      const llmVerifier = this.registry.getLLMVerifier();
+      if (llmVerifier) {
+        try {
+          llmInsights = await llmVerifier.analyze(claim, claimLocations, allFindings);
+        } catch (error) {
+          console.warn(`LLM analysis failed: ${(error as Error).message}`);
+          llmInsights = null; // Graceful fallback on timeout/error
+        }
+      }
+
       // Use type-specific evidence and confidence
       return {
         claim,
@@ -67,6 +80,7 @@ export class ClaimVerifier {
         sourceIsTestFile,
         testCodeLocationCount,
         testContradictionCount,
+        llmInsights,
       };
     }
 
@@ -89,6 +103,18 @@ export class ClaimVerifier {
     const testCodeLocationCount = claimLocations.filter(loc => isTestFile(loc.file)).length;
     const testContradictionCount = contradicting.filter(f => f.isTestFile).length;
 
+    // Try LLM supplemental analysis if enabled
+    let llmInsights: LLMVerificationResult | null | undefined = undefined;
+    const llmVerifier = this.registry.getLLMVerifier();
+    if (llmVerifier) {
+      try {
+        llmInsights = await llmVerifier.analyze(claim, claimLocations, allFindings);
+      } catch (error) {
+        console.warn(`LLM analysis failed: ${(error as Error).message}`);
+        llmInsights = null; // Graceful fallback on timeout/error
+      }
+    }
+
     // Step 4: Construct and return VerifiedClaim
     return {
       claim,
@@ -101,6 +127,7 @@ export class ClaimVerifier {
       sourceIsTestFile,
       testCodeLocationCount,
       testContradictionCount,
+      llmInsights,
     };
   }
 
