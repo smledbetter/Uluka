@@ -8,6 +8,7 @@ import { runPipeline } from '../../core/pipeline.js';
 import { loadConfig } from '../../core/config.js';
 import { renderSummary, renderFindings } from '../../reporters/terminal-reporter.js';
 import { generateSarif, writeSarifReport } from '../../reporters/sarif-reporter.js';
+import type { VerifiedClaim } from '../../types/claim.js';
 
 interface ScanOptions {
   format?: string;
@@ -50,7 +51,7 @@ export async function scanCommand(projectPath: string, options: ScanOptions): Pr
       }, null, 2));
     } else if (format === 'sarif') {
       // Generate SARIF and write to file
-      const sarif = generateSarif(context.findings, absolutePath);
+      const sarif = generateSarif(context.findings, absolutePath, context.verifiedClaims);
       const sarifPath = join(absolutePath, 'uluka-report.sarif');
       await writeSarifReport(sarif, sarifPath);
       if (!options.quiet) {
@@ -65,7 +66,7 @@ export async function scanCommand(projectPath: string, options: ScanOptions): Pr
       }
 
       // Also write SARIF file
-      const sarif = generateSarif(context.findings, absolutePath);
+      const sarif = generateSarif(context.findings, absolutePath, context.verifiedClaims);
       const sarifPath = join(absolutePath, 'uluka-report.sarif');
       await writeSarifReport(sarif, sarifPath);
       if (!options.quiet) {
