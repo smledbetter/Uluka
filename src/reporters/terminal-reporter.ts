@@ -4,7 +4,7 @@
 
 import chalk from 'chalk';
 import Table from 'cli-table3';
-import type { Claim } from '../types/claim.js';
+import type { Claim, VerifiedClaim } from '../types/claim.js';
 import type { Finding, RuleSeverity } from '../detectors/types.js';
 
 /**
@@ -134,16 +134,19 @@ export function renderFindings(findings: Finding[], verbose: boolean): void {
 }
 
 /**
- * Render claim verification results
+ * Render claim verification results with real verification statuses
  */
-export function renderClaimVerification(claims: Claim[], findings: Finding[]): void {
+export function renderClaimVerification(
+  verifiedClaims: VerifiedClaim[],
+  orphanFindings: Finding[]
+): void {
   console.log('');
   console.log(chalk.bold.cyan('╔══════════════════════════════════════════════════════════╗'));
   console.log(chalk.bold.cyan('║') + chalk.bold.white('      Claim Verification Results                     ') + chalk.bold.cyan('║'));
   console.log(chalk.bold.cyan('╚══════════════════════════════════════════════════════════╝'));
   console.log('');
 
-  if (claims.length === 0) {
+  if (verifiedClaims.length === 0) {
     console.log(chalk.yellow('⚠ No security claims found in project'));
     console.log('');
     console.log(chalk.dim('Add claims using @uluka-claim tags in comments or security sections in README'));
@@ -151,75 +154,83 @@ export function renderClaimVerification(claims: Claim[], findings: Finding[]): v
     return;
   }
 
-  console.log(chalk.bold(`Found ${claims.length} security claims:`));
+  // Calculate counts
+  const counts = {
+    verified: verifiedClaims.filter(vc => vc.status === 'verified').length,
+    contradicted: verifiedClaims.filter(vc => vc.status === 'contradicted').length,
+    unverified: verifiedClaims.filter(vc => vc.status === 'unverified').length,
+    inconclusive: verifiedClaims.filter(vc => vc.status === 'inconclusive').length,
+  };
+
+  // Summary section
+  console.log(chalk.bold(`Verification Summary: ${counts.verified}/${verifiedClaims.length} verified`));
+  if (counts.contradicted > 0) {
+    console.log(chalk.red(`  ${counts.contradicted} contradicted`));
+  }
+  if (counts.unverified > 0) {
+    console.log(chalk.gray(`  ${counts.unverified} unverified`));
+  }
+  if (counts.inconclusive > 0) {
+    console.log(chalk.yellow(`  ${counts.inconclusive} inconclusive`));
+  }
   console.log('');
 
-  // Group claims by file
-  const claimsByFile = new Map<string, Claim[]>();
-  for (const claim of claims) {
-    const existing = claimsByFile.get(claim.file) || [];
-    existing.push(claim);
-    claimsByFile.set(claim.file, existing);
+  // Sort by severity: contradicted first, then unverified, inconclusive, verified last
+  const sorted = [...verifiedClaims].sort((a, b) => {
+    const order = { contradicted: 0, unverified: 1, inconclusive: 2, verified: 3 };
+    return order[a.status] - order[b.status];
+  });
+
+  // Render each verified claim
+  for (const vc of sorted) {
+    const icon = {
+      verified: chalk.green('✓'),
+      contradicted: chalk.red('✗'),
+      inconclusive: chalk.yellow('?'),
+      unverified: chalk.gray('–'),
+    }[vc.status];
+
+    console.log(`${icon} ${vc.claim.text}`);
+    console.log(`   ${chalk.dim(`[${vc.confidence} confidence]`)} ${vc.explanation}`);
+
+    // Show contradicting evidence
+    if (vc.contradictingFindings.length > 0) {
+      console.log(chalk.red(`   Contradicted by ${vc.contradictingFindings.length} finding(s):`));
+      for (const finding of vc.contradictingFindings.slice(0, 2)) {
+        console.log(chalk.dim(`     ${finding.file}:${finding.line} — ${finding.description}`));
+      }
+      if (vc.contradictingFindings.length > 2) {
+        console.log(chalk.dim(`     (+${vc.contradictingFindings.length - 2} more)`));
+      }
+    }
+
+    // Show supporting evidence (for verified claims)
+    if (vc.relatedCodeLocations.length > 0 && vc.status === 'verified') {
+      const loc = vc.relatedCodeLocations[0];
+      console.log(chalk.dim(`   Evidence: ${loc.file}:${loc.line}`));
+      console.log(chalk.dim(`     ${loc.context.substring(0, 80)}`));
+      if (vc.relatedCodeLocations.length > 1) {
+        console.log(chalk.dim(`     (+${vc.relatedCodeLocations.length - 1} more locations)`));
+      }
+    }
+
+    console.log('');
   }
 
-  for (const [file, fileClaims] of claimsByFile) {
-    console.log(chalk.bold.white(file));
-
-    for (const claim of fileClaims) {
-      // Simple verification: check if findings contradict the claim
-      // Look for findings in the same file (normalize paths for comparison)
-      const normalizeForComparison = (path: string) => path.split('/').pop() || path;
-      const claimFileName = normalizeForComparison(claim.file);
-      const fileFindings = findings.filter(f => normalizeForComparison(f.file) === claimFileName);
-
-      let status: string;
-      let statusColor: (text: string) => string;
-
-      if (fileFindings.length === 0) {
-        // No findings in this file - claim appears verified
-        status = '✓';
-        statusColor = chalk.green;
-      } else {
-        // Has findings - claim might be contradicted
-        // Check if any findings are critical/high severity
-        const hasCriticalFindings = fileFindings.some(f => f.severity === 'critical' || f.severity === 'high');
-        if (hasCriticalFindings) {
-          status = '✗';
-          statusColor = chalk.red;
-        } else {
-          status = '?';
-          statusColor = chalk.yellow;
-        }
-      }
-
-      console.log(`  ${statusColor(status)} ${chalk.dim(`[${claim.confidence}]`)} ${claim.text.substring(0, 80)}`);
-
-      if (claim.context) {
-        console.log(`     ${chalk.dim(claim.context.substring(0, 100))}`);
-      }
-
-      if (fileFindings.length > 0) {
-        const criticalCount = fileFindings.filter(f => f.severity === 'critical').length;
-        const highCount = fileFindings.filter(f => f.severity === 'high').length;
-        if (criticalCount > 0 || highCount > 0) {
-          console.log(`     ${chalk.red(`✗ Contradicted by ${criticalCount + highCount} critical/high finding(s)`)}`);
-        } else {
-          console.log(`     ${chalk.yellow(`? ${fileFindings.length} lower-severity finding(s) detected`)}`);
-        }
-      }
-
+  // Orphan findings section (findings not linked to any claim)
+  if (orphanFindings.length > 0) {
+    console.log(chalk.bold('Additional Findings (not linked to claims):'));
+    console.log('');
+    for (const finding of orphanFindings.slice(0, 5)) {
+      const icon = getSeverityIcon(finding.severity);
+      const colorFn = getSeverityColor(finding.severity);
+      console.log(`${icon} ${colorFn(finding.ruleName)} ${chalk.dim(`[${finding.severity}]`)}`);
+      console.log(`   ${chalk.gray(`${finding.file}:${finding.line}`)} — ${finding.description}`);
+      console.log('');
+    }
+    if (orphanFindings.length > 5) {
+      console.log(chalk.dim(`... and ${orphanFindings.length - 5} more orphan findings.`));
       console.log('');
     }
   }
-
-  // Summary
-  const filesWithFindings = new Set(findings.map(f => f.file));
-  const filesWithClaims = new Set(claims.map(c => c.file));
-  const overlap = Array.from(filesWithClaims).filter(f => filesWithFindings.has(f));
-
-  console.log(chalk.bold('Verification Summary:'));
-  console.log(chalk.dim(`  Claims found: ${claims.length}`));
-  console.log(chalk.dim(`  Files with findings: ${filesWithFindings.size}`));
-  console.log(chalk.dim(`  Files with both claims and findings: ${overlap.length}`));
-  console.log('');
 }
