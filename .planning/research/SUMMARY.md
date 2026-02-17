@@ -1,256 +1,245 @@
-# Project Research Summary
+# Research Summary: Uluka v1.2
 
-**Project:** Uluka — Security Evaluation CLI v1.1 (Claim Verification Phase)
-**Domain:** TypeScript/JavaScript security claim verification engine
-**Researched:** 2026-02-16
+**Project:** Uluka — Security Evaluation CLI v1.2 (LLM-powered verification + npm distribution)
+**Domain:** TypeScript security claim verification with LLM reasoning, configuration management, and npm package distribution
+**Researched:** 2026-02-17
 **Confidence:** HIGH
 
 ## Executive Summary
 
-Uluka v1.0 successfully extracts security claims from code documentation and runs deterministic vulnerability detection. However, the core value proposition — verifying that code actually implements documented claims — remains incomplete. All claims are marked with ✓ regardless of evidence, defeating the differentiator.
+Uluka v1.2 adds three complementary capabilities to the existing v1.1 verification pipeline: (1) LLM-powered reasoning for nuanced claim analysis via Claude API, (2) .ulukarc configuration file system for project-specific settings, and (3) npm package distribution for global CLI access. All three features integrate into existing v1.1 architecture via extension rather than replacement—the deterministic verification pipeline (EncryptionVerifier, AuthVerifier, rule engine) remains unchanged and remains the primary analysis method. LLM is supplemental and opt-in; config is optional; npm distribution doesn't change CLI behavior.
 
-**v1.1 objective:** Connect claims to code evidence through a lightweight verification layer that produces real verdicts (verified/unverified/contradicted/inconclusive) with confidence scores and evidence citations. The key insight is that no new vulnerability detection is needed — the existing 28 SAST rules already generate findings that contradict or support claims. Verification is about linking what already exists.
+This approach minimizes risk while maximizing value. The v1.1 verification engine works well deterministically—pattern matching for encryption and authentication is accurate. LLM adds value for edge cases and nuanced claims that fall outside specific rule types. Configuration is essential for real-world adoption; users need to disable false-positive rules and customize behavior per project. npm packaging removes friction—no special setup needed, just `npm install -g uluka`.
 
-**Recommended approach:** Insert a new Verify stage after the existing 4-stage pipeline (Parse → Extract → Detect → Report) that bridges claims and findings into VerifiedClaim objects. This maintains backward compatibility while adding the missing layer. Three lightweight components handle the work: ClaimMatcher (locate code), EvidenceLinker (connect findings), VerificationEngine (assign status).
-
-**Key risk:** False "verified" verdicts from over-matching evidence. Prevention: Never mark verified just because contradicting findings are absent. Only mark verified with explicit supporting evidence (claim in code + no high-severity contradictions). Mark unverified as default, not error state.
+**Key risk:** Uncontrolled API costs if LLM is not explicitly opt-in; API key leakage if stored in version control. **Mitigation:** Require explicit `--llm` flag (never default), load API key from environment variables only (never from .ulukarc), and gracefully fall back to deterministic verification if LLM API fails. This ensures zero surprise costs and no broken deployments.
 
 ## Key Findings
 
 ### Recommended Stack
 
-Uluka v1.1 adds **1 core library** to v1.0's proven stack of ts-morph, Commander.js, Chalk, and Zod. No breaking changes to existing dependencies.
+Uluka v1.2 adds **two new production dependencies** to the validated v1.1 stack (ts-morph, Commander.js, chalk, zod, js-yaml, etc.). Both are lightweight, battle-tested, and widely used in production:
 
-**Core verification library:**
-- **string-similarity (v1.4.0)**: Claim-to-code text matching via Dice coefficient. Zero external dependencies. Selected for MVP because Dice coefficient captures semantic similarity better than edit distance for security claims. Proven in production. Alternative cmpstr (v1.0) available in Phase 2 if precision needs improvement.
+**New dependencies:**
+- `@anthropic-ai/sdk` (^0.74.0) — Official TypeScript SDK for Claude API. TypeScript-first, lean (~400KB), automatic retry logic, well-documented. **Why:** Official from Anthropic; no third-party SDK experimentation; integrates cleanly with existing Node.js CLI.
+- `cosmiconfig` (^9.0.0) — Configuration discovery library used by ESLint, Prettier, Babel. Supports .ulukarc, .ulukarc.json, .ulukarc.yaml, .ulukarc.js, package.json field. **Why:** Industry standard; not reinventing config wheel; handles search logic and multiple formats automatically.
 
-**Why only one addition:**
-- Code snippet extraction uses ts-morph directly (no new library)
-- Confidence scoring is custom logic, not generic ML
-- Zod already extended in existing codebase
-- No database, API, or framework additions needed
+**Existing stack (unchanged):**
+- TypeScript 5.3.3, Node.js 18+, ts-morph 22.0.0 (AST parsing), Commander.js 11.1.0 (CLI), zod 3.22.4 (validation), js-yaml 4.1.0 (YAML parsing)
 
-**No additions to avoid:**
-- LLM libraries (@anthropic-ai/sdk) — deferred to Phase 1.2+
-- ML/transformers — rules + string similarity sufficient for MVP
-- Database libraries — stateless CLI only
-- Python AST support — Phase 1.2+ (regex-based detection for v1.1)
-
-**Installation:** Single command `npm install string-similarity --save`. No peer dependency conflicts. Backward compatible with v1.0 stack.
+**Package size impact:** ~2.9MB total (v1.1: 2.5MB + new deps 0.43MB). Gzipped: ~698KB. Acceptable for npm CLI packages (comparable to Prettier, ESLint, Semgrep).
 
 ### Expected Features
 
-v1.1 replaces cosmetic "all ✓" verification with real evidence-based statuses and confidence scores.
+**Must have (table stakes):**
+- API key NOT required by default (rule-based verification works standalone without Claude)
+- No surprise API calls (--llm flag required; user explicitly opts in)
+- Easy API key configuration (env var pattern: `ANTHROPIC_API_KEY=...`)
+- Works with npm install (`npm install -g uluka` then `uluka scan .`)
+- Backward compatibility (v1.1 workflows unchanged; no breaking changes)
 
-**Must have (table stakes for credible verification):**
-- **Verification Status Model** — Five discrete statuses (VERIFIED, UNVERIFIED, CONTRADICTED, INCONCLUSIVE, PARTIAL) with clear semantics
-- **Evidence Citation** — Every status includes code location and rule IDs that support or contradict it
-- **Confidence Levels** — HIGH (definitive), MEDIUM (probable), LOW (ambiguous) — prevents false certainty
-- **Claim-Type Detection** — Route to specialized logic for encryption vs. authentication vs. validation claims
-- **Finding-to-Claim Mapping** — Reuse existing 28 SAST findings as evidence; no new detection logic
+**Should have (competitive advantages):**
+- LLM sees both rule-verified AND unverified claims (most tools run rules OR LLM, not both)
+- Cost-aware usage (clear pricing, cost estimation, opt-in only)
+- Transparent reasoning (LLM explains why claims are verified/unverified)
+- Config without ceremony (optional .ulukarc; sensible defaults)
+- CI/CD ready (compiled JavaScript, type declarations included)
 
-**Should have (competitive differentiators):**
-- **Contradiction Detection** — Identify when findings directly contradict claims (not just missing evidence)
-- **Encryption Algorithm Verification** — Detect specific algorithms (AES-256, Megolm, TLS) not just "encryption used"
-- **Authentication Verification** — Enumerate routes, check middleware patterns, distinguish partial vs. complete coverage
-- **Partial Results** — Report "3/47 routes authenticated" instead of binary pass/fail
-- **Scope-Aware Evidence** — Prefer evidence near claim location; understand framework-specific patterns (Express middleware)
-
-**Defer to v1.2+:**
-- Input validation verification (complex taint analysis)
-- Certificate pinning detection (niche, lower priority)
-- Multi-language support beyond JavaScript (Python, Go)
-- LLM-powered verification (cost/latency concerns for v1.1)
-
-**Never build (anti-features):**
-- Automatic claim generation from findings (generates low-confidence noise)
-- Boolean pass/fail (reality is fuzzy; use graduated statuses)
-- Per-file verification (context spans files; batch verify only)
-- Claim auto-fix (too risky for security)
+**Defer to v2+ (not essential for v1.2):**
+- LLM batching (10 claims per API call instead of 1; reduces cost/latency)
+- Config caching (cache verdicts by claim hash; optimization)
+- Multiple LLM providers (Claude only for v1.2; plugin architecture later)
+- Incremental analysis (skip unchanged files; optimization)
 
 ### Architecture Approach
 
-Verification integrates as a **new Verify stage between Detect and Report** in the existing pipeline, preserving v1.0 architecture while adding claim-to-evidence bridging.
+Uluka v1.2 extends existing v1.1 architecture with three integrated layers:
 
-**Pipeline (unchanged flow):**
-1. Parse source code (ts-morph AST)
-2. Extract claims from comments/docs
-3. Detect vulnerabilities (28 existing rules)
-4. **[NEW] Verify: link claims to findings → VerifiedClaims**
-5. Report findings
+**Layer 1 — CLI & Configuration:** CLI entry point loads .ulukarc via cosmiconfig, merges with environment variables and CLI flags (precedence: CLI > env > file > defaults). Configuration is optional; sensible defaults apply if absent.
 
-**Three-component verification engine:**
+**Layer 2 — Verification Pipeline (Enhanced):** Existing pipeline stages 1-5 unchanged. Stage 4 (verify claims) uses updated VerifierRegistry: tries EncryptionVerifier → AuthVerifier → (if --llm enabled AND API key present) LLMVerifier → generic fallback. LLMVerifier only runs if no deterministic verifier matched the claim. Deterministic verifiers are **always tried first** and are source of truth; LLM is supplemental.
 
-1. **ClaimMatcher** — Locate where claims apply in code
-   - Input: Claim, source code
-   - Output: CodeLocation[] (file, line, scope)
-   - Logic: Use claim's existing file:line + search for related patterns
-   - Reuses: ts-morph for AST navigation; no new library
+**Layer 3 — npm Distribution:** Compiled TypeScript (dist/) with type definitions (.d.ts), bin entry point, proper package.json exports. Already correctly configured; no new patterns needed.
 
-2. **EvidenceLinker** — Connect findings to claims
-   - Input: Claim, CodeLocation[], Finding[]
-   - Output: { supportingFindings, contradictingFindings }
-   - Logic: Hardcoded contradiction maps (claim keyword → rule ID), co-location matching, severity filtering
-   - Rules: Map "authentication" claims to AUTH-series findings, "encryption" claims to CRYPTO findings, etc.
-
-3. **VerificationEngine** — Assign status and confidence
-   - Input: Claim, evidence (supporting/contradicting), code locations
-   - Output: { status, confidence, explanation }
-   - Logic: High-severity contradictions → CONTRADICTED (HIGH); supporting evidence → VERIFIED (MEDIUM); no evidence → UNVERIFIED (LOW)
-
-**Data model (lightweight extension):**
-```typescript
-VerifiedClaim {
-  claim: Claim
-  status: 'verified'|'unverified'|'contradicted'|'inconclusive'|'partial'
-  confidence: 'high'|'medium'|'low'
-  supportingFindings: Finding[]
-  contradictingFindings: Finding[]
-  relatedCodeLocations: CodeLocation[]
-  explanation: string
-  coveragePercentage?: number
-}
-```
-
-**Why this design:**
-- Minimal changes to existing pipeline (+5-10 lines to src/core/pipeline.ts)
-- Reuses existing findings (no new detection logic)
-- Claims and findings flow independently through Detect (no coupling)
-- Verification happens once after both collected (all data available)
-- Reporters consume VerifiedClaims (includes both claim + evidence)
+**Major components:**
+1. **LLMVerifier** — Extends BaseVerifier (same pattern as EncryptionVerifier, AuthVerifier). Calls Claude API with claim + code context. Returns TypeSpecificEvidence with reasoning. Only instantiated if --llm flag + API key present.
+2. **ConfigLoader** — Uses cosmiconfig to discover .ulukarc, validates against Zod schema, merges environment variables and CLI flags, returns final config.
+3. **VerifierRegistry** — Extended to optionally include LLMVerifier. Registry ordering ensures deterministic verifiers checked first.
 
 ### Critical Pitfalls
 
-Top 5 pitfalls from security evaluation tool domain analysis, with prevention strategies for Uluka:
+**1. Uncontrolled API Costs (CRITICAL)**
+- User runs `uluka --llm` on 500-claim codebase, bill reaches $50+, no estimate provided
+- **Prevention:** Require explicit --llm flag (default off), document costs clearly (~$0.002-0.005 per claim), add cost estimation before execution, show warning in output "LLM enabled; charges apply to your Anthropic account"
+- **Detect:** Users report surprise bills; usage drops post-release
 
-1. **False "Verified" Verdicts from Over-Matching**
-   - Pitfall: Mark verified just because no contradicting findings exist (e.g., auth middleware exists somewhere, so "all routes authenticated" = verified, even if 5/8 routes lack auth)
-   - Prevention: Mark verified only with explicit supporting evidence. Never use "absence of contradiction" as proof. Default to UNVERIFIED, not error state. Claim in code + no high-severity contradictions = VERIFIED.
-   - Testing: Create test case with 1 auth middleware + 5 unprotected routes; expect UNVERIFIED not VERIFIED
+**2. API Key Leakage in Version Control (CRITICAL)**
+- Developer hardcodes API key in .ulukarc, commits to git, key compromised
+- **Prevention:** Load API key from env var ONLY (never from config file), validate at runtime that .ulukarc has no apiKey field, document: "Use ANTHROPIC_API_KEY env var, not config file", suggest .gitignore entry
+- **Detect:** Integration tests using hardcoded keys; documentation examples with keys
 
-2. **Evidence Linking via Fuzzy String Matching**
-   - Pitfall: Match claims to findings by word overlap; confuse unrelated mentions (claim "password" + finding "word 'password' detected" = false link)
-   - Prevention: Use explicit curated contradiction maps (keyword → rule ID), not fuzzy matching. Claim "authenticated" matches only AUTH series findings. Bidirectional validation.
-   - Implementation: Create hardcoded maps in VerificationEngine; update as new rules added
+**3. LLM Timeout Breaks CI/CD (CRITICAL)**
+- CI pipeline runs `uluka verify . --llm` on 200 claims, Claude slow, timeout, build blocks
+- **Prevention:** Add `--llm-timeout` flag (configurable, default 30s), graceful fallback to deterministic if timeout occurs, log warning, document: "For CI, use rules-only (default); --llm for local only"
+- **Detect:** Integration tests hang; long-running acceptance tests (>10 min)
 
-3. **Claim Extraction Brittleness**
-   - Pitfall: Miss claims in documentation or extract false claims; core differentiator undermined
-   - Prevention: Start with structured claim format (@security-claim annotations in comments). Show extracted claims to user for validation before verification. Extract from multiple sources (code comments, README, ARCHITECTURE.md). Mark extraction confidence.
-   - For v1.1 MVP: Support comments + manual config; LLM-powered extraction deferred to Phase 1.2+
+**4. Config Precedence Confusion (MAJOR)**
+- User sets rule in .ulukarc but behavior doesn't change; doesn't understand CLI flags override config
+- **Prevention:** Document precedence explicitly in README (CLI flags > env > file > defaults), add `--verbose` showing merged config, add `uluka config` debug command, validate config against schema
+- **Detect:** Tests fail due to config from unexpected source; GitHub issues about config "not working"
 
-4. **Analysis Scope Creep**
-   - Pitfall: Tool tries to do everything (secrets, performance, style); becomes slow and unmaintainable
-   - Prevention: Define clear boundary: "Uluka verifies security claims and detects known patterns. Does NOT check: performance, style, licensing." Maintain anti-features list. Every new feature justified. Performance gate: if >2x slower, reconsider.
-   - For v1.1: Stay focused on claim verification only; don't add new detection categories
-
-5. **Hook Integration Friction**
-   - Pitfall: Setup is complex, analysis is slow, developers bypass hooks (`git commit --no-verify`)
-   - Prevention: Zero-config install (sensible defaults). Fast analysis (<1 second typical project). Smart scoping (post-tool-use only checks changed files). Clear blocking logic with remediation hints. Hooks off by default.
-   - For v1.1: Hooks remain optional; CLI-first; verify stage adds <200ms overhead (acceptable)
-
-**Other notable pitfalls addressed:**
-- **LLM Confidence Misalignment:** Defer LLM integration to Phase 1.2+. Phase 1.1 uses only string similarity.
-- **Rules Without Context:** Add scope detection (test files excluded), annotation support (@uluka-ignore), domain-specific rules
-- **Uncontrolled API Costs:** Phase 1.1 has zero API calls; defer to Phase 1.2+
+**5. Deterministic Verifiers Bypassed by LLM (MAJOR)**
+- LLMVerifier has bugs in response parsing, returns wrong verdict, users trust LLM over more accurate EncryptionVerifier
+- **Prevention:** Registry MUST try deterministic verifiers first, LLMVerifier only runs if no deterministic match, unit tests enforce order ("if EncryptionVerifier.canVerify() true, LLMVerifier not called"), document clearly: "LLM is supplemental; deterministic verifiers preferred"
+- **Detect:** Tests don't verify call order; integration tests missing "deterministic wins"
 
 ## Implications for Roadmap
 
-### Suggested Phase Structure
+Based on research findings, recommended phase structure for v1.2:
 
-**Phase 1.1 (MVP Claim Verification) — 2-3 weeks**
-- Scope: Real claim-to-evidence linking, basic verification statuses
-- Delivers: Replace "all ✓" with VERIFIED/UNVERIFIED/CONTRADICTED/INCONCLUSIVE + evidence citations
-- Features: ClaimMatcher, EvidenceLinker, VerificationEngine; update reporters
-- Stack: +string-similarity (v1.4.0), no other additions
-- Testing: UAT on Weaveto.do codebase (13 documented claims); verify at least 3 are VERIFIED with evidence, 2 are UNVERIFIED, 1 is CONTRADICTED
-- Avoids: LLM calls, multi-language support, input validation analysis, auto-fix
-- Pitfall prevention: Explicit contradiction maps (not fuzzy), scope detection for test code, annotation support
+### Phase 1: Configuration System
+**Rationale:** Foundation for all v1.2 features. Config system needed for both CLI behavior customization and LLM settings management. Must be in place before LLM integration so API key loading works correctly.
 
-**Phase 1.2 (Verification Completeness) — 2-3 weeks**
-- Scope: Extend verification to all claim types; improve confidence scoring
-- Adds: Input validation verification (conservative pattern matching), secrets verification, certificate pinning detection
-- Uses: Existing findings; string-similarity for pattern matching
-- Implements: Claim-type-specific verifiers; confidence stratification (HIGH/MEDIUM/LOW)
-- Avoids: LLM-powered confidence, cross-file dataflow analysis
+**Delivers:**
+- .ulukarc auto-discovery via cosmiconfig
+- Config schema validation via Zod
+- Environment variable merging
+- CLI flag precedence (flags override config)
 
-**Phase 2.0 (LLM + Advanced Analysis) — 4+ weeks**
-- Scope: Nuanced reasoning for edge cases; cost-controlled LLM integration
-- Adds: @anthropic-ai/sdk (official, lean) for ambiguous claims only
-- Features: LLM confidence scoring, reasoning traces, validation layer, batch queries, caching, cost controls
-- Pitfall prevention: LLM as escalation layer, not primary verdict; confidence scoring required for high-stakes findings
-- Optional: Python full AST support, data flow analysis, false positive feedback
+**Addresses features:**
+- Must have: Easy API key configuration (env var handling)
+- Must have: Backward compatibility (existing CLI unchanged without config)
+- Should have: Config without ceremony (optional .ulukarc)
 
-**Phase 3+ (Ecosystem, Scale)**
-- Optional based on demand: Rule marketplace, IDE plugins, CI/CD integration, multi-language support
+**Avoids pitfalls:**
+- Pitfall 4 (config precedence confusion) — clear precedence documented and tested
+- Pitfall 6 (config file not found) — verbose logging shows search path
 
-### Ordering Rationale
+**Success criteria:**
+- .ulukarc discovered and loaded correctly
+- CLI flags override config file settings
+- Environment variables respected
+- All v1.1 tests pass (backward compatible)
 
-1. **Phase 1.1 MVP first:** Replaces broken verification with real verdicts. Minimal scope, high value. Unblocks user feedback. Only one new dependency (string-similarity).
+### Phase 2: LLM Verifier Integration
+**Rationale:** Builds on Phase 1 config system. Requires API key loading (Phase 1) to work. Isolated from npm distribution concerns.
 
-2. **Phase 1.2 next:** Extends to all claim types within existing architecture. No architectural changes. Reuses string-similarity.
+**Delivers:**
+- LLMVerifier component extending BaseVerifier
+- VerifierRegistry updated to include LLMVerifier (optional)
+- Claude API integration with graceful fallback
+- Timeout handling and cost control
 
-3. **Phase 2 after validation:** LLM adds complexity (cost, latency, reliability). Wait until core verification works and users confirm value.
+**Uses stack elements:**
+- @anthropic-ai/sdk (Claude API client)
+- Existing BaseVerifier pattern from v1.1
+- Config system from Phase 1 (loads API key)
+
+**Implements architecture:**
+- LLMVerifier as VerifierRegistry member
+- Deterministic-first calling order
+- TypeSpecificEvidence pattern for LLM results
+
+**Avoids pitfalls:**
+- Pitfall 1 (uncontrolled costs) — explicit --llm flag, no auto-calling
+- Pitfall 2 (key leakage) — load from env only, never config
+- Pitfall 3 (timeout breaks CI) — configurable timeout, graceful fallback
+- Pitfall 5 (deterministic bypassed) — registry order ensures deterministic checked first
+
+**Success criteria:**
+- LLMVerifier only instantiated with --llm flag
+- LLMVerifier extends BaseVerifier correctly
+- Deterministic verifiers called first and preferred
+- Graceful fallback if API fails
+- All v1.1 tests still pass
+
+### Phase 3: npm Distribution & Release
+**Rationale:** No technical dependency on Phases 1-2; can happen in parallel. Done last because it's the final release step and assumes Phases 1-2 working.
+
+**Delivers:**
+- Build output verification (dist/ with types)
+- Package.json updated (version 1.2.0, dependencies added)
+- README updated with LLM setup and .ulukarc examples
+- Published to npm registry with git tag
+
+**Success criteria:**
+- `npm install -g .` completes successfully
+- `uluka scan .` works after global install
+- .d.ts files present in dist/
+- `uluka --help` shows new --llm flag
+- Package size < 2MB
+- README documents LLM costs and .ulukarc format
+
+### Phase Ordering Rationale
+
+**Why Phase 1 (Config) first:**
+- Unblocks Phases 2-3 (both need config system)
+- Lowest risk (pure data/schema changes)
+- Config system is foundation for API key loading
+
+**Why Phase 2 (LLM) second:**
+- Depends on Phase 1 (needs API key loading from config)
+- Contains most of the new code (LLMVerifier, registry changes)
+- Must be completed before release to npm
+
+**Why Phase 3 (npm) last:**
+- No technical dependency (can happen in parallel if needed)
+- Final release/publishing step
+- Assumes Phases 1-2 complete and tested
+
+**This order avoids pitfalls:**
+- Config system prevents Pitfall 4 (precedence confusion)
+- LLM phase addresses Pitfall 1-3 and 5 (critical pitfalls)
+- npm phase verified build integrity (Pitfall 7)
 
 ### Research Flags
 
-**Phases likely needing deeper research during planning:**
-- **Phase 1.2 (Input Validation):** Complex taint analysis; needs dataflow research and validation on real code
-- **Phase 2.0 (LLM Integration):** Cost modeling, confidence calibration, validation dataset creation — all non-obvious
+**Phases needing deeper research during planning:**
+- **Phase 2:** LLM prompt engineering — exact wording for Claude system/user prompts; how to handle various claim types for good reasoning. May need validation against real code samples.
+- **Phase 2:** Token counting / cost estimation — Anthropic SDK doesn't expose token counts; may need custom implementation or API research for cost prediction.
 
-**Phases with standard patterns (skip research):**
-- **Phase 1.1 (MVP):** String similarity algorithm well-established; finding linking is straightforward mapping; evidence model is clear from architecture research
-- **Phase 1.2 (Secrets):** Reuses existing SAST findings; no new detection logic needed
+**Phases with standard patterns (skip research-phase):**
+- **Phase 1:** Config system — cosmiconfig standard, Zod proven, precedence clear. Standard CLI patterns established.
+- **Phase 3:** npm distribution — TypeScript npm packaging well-documented, no novel patterns.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|-----------|-------|
-| Stack | **HIGH** | string-similarity verified on npm, zero dependencies, production use cases documented. Existing ts-morph, Zod confirmed working. No alternatives needed for v1.1 MVP. |
-| Features | **HIGH** | Verification mechanics clear from SAST domain patterns. Claim-specific behaviors derived from security audit methodologies. Feature prioritization aligned with security evaluation best practices. |
-| Architecture | **HIGH** | Lightweight verification layer between Detect and Report well-scoped. Three-component design (Matcher, Linker, Engine) maps cleanly to implementation. Pipeline integration minimal (5-10 lines). No refactoring of existing code needed. Data model is simple extension to existing types. |
-| Pitfalls | **MEDIUM-HIGH** | Critical pitfalls drawn from established security tool failure modes (ESLint, Semgrep, Sonar). Uluka-specific pitfalls (false verified verdicts, evidence linking brittleness) derived from architectural analysis. Some thresholds require validation with real implementation. |
+| **Stack** | HIGH | @anthropic-ai/sdk and cosmiconfig verified current as of Feb 2026; both widely used; no pre-1.0 versioning risks |
+| **Features** | HIGH | Table stakes and differentiators align with industry standards (ESLint config patterns, LLM supplementary reasoning) |
+| **Architecture** | HIGH | BaseVerifier pattern proven in v1.1; VerifierRegistry design solid; cosmiconfig search behavior standard |
+| **Pitfalls** | HIGH | Research-backed with real-world examples from 2026 LLM integration post-mortems; all critical pitfalls have clear mitigations |
+| **Backward Compatibility** | HIGH | All changes additive; no v1.1 code modified; CLI interface unchanged without new flags |
+| **Performance** | MEDIUM | Config loading estimated ~15-20ms (acceptable); LLM cost variable (1-3s per claim, depends on network). Not profiled for large monorepos. |
 
-### Gaps to Address During Planning
+**Overall confidence:** HIGH — Recommended stack is proven, architecture patterns are established, pitfalls are well-understood and mitigatable.
 
-1. **Contradiction Map Completeness:** Verify evidence maps (claim keyword → rule ID) cover 80%+ of actual claims in Weaveto.do and other reference projects. Build and validate maps during Phase 1.1 planning.
+### Gaps to Address
 
-2. **Confidence Scoring Thresholds:** Current thresholds (HIGH/MEDIUM/LOW based on evidence count and severity) are educated guesses. Requires tuning on real code.
-
-3. **Performance Baseline:** Verify string-similarity + verification engine adds <200ms to existing pipeline (<500ms total). Measure on typical project (1K-10K LOC).
-
-4. **Claim Extraction Format:** Validate structured claim format (@security-claim annotations) on real projects. Ensure users can adopt format easily.
-
-5. **Test Coverage:** Build comprehensive test cases for false "verified" pitfall. Create test fixtures that trigger each status (verified, unverified, contradicted, inconclusive).
-
-6. **LLM Cost Model (Phase 2):** Reserve for Phase 2 planning. Estimate API costs for batched claim verification queries. Establish cost limits.
+- **LLM prompt validation:** Exact Claude prompts not finalized; needs testing against real code samples during Phase 2 implementation to ensure good reasoning quality
+- **Cost estimation accuracy:** Anthropic SDK may not expose token counts; need to verify if cost estimation can be implemented or if documentation should show ranges instead
+- **Config precedence in practice:** cosmiconfig search behavior tested for small projects; may need benchmarking for large monorepos (1000+ config files)
+- **npm package size verification:** Estimated ~2.9MB; should verify actual size after tree-shaking and minification during Phase 3
 
 ## Sources
 
 ### Primary (HIGH confidence)
-
-- **STACK.md** — string-similarity library evaluation with rationale. ts-morph capabilities verified against official docs. Version compatibility matrix confirms no breaking changes.
-- **FEATURES.md** — Comprehensive feature analysis for v1.1 verification. Claim-type-specific handlers (encryption, authentication, validation) with examples. MVP definition aligned with existing architecture.
-- **ARCHITECTURE.md** — Uluka v1.0 pipeline structure. 9-component architecture documented. Clear guidance on where verification layer fits (between Detect and Report).
-- **PITFALLS.md** — Domain pitfalls from security evaluation tools. Critical pitfalls mapped to Uluka with specific prevention strategies. Phase-specific warnings.
-- **FEATURES-v1.1.md** — Detailed v1.1 feature landscape. Real claim verification vs. cosmetic v1.0. Table stakes vs. differentiators clearly delineated.
-- **INTEGRATION-POINTS.md** — Explicit component modifications for v1.1. Data model extensions. Pipeline integration points specified.
-- **SUMMARY-v1.1.md** — Research synthesis for v1.1. Architecture decision rationale. Lightweight verification approach justified.
+- [Anthropic SDK TypeScript](https://github.com/anthropics/anthropic-sdk-typescript) — Official repository; verified current as of Feb 2026
+- [cosmiconfig](https://github.com/cosmiconfig/cosmiconfig) — Official repository; standard tool used by ESLint, Prettier
+- [Uluka v1.1 Architecture](../ARCHITECTURE.md) — Existing verified pattern for verifiers and VerifierRegistry
+- [Node.js TypeScript Publishing](https://nodejs.org/en/learn/typescript/publishing-a-ts-package) — Official guide for npm package structure
 
 ### Secondary (MEDIUM confidence)
+- [LLM Integration Post-mortems](https://blog.newmathdata.com/hybrid-intelligence-marrying-deterministic-code-with-llms) — Engineering best practices for LLM + deterministic systems
+- [CLI Config Patterns](https://clig.dev/) — Standard precedence orders for CLI flags, env vars, config files
+- [npm Publishing Best Practices](https://docs.npmjs.com/) — Official npm documentation
 
-- **SAST Tool Architecture Patterns** — ESLint, Semgrep, SonarQube design patterns inform component boundaries
-- **Security Audit Methodologies** — CertiK, Deepwatch evidence assessment techniques inform confidence scoring
-- **Claim Verification Domain** — OWASP control validation patterns inform verification strategies
+### Tertiary (LOW confidence — needs validation during implementation)
+- Anthropic API token counting — SDK may not expose usage metrics; needs verification
+- monorepo config search performance — Not profiled for projects with 1000+ config files
 
 ---
 
-## Summary for Roadmap Creation
-
-**v1.1 is achievable in 2-3 weeks** with a focused scope: Add three lightweight verification components (ClaimMatcher, EvidenceLinker, VerificationEngine), one string-similarity library, and update reporters. No breaking changes to existing pipeline. High confidence in architecture and required features. Main risks are false "verified" verdicts and evidence linking brittleness; prevention strategies well-documented.
-
-**Critical success factor:** Validate on real code. Build contradiction maps covering 80%+ of actual claim types. Ensure <10% false positive rate on contradictions. Get user feedback from v1.1 before committing to Phase 1.2+.
-
-**Ready for roadmap:** All research complete. Architecture research has produced explicit component boundaries and data models. Feature research has prioritized must-have vs. defer. Pitfall research has provided phase-specific warning signs and prevention. Stack is stable (one library addition). Confidence is HIGH across all areas except specific thresholds (which will be tuned during implementation).
-
-*Research completed: 2026-02-16*
-*Ready for roadmap: yes*
+*Research completed: 2026-02-17*
+*Status: Complete; ready for roadmap and phase planning*
+*Next action: Begin Phase 1 (Configuration System)*

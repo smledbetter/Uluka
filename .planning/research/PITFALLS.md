@@ -1,722 +1,424 @@
-# Security Evaluation Tool Pitfalls
+# Pitfalls Research: v1.2 LLM Integration, Config Files, npm Distribution
 
-**Domain:** LLM-powered security evaluation and static analysis tools
-**Researched:** 2026-02-16
-**Confidence:** MEDIUM (training data synthesis + pattern analysis from Uluka's architecture; external verification recommended)
-
-## Executive Summary
-
-Security evaluation tools fail in predictable ways. Uluka's hybrid rule-based + LLM design introduces specific failure modes not present in pure SAST (static analysis) or pure linters. The most critical pitfalls are:
-
-1. **False positive explosion** — Tools become unusable when noise exceeds signal
-2. **LLM confidence misalignment** — Claude's certainty doesn't match actual correctness; requires human validation
-3. **Claim extraction brittleness** — Missing or misinterpreting documentation claims defeats the core differentiator
-4. **Analysis scope creep** — Tools that try to catch everything catch nothing well
-5. **No context for security patterns** — Rules that don't understand intent generate unhelpful findings
-6. **Hook integration friction** — Even good tools fail if they're hard to use in workflow
-7. **Uncontrolled API costs** — LLM calls spiral; users disable the tool entirely
-
-This document maps these pitfalls to Uluka's architecture, providing detection strategies and prevention approaches for each phase.
+**Domain:** Security CLI adding LLM-powered reasoning, config files, and npm distribution to existing rule-based system
+**Researched:** 2026-02-17
+**Confidence:** HIGH (research-backed with real-world examples from 2026 LLM integration post-mortems)
 
 ---
 
-## CRITICAL PITFALLS
+## Critical Pitfalls
 
-### Pitfall 1: False Positive Explosion (Alert Fatigue)
+Mistakes that cause architectural rewrites, trust destruction, or security breaches.
+
+### Pitfall 1: LLM Results Contradict Deterministic Rules (Trust Destruction)
 
 **What goes wrong:**
-- Tool flags hundreds of "issues" per scan
-- Developers ignore all findings because signal-to-noise ratio is too low
-- Tool becomes cargo-culted (exists, but nobody uses output)
-- Users disable rules, defeating the tool's purpose
 
-**Real-world examples:**
-- ESLint with default rules enabled on legacy codebase: hundreds of style violations mask real issues
-- Semgrep misconfigured: generates 50+ findings per file, developers run `--suppress-all` to silence noise
-- GitHub Advanced Security (GHSA) with overly broad rules: teams ignore findings entirely
+User sees contradictory results between rule-based and LLM verification. Rule-based verifier (high confidence, AST evidence): "encryption verified." LLM verifier (probabilistic reasoning): "unverified." Users can't trust the tool because results conflict. Worse: same code, run twice with --llm flag produces different results (non-determinism).
 
 **Why it happens:**
-- **Overly broad rules** — Pattern like "any function with >20 lines" catches false positives
-- **Context-blind detection** — Rule doesn't distinguish test code from production
-- **Duplicate findings** — Same issue flagged by multiple rules (no deduplication)
-- **Severity miscalibration** — Everything marked "high" or "critical" desensitizes developers
 
-**Consequences:**
-- Tool adoption fails
-- Security findings are ignored
-- Project accumulates real vulnerabilities because noise drowns out signal
-- Team loses trust in tooling
+- Treating LLM reasoning as equivalent to rule-based detection (different evidence quality)
+- No clear precedence strategy: which result wins when they conflict?
+- Assuming LLM output is deterministic (it's not, even with temperature=0)
+- Rules invested hours of curation; LLM can flip on model updates or API changes
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| Configurable severity thresholds | Users set minimum severity to display (default: HIGH+); LOW findings still collected but hidden | MVP (Phase 1) |
-| Automatic deduplication | Merge findings from multiple rules if they point to same code location + category | Phase 1 |
-| Context-aware rules | Rule engine respects scope context: test file detection, environment variables, configuration | Phase 2 |
-| Suppression/exemption lists | Allow developers to mark specific findings as false positives; tool learns; exclusions are versioned in git | Phase 1 |
-| Signal-to-noise tuning | Measure false positive rate in testing; target <10% false positive rate before Phase 1 release | Phase 1 validation |
-| Rule quality gates | Every rule must have evidence of real-world positive matches before inclusion; no "maybe" rules | Phase 1 |
-| Dynamic rule disabling | If a rule consistently generates false positives (e.g., >30% rate), auto-disable with warning | Phase 2 |
+1. **Hierarchical result reporting:** Rules are source of truth. LLM is supplemental reasoning ONLY for inconclusive or unsupported claim types.
+2. **Separate result tracks:** Store rule confidence and LLM reasoning as distinct fields in reports.
+3. **Explicit model versioning:** Document which Claude version produced which results.
+4. **Design doc before coding:** Draft precedence logic (rules > LLM > inconclusive) in architecture doc.
 
-**Detection (warning signs):**
-- More than 5 findings per 100 LOC in typical code → signal-to-noise problem
-- Users configure `--skip-all-warnings` or disable rules → tool is too noisy
-- Finding duplication (same issue from multiple rule sources) → needs deduplication
-- Findings that developers consistently mark as false positives → rule needs refinement
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** Build severity filtering, deduplication, suppression lists
-- **Phase 2:** Add context-aware rules, dynamic disabling
-- **Phase 3:** Rule quality marketplace with community feedback on false positive rates
+- Audit shows same claim has different verification status with/without --llm flag
+- Test failure: rule-verified claims change status when LLM enabled
+- User complaint: "The tool told me two different things"
+
+**Phase to address:**
+
+Phase 1 (architecture) — design the hierarchy. Phase 2 (implementation) — enforce with tests. Phase 3 (release) — document.
 
 ---
 
-### Pitfall 2: LLM Confidence Misalignment
+### Pitfall 2: Indirect Prompt Injection via Config Files and Scanned Code
 
 **What goes wrong:**
-- Claude confidently states "This auth flow is correct" but misses edge case
-- Tool relies on LLM verdict without validation
-- Users trust LLM findings blindly; real vulnerabilities slip through
-- Developers blame tool for false negatives (missed vulnerabilities)
 
-**Real-world examples:**
-- Copilot Security suggesting dangerous patterns with high confidence
-- LLM analysis of complex crypto code producing incorrect verdicts
-- Claude misunderstanding subtle auth bypass in middleware chain
-- "No SQL injection vulnerability here" — but app concatenates strings in WHERE clause
+Attacker commits `.ulukarc` with injected LLM instructions or embeds prompt injection in JSDoc comments. LLM processes these as part of its analysis context and changes its reasoning. Vulnerability appears verified when it shouldn't be.
 
 **Why it happens:**
-- **Code complexity exceeds context window** — LLM sees only snippet, misses broader flow
-- **LLM hallucinates** — Confident response about behavior that isn't true
-- **Subtle security concepts** — Timing attacks, side channels, protocol nuances may confuse LLM
-- **Overgeneralization** — LLM applies rule learned from one framework to incompatible code
-- **No ground truth** — Security assessment is subjective; LLM can't verify its own answer
 
-**Consequences:**
-- False negatives (vulnerabilities missed because LLM said "okay")
-- False sense of security
-- Developers ignore real issues because LLM validation seemed to pass
-- Liability if tool is used in regulated environment (PCI, HIPAA, etc.)
+- Configuration files are user-controlled and passed to LLM without sanitization
+- Code under analysis is inherently untrusted but gets included in LLM context
+- No boundary between "what to analyze" (code) and "instructions" (system prompt)
+- LLM can't distinguish injected commands from real claims
+- Supply chain risk: malicious contributor adds evil .ulukarc to project
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| LLM as escalation, not verdict | Use LLM only for edge cases; rely on rules for known patterns | Phase 1 design |
-| Explicit confidence scoring | Claude returns confidence level (HIGH/MEDIUM/LOW); only HIGH-confidence verdicts can block gates | Phase 2 |
-| Rule validation before LLM | Run deterministic rules first; only escalate to LLM if rules are inconclusive | Phase 1 |
-| Human review layer | For critical findings from LLM, require human confirmation before enforcement | Phase 2 |
-| Multiple LLM queries | Ask Claude same question from different angles; flag if answers diverge | Phase 2 |
-| LLM reasoning trace | Require Claude to show working (step-by-step reasoning); developers review reasoning, not just verdict | Phase 1 |
-| Never block on LLM verdict alone | Use LLM findings to warn/suggest, not to enforce gates | Phase 1 |
-| Validation dataset | Test LLM verdicts against known vulnerable code; measure false negative rate | Phase 1 validation |
-| Assume LLM is wrong | Design system where LLM mistakes are caught by secondary verification | Phase 2 |
+1. **Hardcoded system prompt only:** System prompt compiled into code, never loaded from files or environment.
+2. **Sanitize code before passing to LLM:** Extract claim text only (not raw code with comments). Validate no HTML/escape sequences.
+3. **Config schema strict validation:** Only allow specific keys. No prompts, instructions, or overrides.
+4. **Audit trail in output:** SARIF report shows which config was loaded and which code was analyzed.
 
-**Detection (warning signs):**
-- LLM flags finding that contradicts rule engine → investigate
-- Developer finds real vulnerability that LLM marked as "no issue" → false negative
-- LLM verdict changes on identical code when asked differently → consistency problem
-- High confidence in complex analysis (e.g., "crypto is correct") → likely hallucination
-- No evidence provided for LLM verdict (just "yes/no") → insufficient transparency
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** Rules-first approach; LLM only for claim verification (low-risk task)
-- **Phase 2:** Add confidence scoring, reasoning traces, validation layer
-- **Phase 3:** Ensemble approach (multiple verifications of same claim)
+- .ulukarc allows arbitrary strings in config values
+- Code comments appear verbatim in LLM prompts (no extraction)
+- System prompt loaded from environment or config files
+- No documentation of how .ulukarc is validated before use
+
+**Phase to address:**
+
+Phase 1 (design) — security review and threat model. Phase 2 (implementation) — schema validation and sanitization.
 
 ---
 
-### Pitfall 3: Claim Extraction Brittleness
+### Pitfall 3: API Cost Spirals Out of Control (Surprise Billing)
 
 **What goes wrong:**
-- Claim extraction misses half the documented security claims
-- Tool extracts false claims (misinterprets documentation)
-- Documentation claim format changes → extraction breaks
-- Tool's core value (claim verification) is undermined
 
-**Real-world examples:**
-- README says "All routes require auth" but tool misses it because claim is in paragraph, not heading
-- Comment says `// CSRF protection via SameSite cookies` but tool extracts as generic comment, not claim
-- Documentation migrates from README to docs/ folder → extraction rules don't adapt
-- Claim phrasing varies ("must be encrypted", "should be encrypted", "is encrypted") — extraction only catches one form
+User runs `uluka --llm scan` on large codebase. Each claim triggers one API call. Final bill: $50-200 for a single tool run they expected to be free.
 
 **Why it happens:**
-- **Unstructured text** — Security claims are scattered across READMEs, comments, docs, architecture docs
-- **Varied phrasing** — No standard format for claim documentation
-- **False positives in extraction** — Security-adjacent terms (e.g., "security" in "job security") misclassified
-- **Context loss** — Extracted claim loses surrounding context; hard to verify correctly
 
-**Consequences:**
-- Tool misses real claims, doesn't verify them, developers think they're unverified
-- Tool extracts non-claims, tries to verify them, generates false positives
-- Core differentiator (claim verification) becomes unreliable
-- Users resort to manual claim tracking (defeats tool's purpose)
+- No cost estimation or capping
+- Naive 1 claim = 1 API call (no batching or caching)
+- Users don't realize --llm flag enables paid API access until they see bill
+- No rate limiting or budget limits
+- Default behavior must not cost money; --llm should warn heavily
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| Structured claim format | Provide YAML/JSON template for developers to document claims explicitly; parse that first | Phase 1 MVP |
-| Claim annotation system | Comments like `// @security-claim: all routes require authentication` — explicit markers | Phase 1 |
-| Multi-source extraction | Extract from: READMEs, code comments, ARCHITECTURE.md, JSDoc security blocks | Phase 1 |
-| Confidence scoring on extraction | Mark claims as HIGH confidence (explicit annotation) vs. LOW confidence (inferred from text) | Phase 1 |
-| Manual claim configuration | Allow users to define claims in config file if auto-extraction fails | Phase 1 |
-| Extraction validation | Show extracted claims to user before verification; allow corrections | Phase 1 |
-| Language model for extraction | Phase 2: Use Claude to extract claims from documentation (better semantics than regex) | Phase 2 |
-| Claim scoping | Claims include scope: "this applies to: all routes, API routes only, admin routes" | Phase 1 |
-| Test claims against known code | Validation: extract claims from well-known open source projects, verify extraction accuracy | Phase 1 |
-| Update extraction rules | As new documentation formats appear, update extraction patterns; version rules | Phase 1+ |
+1. **Require explicit API key + confirmation:** --llm only works if API key explicitly provided
+2. **Cost estimation before execution:** Show estimated costs, ask for confirmation
+3. **Implement batching:** Group claims into single API call (~10 per call instead of 1 per call)
+4. **LLM caching by code hash:** Cache keyed by code+claim hash to avoid re-analyzing
+5. **Dry-run mode:** --llm --dry-run shows what would be analyzed without making calls
+6. **Budget cap:** --llm-budget 10 stops if estimated cost exceeds $10
 
-**Detection (warning signs):**
-- Extracted claims don't make sense in context → extraction rule is wrong
-- Same claim extracted multiple times with slight variations → deduplication needed
-- Documentation changes break extraction → extraction is brittle
-- High extraction false positive rate in testing → rules are too broad
-- Users report "tool didn't catch this claim" → missing extraction pattern
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** Support structured claims (comments, config) + basic markdown parsing
-- **Phase 2:** Add LLM-powered claim extraction, auto-scoping
-- **Phase 3:** Learn new claim formats from community feedback
+- No cost estimation before first API call
+- Batching or caching not implemented
+- Cache key doesn't include code hash (stale results possible)
+- --llm flag doesn't require explicit API key confirmation
+- Users report surprise bills > $10
+
+**Phase to address:**
+
+Phase 1 (design) — cost strategy. Phase 2 (implementation) — cost guards, batching, caching. Phase 3 (release) — test on real large codebases.
 
 ---
 
-### Pitfall 4: Analysis Scope Creep
+### Pitfall 4: Config File Precedence and Scoping Chaos
 
 **What goes wrong:**
-- Tool tries to analyze everything: secrets, vulnerabilities, performance, style
-- Tool becomes bloated, slow, unmaintainable
-- Tool does nothing well; users don't trust any findings
-- Implementation spirals; shipped late
 
-**Real-world examples:**
-- SonarQube out of box: analyzes code coverage, complexity, style, security, dependencies — slow for large codebases
-- ESLint plugins: can measure indentation, semicolons, security, accessibility — becomes unusable if all enabled
-- Semgrep: supports 20+ rulesets across multiple vulnerability types; overwhelming configuration
-- GitHub CodeQL: powerful but requires understanding of data flow analysis; hard to debug findings
+User has `.ulukarc` in project root AND `.ulukarc` in server/ subdirectory. Runs tool from different directories and gets different results. Developer A runs from project root, sees global rules. Developer B runs from server/, sees local rules. Same code, different security findings.
 
 **Why it happens:**
-- **Feature creep** — "While we're analyzing code, we could also check X and Y"
-- **User requests** — Teams want single tool to solve all problems
-- **Lack of focus** — Project doesn't clearly define what it doesn't do
-- **FOMO** — Fear competitors have more features
 
-**Consequences:**
-- Tool slower, harder to maintain
-- Too many knobs; users misconfigure it
-- False positives from checks outside the tool's expertise
-- Ship delayed waiting for "complete" solution
-- Users drift back to simpler, single-purpose tools
+- No documented precedence order
+- Config discovery walks up directory tree without showing user which file was loaded
+- Multiple potential file names/formats (.ulukarc, .ulukarc.json, .ulukarc.yaml, ulukarc.config.js)
+- Tool doesn't log which config was loaded (user doesn't know why behavior changed)
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| Clear scope boundary | Define explicitly: "Uluka verifies security claims and detects known patterns. It does NOT check: performance, style, licensing" | Phase 1 design |
-| Anti-features list | Maintain ANTI-FEATURES.md; every feature request assessed against it | Phase 1+ |
-| Composability over bundling | Integrate with other tools (Snyk for dependencies, ESLint for style) rather than replicating them | Phase 1+ |
-| Feature review process | Every new rule/feature must justify why it's in scope; default is "no" | Phase 1+ |
-| Performance gates | If adding feature makes tool >2x slower, reconsider or defer | Phase 2+ |
-| Simple default config | Ship with conservative default rules; users must explicitly enable advanced features | Phase 1 |
-| Phase-based roadmap | Clear phases with stopping points; "Phase 1 ships with X, Phase 2 adds Y, Phase 3 is future" | Phase 1 planning |
+1. **Single file, single search strategy:** Document exactly where config is found (CWD → Project root only, stop at package.json)
+2. **Always log which config was loaded:** --show-config or DEBUG log showing final merged config
+3. **Flag mismatches loudly:** If multiple .ulukarc files found, fail with message to merge them
+4. **Use cosmiconfig with explicit options (if using it):** searchPlaces and stopDir options
+5. **No environment variable auto-detection unless documented:** Document that config file is the source, not env vars
 
-**Detection (warning signs):**
-- Tool takes >5 seconds to analyze typical project → scope too broad
-- Users ask "how do I disable everything except X?" → too many features
-- New features stall progress on core features → scope is drifting
-- Rule count growing exponentially → need to cut scope
-- Developers confused about what tool does → scope is unclear
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** Single focus: claim verification + basic known patterns
-- **Phase 2:** Expand: data flow analysis, control flow; still focused on security logic
-- **Phase 3+:** Only if there's clear user demand and maintainer capacity
+- No --show-config flag to inspect merged config
+- Multiple .ulukarc files in repo without clear intent
+- Test failures on different machines (different env vars)
+- User reports "works locally but fails in CI"
+- Config precedence not documented in README
+
+**Phase to address:**
+
+Phase 1 (design) — single strategy documented. Phase 2 (implementation) — logging and validation. Phase 3 (release) — test across machines.
 
 ---
 
-### Pitfall 5: Rules Without Context (Intent-Blind Analysis)
+### Pitfall 5: Non-Determinism in LLM Results Breaks CI/CD Gates
 
 **What goes wrong:**
-- Rule flags code that's actually correct in context
-- Example: "hardcoded password" rule flags test fixture, breaks test suite
-- Example: "HTTP URL detected" rule flags `http://localhost` in dev config
-- Example: "console.log detected" rule flags debug output, which developer intended
 
-**Real-world examples:**
-- ESLint `no-console` rule fires on intentional debug statements
-- Semgrep secret detection on fake credentials in test data
-- Snyk flagging dev dependency as production vulnerability
-- Bandit (Python) detecting hardcoded path as security issue (it's a config file)
+CI gate rule: "Fail if any claims are contradicted." Monday's run passes (claim inconclusive). Wednesday's run fails on same code (LLM marks it contradicted due to model update). Or: LLM caches result from February as "secure," but June vulnerability discovered in that algorithm—cached result is stale.
 
 **Why it happens:**
-- **Pattern-only analysis** — Rules match syntax, not intent
-- **No scope awareness** — Rules don't know if code is test, config, or production
-- **No annotation support** — Developers can't tell tool "this is intentional"
-- **Over-aggressive patterns** — Rule errs on side of false positives
 
-**Consequences:**
-- Developers disable rules (loses protection)
-- Tool marked as "too noisy" by team
-- False sense of security (when developers suppress findings)
-- Test suites fail due to tool blocking legitimate code
+- LLMs are inherently non-deterministic (even with temperature=0)
+- API model version changes between runs (Claude 3.5 → Claude 4.0)
+- No model version pinning or tracking
+- Cache doesn't invalidate when threat landscape changes
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| Scope detection | Rules understand context: `if (isTestFile) { skip hardcoded-secret }` | Phase 1 |
-| Annotation support | `// @uluka-ignore hardcoded-secret` — explicit developer override | Phase 1 |
-| Config-aware rules | Test files, CI configs, documentation detected and rules adjusted | Phase 1 |
-| Multiple evidence requirement | Rule requires multiple indicators of issue, not just one pattern match | Phase 1 |
-| Domain-specific rules | `http://localhost` is allowed; `http://example.com` is flagged | Phase 1 |
-| Context in findings | Finding explains why it was flagged, what to do if intentional | Phase 1 |
-| Rule rationale | Every rule includes: "Why this matters", "When to ignore it" | Phase 1 |
-| Test the rules | Validate rules on real codebase; manually verify each finding is true positive | Phase 1 |
+1. **Pin API model version explicitly:** Include in cache key and SARIF output
+2. **Design for non-determinism tolerance:** Don't use LLM for binary pass/fail gates. Use for "additional reasoning" only.
+3. **Cache with intelligent expiration:** Cache invalid if model version, code, or rule version changes. TTL of 30 days.
+4. **Document expectations in README:** Explain that LLM mode is supplemental, not deterministic
 
-**Detection (warning signs):**
-- Developers frequently suppress findings → rule lacks context awareness
-- Same finding type is sometimes correct, sometimes false → rule needs scoping
-- Rule fires on test code → test scope not detected
-- Finding message doesn't explain why this is a problem → rule lacks rationale
-- Pattern is ambiguous (could be legitimate or dangerous) → rule needs more specificity
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** Detect test/config scope, support annotations, improve rule clarity
-- **Phase 2:** Context-aware LLM analysis (understands intent better than rules)
-- **Phase 3:** Learn from suppressed findings (auto-tune rule contexts)
+- Same code produces different results on consecutive runs (without code changes)
+- CI gate flakes (passes Monday, fails Wednesday)
+- No cache key includes model version
+- Cache entries don't expire
+- SARIF report doesn't document model version used
+
+**Phase to address:**
+
+Phase 1 (design) — accept non-determinism, design tolerance. Phase 2 (implementation) — version pinning and cache strategy. Phase 3 (release) — document and test.
 
 ---
 
-### Pitfall 6: Hook Integration Friction
+### Pitfall 6: Missing Type Declaration Files in npm Package
 
 **What goes wrong:**
-- Hook integration is hard to set up
-- Users skip the tool because it's not in their workflow
-- Post-tool-use hook interferes with Claude Code UX
-- Pre-commit hook is too slow, developers bypass it
 
-**Real-world examples:**
-- ESLint pre-commit hook that takes 30+ seconds → developers run `git commit --no-verify`
-- Semgrep integration that requires separate API key → setup friction, not adopted
-- GitHub Actions security scan that takes 5+ minutes → developers avoid committing
-- Tool that requires per-project configuration → different settings per repo, no consistency
+User installs package, tries to import with TypeScript. No .d.ts files published. IDE autocomplete fails, type safety lost.
 
 **Why it happens:**
-- **Complex setup** — Too many configuration steps before tool runs
-- **Slow analysis** — Developers wait; they disable or bypass hook
-- **Poor feedback** — Hook blocks without clear explanation why
-- **Wrong hook trigger** — Tool runs in place that inconveniences workflow
 
-**Consequences:**
-- Tool is installed but not used
-- Security analysis never runs in practice
-- Vulnerabilities slip through undetected
-- Team loses confidence in tool
+- TypeScript compilation outputs .js and .d.ts files separately
+- .npmignore doesn't explicitly allow .d.ts (gets filtered)
+- package.json doesn't specify "types" field
+- Developer doesn't test `npm pack --dry-run` before publishing
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| Zero-config install | `npm install uluka` and it works with sensible defaults | Phase 1 |
-| Fast default analysis | Phase 1 rules should run in <1 second on typical project | Phase 1 |
-| Smart scope scoping | post-tool-use hook only analyzes changed files, not whole project | Phase 1 |
-| Clear blocking logic | If hook blocks, error message explains exactly why + how to fix | Phase 1 |
-| Skip logic | Developers can override with `@uluka-skip` commit message (logged for audit) | Phase 1 |
-| Hook opt-in | Hooks off by default; users enable if they want them | Phase 1 |
-| Incremental analysis | Hook only checks changes, not entire codebase | Phase 1 |
-| Async option | Hook can run in background; doesn't block commit | Phase 2 |
-| Hook performance benchmarking | Target: pre-commit hook <2 seconds for 1K LOC change | Phase 1 validation |
+1. **Explicit types field in package.json:** Add `"types": "dist/index.d.ts"`
+2. **.npmignore strategy:** Empty .npmignore or explicitly allow types with `!**/*.d.ts`
+3. **Verify before publish:** `npm pack --dry-run | tar -t | grep -E '\.d\.ts$'` should show .d.ts files
+4. **Use publint:** `npx publint` validates package structure
+5. **CI check:** Before npm publish, verify .d.ts files exist
 
-**Detection (warning signs):**
-- Hook integration fails on first setup → documentation is unclear
-- Pre-commit hook takes >5 seconds → performance is a problem
-- Users disable hook with `git commit --no-verify` → hook is not providing value
-- Hook blocks unexpectedly → logic is unclear or overly strict
-- Configuration required per-project → zero-config goal not met
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** Simple hook integration, fast analysis, clear defaults
-- **Phase 2:** Hook performance optimization, async execution
-- **Phase 3:** Multi-hook system (post-tool-use, pre-commit, pre-push, CI integration)
+- Users report "no types, TypeScript doesn't work"
+- `npm pack --dry-run` output has no .d.ts files
+- publint warns about missing type declarations
+- package.json missing "types" field
+
+**Phase to address:**
+
+Phase 1 (setup) — configure tsconfig.json, package.json. Phase 2 (implementation) — verify in builds. Phase 3 (release) — CI validation before publish.
 
 ---
 
-### Pitfall 7: Uncontrolled LLM API Costs
+### Pitfall 7: bin Field Path Resolution Breaks in Global Install
 
 **What goes wrong:**
-- LLM calls spiral out of control
-- Tool analyzes file; calls Claude for each finding; costs explode
-- User receives $100+ bill from API calls; disables tool entirely
-- Cost becomes barrier to adoption
 
-**Real-world examples:**
-- LangChain applications with naive prompt engineering: costs 10x expected
-- Tools that call LLM for every rule violation (instead of batching)
-- No caching: same code analyzed twice, same API calls made twice
-- Token-hungry prompts (sending entire file instead of snippets)
+`npm install -g uluka` followed by `uluka` fails with "Cannot find module dist/index.js"
 
 **Why it happens:**
-- **Naive implementation** — Call LLM per finding without batching
-- **No caching** — Analyze same code twice, query LLM twice
-- **Verbose prompts** — Send entire file context instead of minimal snippet
-- **No cost controls** — No limits on LLM usage; unbounded expense
 
-**Consequences:**
-- Users avoid tool to control costs
-- Tool becomes unusable for large codebases
-- Security analysis is skipped to save money
-- LLM-powered features disabled entirely
+- build step (tsc) not run before npm publish
+- bin script uses relative imports that break when installed globally
+- bin script not set as executable
 
-**Prevention:**
+**How to avoid:**
 
-| Strategy | How to Implement | When to Apply |
-|----------|------------------|--------------|
-| Batch LLM queries | Collect 5-10 ambiguous findings, send single batch query | Phase 2 |
-| Code-based caching | Cache LLM results per file hash; only query for changed code | Phase 2 |
-| Minimal context | Send only relevant code snippet (50-100 tokens) not entire file | Phase 1 |
-| LLM-only for ambiguous | Rules handle obvious cases; only escalate truly ambiguous findings | Phase 1 design |
-| Configurable LLM usage | Users control: "use LLM never", "critical findings only", "all findings" | Phase 1 |
-| Cost estimation | Tool estimates API cost before running; users can opt-in | Phase 2 |
-| Cost limits | User sets max monthly spend; tool stops making queries when limit reached | Phase 2 |
-| Structured output | Use Claude's structured output; smaller responses than free-form | Phase 1 |
-| Local fallback | If LLM quota exhausted, fall back to rule-based analysis | Phase 2 |
-| Monitor spending | Log all API calls; surface spending dashboard | Phase 2 |
+1. **Ensure build runs before publish:** Add "prepublishOnly" script to package.json: `"prepublishOnly": "npm run build"`
+2. **Use absolute path resolution in bin script:** Use `import.meta.url` and `path.resolve()` to get __dirname
+3. **Set executable permissions:** Add to build script: `chmod +x bin/uluka.js`
+4. **Test global install in CI:** `npm install -g ./uluka-*.tgz && uluka --version` should work
 
-**Detection (warning signs):**
-- Single analysis costs >$1 → context is too verbose
-- Cost per file analyzed is increasing → inefficient batching
-- Users report surprise API bills → cost control is missing
-- LLM feature is disabled in config → users can't afford it
-- Same file queried multiple times → caching is not working
+**Warning signs:**
 
-**Phase mapping:**
-- **Phase 1:** LLM-only for ambiguous cases, minimal context, structured output
-- **Phase 2:** Batching, caching, cost controls, estimation
-- **Phase 3:** Cost optimization, multi-model support for price comparison
+- `npm install -g uluka` followed by `uluka` fails
+- bin script path assumptions (relative imports)
+- prepublishOnly script missing
+- Errors: "Cannot find module" when run globally
+
+**Phase to address:**
+
+Phase 1 (setup) — bin script and build configuration. Phase 2 (implementation) — test locally. Phase 3 (release) — CI global install test before publish.
 
 ---
 
-## MODERATE PITFALLS
+## Moderate Pitfalls
 
-### Pitfall 8: No Suppression/Exemption Mechanism
+### Pitfall 8: CLI Flags and Config File Precedence Not Documented
 
 **What goes wrong:**
-- Developers find legitimate reason to suppress finding (false positive, accepted risk)
-- No way to suppress; tool blocks deployment
-- Developers bypass tool (`--no-verify`) instead of suppressing
-- Finding list becomes stale (old suppressions lost)
 
-**Prevention:**
-- Support suppression markers: `// @uluka-ignore rule-id` in code
-- Suppression file: `.ulukaignore` or config entry listing suppressions
-- Require justification: `// @uluka-ignore hardcoded-secret: test fixture, not real secret`
-- Audit trail: suppressed findings logged; visible in reports
-- Time-based suppression: "suppress until 2026-03-01" (forces re-evaluation)
+User unsure if CLI flags merge with or replace config file values. Documentation silent. Users can't predict behavior.
 
-**Detection:**
-- Developers use `git commit --no-verify` → tool needs suppression mechanism
-- Same false positive reported multiple times → should have been suppressed
-- "This is intentional but tool won't let me proceed" → suppression needed
+**How to avoid:**
 
-**Phase mapping:**
-- **Phase 1:** Basic suppression via comment/config
-- **Phase 2:** Suppression with justification + expiration
-- **Phase 3:** Team-level suppression policies
+1. **Document explicit precedence in README:** CLI flags > env vars > .ulukarc > defaults
+2. **Implement merging correctly:** For arrays, CLI appends to config values. For strings, CLI replaces.
+3. **Test all combinations:** Suite covering CLI + config + env var permutations
+
+**Warning signs:**
+
+- README silent on precedence behavior
+- Tests don't cover config + CLI combinations
+- User confusion: "why isn't my exclude pattern working?"
 
 ---
 
-### Pitfall 9: Analysis Requires Full Codebase Knowledge
+### Pitfall 9: Config File Format Inconsistency (JSON vs YAML vs JS)
 
 **What goes wrong:**
-- Rule needs to understand entire system (data flow across files)
-- Tool must analyze whole codebase; slow
-- Partial analysis (single file) gives incomplete results
-- Multi-file vulnerabilities take too long to detect
 
-**Prevention:**
-- Start simple: single-file analysis for Phase 1 (sufficient for most rules)
-- Incremental analysis: cache results; only reanalyze changed files
-- Symbol table: build project-wide symbol table; reuse across runs
-- Data flow analysis deferred: Phase 2+ (complex, slow)
+Uluka supports multiple formats (.ulukarc, .ulukarc.json, .ulukarc.yaml, .ulukarc.js). User creates .ulukarc.json with YAML syntax. Parser fails cryptically.
 
-**Detection:**
-- Analysis time grows with codebase size → may need caching
-- Same rule findings for identical code snippets → missing cross-file context
-- Users request faster analysis → might need incremental approach
+**How to avoid:**
 
-**Phase mapping:**
-- **Phase 1:** Single-file/module analysis with local symbol resolution
-- **Phase 2:** Cross-file symbol table, incremental updates
-- **Phase 3:** Full data flow across file boundaries
+1. **Single format only:** Use JSON (always valid, no ambiguity)
+2. **Clear file naming:** Only accept `.ulukarc.json`, not `.ulukarc`
+3. **Helpful error messages:** "Invalid .ulukarc.json: Expected format: { "exclude": [...], "disabledRules": [...] }"
+4. **Example in README:** Show valid .ulukarc.json example
+
+**Warning signs:**
+
+- Multiple file format support without defaults
+- Parse errors don't explain expected format
+- README doesn't show example .ulukarc
 
 ---
 
-### Pitfall 10: Report Output is Unactionable
+### Pitfall 10: Missing .npmignore Includes Sensitive Files or Artifacts
 
 **What goes wrong:**
-- Finding says "issue detected" but doesn't explain what to do
-- Remediation guidance is vague or missing
-- Developer can't understand what line of code is problematic
-- Finding can't be integrated into CI/CD (missing required fields)
 
-**Prevention:**
-- Every finding includes: file, line, column, severity, title, description, remediation
-- Remediation is specific: "Add `authMiddleware` to line 42 route definition"
-- Code snippet shown in finding: context for developer
-- JSON output includes all fields required by CI tools
+.env.example or test files with mocked API keys get published. Or src/, docs/, build logs published unnecessarily, bloating package.
 
-**Detection:**
-- Developers don't act on findings → guidance is too vague
-- CI integration fails → JSON schema incomplete
-- Same finding reported multiple times → unclear which one to fix first
+**How to avoid:**
 
-**Phase mapping:**
-- **Phase 1:** Structured findings with remediation, code context
-- **Phase 2:** Smart remediation (suggest specific fix based on code)
-- **Phase 3:** Auto-fix suggestions (read-only tool, but provide hints)
+1. **Explicit .npmignore file:** List src/, test files, .env, .git, docs/
+2. **Or: Use package.json files field:** More explicit list of what to include
+3. **Verify before publish:** `npm pack --dry-run | tar -t` audit
+4. **CI validation:** Fail if .env or test files detected in package
+
+**Warning signs:**
+
+- No .npmignore file
+- npm pack output shows src/, docs/, test files
+- Package size unexpectedly large (>5MB)
 
 ---
 
-### Pitfall 11: Language Support Mismatch
+### Pitfall 11: ESM/CJS Module Format Mismatch
 
 **What goes wrong:**
-- Tool claims Python support but only uses regex patterns
-- Detects different issues in TS/JS vs. Python (inconsistent)
-- Python analysis misses patterns available in TS/JS
-- Users distrust cross-language consistency
 
-**Prevention:**
-- Be explicit about support level: "TS/JS: full AST parsing; Python: pattern-based detection (Phase 2: full AST)"
-- Same rule coverage across languages where possible
-- Validation: test all rules on both language samples
-- Document limitations clearly
+package.json says `"type": "module"` (ESM). tsconfig.json says `"module": "commonjs"`. User gets "export not found" error.
 
-**Detection:**
-- Same issue in Python and JS analyzed differently → language inconsistency
-- Python false positive rate >> TS/JS → language support is incomplete
-- Users report "this rule doesn't work in Python" → language-specific issue
+**How to avoid:**
 
-**Phase mapping:**
-- **Phase 1:** TS/JS (full support), Python (pattern-based, limited)
-- **Phase 2:** Python full AST support
-- **Phase 3:** Additional languages if demand exists
+1. **Match configurations:** ESM in both package.json and tsconfig.json
+2. **bin script uses ESM:** Use `import` not `require()`
+3. **Test both ESM imports:** `import { loadConfig } from './dist/index.js'` should work
+4. **Use publint:** Validates ESM/CJS consistency
+
+**Warning signs:**
+
+- Type mismatch in tsconfig vs package.json
+- Users report "export not found" errors
+- bin script uses require() but package is ESM
 
 ---
 
-### Pitfall 12: No Version Management for Rules
+## Integration Gotchas
 
-**What goes wrong:**
-- Rule is updated; tool produces different results on same code
-- Users can't reproduce findings across versions
-- New rules introduce false positives; can't roll back easily
-- Rule versioning becomes nightmare in CI/CD
-
-**Prevention:**
-- Every rule has version: `v1`, `v2`, etc.
-- Rules never change in-place; new rule ID if behavior changes
-- Report includes rule versions used for reproducibility
-- Config file pins rule versions: `rules: { hardcoded-secret: 1.2, ... }`
-
-**Detection:**
-- Different findings on same code in different runs → version mismatch
-- Users report inconsistency between their tool and CI/CD → version drift
-- Upgrade breaks existing suppressions → version management is poor
-
-**Phase mapping:**
-- **Phase 1:** Basic rule versioning; report includes versions
-- **Phase 2:** Version pinning in config; upgrade/downgrade support
-- **Phase 3:** Rule marketplace with version history
+| Integration | Common Mistake | Correct Approach |
+|-------------|----------------|------------------|
+| **Config + Detectors** | Load config independently in each detector | Load once at CLI entry, pass to all components |
+| **Config + CLI flags** | Flags don't override config file | Document & implement: CLI flags > env vars > config file > defaults |
+| **LLM + Rules** | LLM result contradicts rule result | Design hierarchy: rules = source of truth, LLM = supplemental for inconclusive |
+| **LLM + Caching** | Cache key doesn't include model version | Include model version, code hash, rule version in cache key |
+| **LLM + .ulukarc** | Config allows custom LLM system prompts | Config schema strict: only API key, file patterns, rule IDs allowed |
+| **bin script + ESM** | bin script uses require() but package is ESM | Make bin script use ESM import, match package.json "type": "module" |
+| **npm package + Types** | .d.ts files filtered by .npmignore | Explicit "types" field in package.json, .npmignore explicitly allows *.d.ts |
+| **npm package + Paths** | bin script uses relative paths | Use absolute path resolution with import.meta.url and path.resolve() |
 
 ---
 
-## MINOR PITFALLS
+## Performance Traps
 
-### Pitfall 13: Configuration Hell
-
-**What goes wrong:**
-- Too many configuration options
-- Users can't figure out which option does what
-- Same tool configured differently across repos (inconsistency)
-- Configuration file format changes between versions
-
-**Prevention:**
-- Sensible defaults; minimal required config
-- `uluka scan` works out of box
-- Advanced config optional
-- Config file is stable; breaking changes rare
-
-**Phase mapping:**
-- **Phase 1:** JSON config file with clear schema
-- **Phase 2:** Config profiles (strict, permissive, custom)
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|----------|------------|----------------|
+| **LLM per-claim calls** | API calls spike (500 claims = 500 calls) | Batch claims into single calls (~10 per call) | >100 claims in codebase |
+| **No LLM caching** | Same claim analyzed repeatedly | Cache by code hash + claim hash + model version | Large codebases run multiple times |
+| **Config file walk-up** | Tool searches home dir, system dirs (slow) | Stop at project root (package.json) | Projects with many config files |
+| **Full codebase in LLM context** | Sending entire source code to LLM (slow, expensive) | Send only claims + relevant code snippet | >10K lines of code |
 
 ---
 
-### Pitfall 14: Inadequate Documentation
+## Security Mistakes
 
-**What goes wrong:**
-- "Why was this finding raised?" — no documentation
-- "How do I suppress this?" — unclear
-- "What does this rule do?" — no rule docs
-- Developers give up; don't use tool
-
-**Prevention:**
-- README with quick-start
-- Rule documentation (what, why, when to ignore)
-- Configuration guide
-- Troubleshooting guide
-- Examples (sample findings, how to fix)
-
-**Phase mapping:**
-- **Phase 1:** Core documentation shipped with tool
-- **Phase 2:** Interactive rule guide, video tutorials
+| Mistake | Risk | Prevention |
+|---------|------|-----------|
+| **Dynamic system prompts** | Attacker edits .ulukarc to inject instructions | Hardcode system prompt in code, never load from config |
+| **Code comments in LLM context** | Attacker embeds prompt injection in JSDoc | Extract claims only, sanitize before passing to LLM |
+| **API key in .ulukarc** | .ulukarc committed to git leaks API key | Use env vars only (ANTHROPIC_API_KEY), never config files |
+| **No config validation** | Unknown config keys silently ignored | Strict schema validation, error on unknown keys |
+| **Unvetted LLM output in reports** | False claims presented as verified | Always mark LLM reasoning as supplemental, never as source of truth |
 
 ---
 
-### Pitfall 15: No Upgrade Path
+## UX Pitfalls
 
-**What goes wrong:**
-- Version 0.2.0 released; existing configs break
-- Rule format changes; all suppression rules become invalid
-- No migration guide
-- Users stuck on old version
-
-**Prevention:**
-- Semantic versioning: patch fixes don't break configs
-- Deprecation warnings before breaking changes
-- Migration guides for major versions
-
-**Phase mapping:**
-- **Phase 1:** Stable config format; no breaking changes
-- **Phase 2+:** Deprecation warnings, migration tools
+| Pitfall | User Impact | Better Approach |
+|---------|-------------|-----------------|
+| **Silent cost** | User enables --llm, surprise $100 bill | Require explicit confirmation: "This will cost ~$X. Approve? (y/n)" |
+| **Conflicting results** | Same claim shows "verified" and "unverified" | Clear hierarchy: rules are source of truth, LLM is explanation |
+| **Mystery config changes** | User changes .ulukarc, behavior doesn't change | Log which config file was loaded: "[config] Using /path/to/.ulukarc.json" |
+| **Cryptic error messages** | ".ulukarc: SyntaxError" with no guidance | "Invalid .ulukarc.json: Expected { exclude: [...], disabledRules: [...] }" + example |
+| **Multiple config formats** | User creates .ulukarc.yaml, fails | Support ONE format only (.ulukarc.json), document clearly |
 
 ---
 
-## PHASE-SPECIFIC WARNINGS
+## Pitfall-to-Phase Mapping
 
-### Phase 1: MVP Foundation
-
-| Topic | Likely Pitfall | Mitigation |
-|-------|---|---|
-| Claim extraction | Brittleness; misses claims or extracts false claims | Start with structured comments (`@security-claim`), not free-form markdown parsing. Validate extraction on real READMEs before release. |
-| Rule coverage | Too many rules → slow, too few → misses issues | Ship 20 high-confidence rules; add more only if validated (zero false positives required for addition) |
-| LLM integration | Overuse → costs spiral; underuse → core feature missing | Phase 1: LLM only for claim verification edge cases; Phase 2: Expand to pattern validation |
-| Configuration | Users misconfigure | Defaults should work; `uluka scan .` should be all they need |
-| Performance | >2 seconds → users bypass | Optimize rule execution; target <1 second for typical project |
-| Documentation | Users can't figure out why finding was raised | Every finding includes WHY, HOW TO FIX, WHEN TO IGNORE |
-| Hook integration | Users can't enable Claude Code hooks | Hook integration is optional in Phase 1; CLI-first |
-| Testing | Rules validated on real code | Use open-source projects as test fixtures; run rules; verify no false positives |
-
----
-
-### Phase 2: LLM + Data Flow
-
-| Topic | Likely Pitfall | Mitigation |
-|---|---|---|
-| LLM confidence | Overstating certainty; missing edge cases | Build validation dataset; test LLM verdicts; require confidence scores |
-| Cross-file analysis | Slow, complex; requires entire codebase | Implement incremental analysis; cache results; start with intra-file rules |
-| Custom rules | Users want to extend; adds complexity | Defer to Phase 3; keep rule system simple in Phase 2 |
-| Cost explosion | LLM calls spin out of control | Batch queries, cache results, provide cost controls |
-| Python support | Regex-based detection is insufficient | Integrate true Python AST; validate feature parity with TS/JS |
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| LLM contradicts rules (1) | Phase 1 | Same claim shows same status with/without --llm flag |
+| Prompt injection (2) | Phase 1 | Security review; test injection payloads in .ulukarc and code |
+| API cost spiral (3) | Phase 1-2 | Dry-run works; cost estimation shown; --llm requires confirmation |
+| Config precedence chaos (4) | Phase 1-2 | --show-config outputs final merged config and source file path |
+| Non-determinism breaks CI (5) | Phase 1-2 | Same code run twice with --llm produces same cached result |
+| Missing .d.ts (6) | Phase 1 | publint passes; npm pack includes .d.ts files |
+| bin path broken (7) | Phase 1-3 | npm install -g works; uluka --version works globally |
+| Flag/config precedence unclear (8) | Phase 1 | README documents precedence; tests verify all CLI + config combinations |
+| Config format inconsistent (9) | Phase 1 | Single format (.ulukarc.json) supported; error messages helpful |
+| .npmignore leaks files (10) | Phase 1 | npm pack output audit passes; no .env, src/, test files included |
+| ESM/CJS mismatch (11) | Phase 1-2 | publint passes; ESM imports tested |
 
 ---
 
-### Phase 3+: Ecosystem
+## Sources
 
-| Topic | Likely Pitfall | Mitigation |
-|---|---|---|
-| IDE integration | Plugin breaks on updates; hard to maintain | Defer until tool is stable (Phase 3+) |
-| Custom rule marketplace | Low-quality rules pollute ecosystem | Require validation, community review before listing |
-| Hosted version | SaaS introduces cost, vendor lock-in | Defer; stay open-source |
-
----
-
-## Summary: Pitfalls by Phase
-
-**Phase 1 (Focus):**
-- Avoid false positives (quality over quantity)
-- Claim extraction must work reliably
-- Hooks are optional; CLI is primary
-- Performance must be good (users won't wait)
-
-**Phase 2 (Expand):**
-- LLM confidence must be validated
-- Cross-file analysis must not slow tool
-- Document limitations clearly
-- Cost controls prevent surprise bills
-
-**Phase 3+ (Scale):**
-- Rule ecosystem must maintain quality
-- IDE integration adds surface area
-- Marketplace requires community standards
+- [Hybrid Intelligence: Marrying Deterministic Code with LLMs](https://blog.newmathdata.com/hybrid-intelligence-marrying-deterministic-code-with-llms-for-robust-software-development-b92bf949257c)
+- [Engineering Near-Deterministic LLM Systems](https://medium.com/@adnanmasood/from-probabilistic-to-predictable-engineering-near-deterministic-llm-systems-for-consistent-6e8e62cf45f6)
+- [The 2026 State of LLM Security](https://brightsec.com/blog/the-2026-state-of-llm-security-key-findings-and-benchmarks/)
+- [LLM Security Risks and Mitigation](https://www.uscsinstitute.org/cybersecurity-insights/blog/what-are-llm-security-risks-and-mitigation-plan-for-2026/)
+- [MCP Security Vulnerabilities: Prompt Injection Prevention](https://www.practical-devsecops.com/mcp-security-vulnerabilities/)
+- [Prompt Injection and the Security Risks of Agentic Coding Tools](https://www.securecodewarrior.com/article/prompt-injection-and-the-security-risks-of-agentic-coding-tools)
+- [Indirect Prompt Injection: The Hidden Threat](https://www.lakera.ai/blog/indirect-prompt-injection)
+- [Node.js CLI Apps Best Practices](https://github.com/lirantal/nodejs-cli-apps-best-practices)
+- [Cosmiconfig: Find and Load Configuration](https://github.com/cosmiconfig/cosmiconfig)
+- [Publint: Validate npm Package Structure](https://blog.logrocket.com/publint-package-validation/)
+- [TypeScript: Publishing](https://www.typescriptlang.org/docs/handbook/declaration-files/publishing.html)
+- [Publishing ESM-based npm Packages with TypeScript](https://2ality.com/2025/02/typescript-esm-packages.html)
+- [NPM Package Building: Notes and Troubleshooting](https://docs.joshuatz.com/cheatsheets/node-and-npm/building-an-npm-package/)
 
 ---
 
-## Detection Checklist
-
-Use this checklist to identify which pitfalls are manifesting in Uluka's development:
-
-- [ ] **False positives increasing?** → Pitfall 1 (add severity filtering, deduplication)
-- [ ] **Users ignoring findings?** → Pitfall 1 or 5 (noise or context-blind rules)
-- [ ] **LLM producing wrong verdicts?** → Pitfall 2 (validate, don't trust blindly)
-- [ ] **Documentation claims not found?** → Pitfall 3 (improve extraction, allow manual override)
-- [ ] **Tool doing too much?** → Pitfall 4 (clarify scope)
-- [ ] **Rules flagging test code?** → Pitfall 5 (add scope detection)
-- [ ] **Hook integration isn't adopted?** → Pitfall 6 (simplify setup, faster execution)
-- [ ] **API costs shocking users?** → Pitfall 7 (limit LLM usage, add caching)
-- [ ] **Developers bypassing with --no-verify?** → Pitfall 8 (add suppression mechanism)
-- [ ] **Analysis slow on large projects?** → Pitfall 9 (incremental analysis, caching)
-- [ ] **Users confused about findings?** → Pitfall 10 (improve remediation, clarify)
-- [ ] **Python analysis inconsistent?** → Pitfall 11 (Phase 2: full Python AST)
-- [ ] **Same code produces different findings?** → Pitfall 12 (version rules consistently)
-- [ ] **Configuration confusing?** → Pitfall 13 (simplify, defaults)
-- [ ] **Users give up?** → Pitfall 14 (improve docs)
-
----
-
-## Sources & Confidence Assessment
-
-**High Confidence (training data + architectural analysis):**
-- False positive explosion — universal problem in security tools
-- Claim extraction brittleness — documented challenge in documentation-parsing tools
-- Analysis scope creep — standard pitfall in tool development
-- Rules without context — documented in ESLint, Semgrep, linter communities
-- Uncontrolled LLM costs — known issue in LLM-powered tools (2024-2026)
-
-**Medium Confidence (pattern analysis + Uluka-specific):**
-- LLM confidence misalignment — specific to hybrid rule+LLM architecture
-- Hook integration friction — specific to Claude Code integration
-- Language support mismatch — specific to multi-language tools
-- Rule version management — derived from best practices
-
-**Low Confidence (requires validation with actual implementation):**
-- Specific thresholds (false positive rate <10%, analysis time <2s) — depend on real-world testing
-- Specific rule counts — depends on domain and coverage goals
-
----
-
-## Recommendations for Roadmap
-
-**Critical (Phase 1 must address):**
-1. Build false positive detection and suppression mechanisms
-2. Validate claim extraction on real READMEs before release
-3. Document every rule's rationale and when to ignore it
-4. Ensure analysis completes in <2 seconds
-
-**Important (Phase 1 or 2):**
-5. Design LLM as escalation layer, not primary verdict
-6. Build context-aware rules (test/config detection)
-7. Implement basic suppression system
-8. Create detailed finding documentation
-
-**Future (Phase 2+):**
-9. Add LLM confidence scoring, validation
-10. Implement incremental analysis, caching
-11. Build cost controls, monitoring
-12. Extend language support (Python AST)
-
----
-
-*Last updated: 2026-02-16*
-*Research type: Security evaluation tool pitfalls for Uluka*
-*Confidence: MEDIUM (training data synthesis; external validation recommended before implementation)*
+*Pitfalls research for: Uluka v1.2 (LLM Integration, Config Files, npm Distribution)*
+*Researched: 2026-02-17*
+*Scope: Integration pitfalls specific to adding these features to existing rule-based security CLI*

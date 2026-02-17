@@ -1,20 +1,20 @@
-# Feature Research: Claim-to-Code Verification for Uluka
+# Feature Landscape: v1.2 LLM-Powered Verification, Config Files, and npm Distribution
 
-**Domain:** Security claim verification in source code
-**Researched:** 2026-02-16
-**Confidence:** MEDIUM (verification mechanics clear from SAST patterns, claim-specific behaviors inferred from security audit methodologies)
+**Domain:** Security claim verification with LLM reasoning, CLI configuration, npm distribution
+**Researched:** 2026-02-17
+**Confidence:** MEDIUM-HIGH (LLM patterns from current tools, CLI config standards established, npm best practices well-documented)
 
 ## Executive Summary
 
-Claim-to-code verification requires three distinct dimensions:
+Uluka v1.2 adds three feature categories to the existing rule-based verification engine (v1.1):
 
-1. **Verification Mechanics**: How to detect if a security property exists in code (taint analysis, AST inspection, pattern matching)
-2. **Confidence Models**: When we can say "verified" vs "partial" vs "inconclusive" based on evidence quality
-3. **Claim-Type Handlers**: Different verification strategies for encryption claims vs authentication claims vs input validation claims
+1. **LLM-powered verification** — Claude API integration for deeper reasoning on ALL claims (both rule-verified AND unverified), with strict opt-in via --llm flag. User provides API key; no surprise costs.
 
-The key insight from industry practice: **no single verification approach works for all claim types**. Encryption claims require algorithm detection. Authentication claims require route+middleware correlation. Input validation claims require taint flow analysis. The tool must recognize claim type and apply appropriate verification logic.
+2. **.ulukarc configuration file** — Standard CLI config pattern for API keys, default flags, verification thresholds, and rule customization. Follows XDG Base Directory spec plus project-root fallback for developer convenience.
 
-Current state (v1.0): All claims marked ✓ without any code evidence. Real verification requires per-claim-type verification strategies that answer: "What code evidence would prove this claim true or false?"
+3. **npm package distribution** — TypeScript codebase compiled to JavaScript with type declarations. Ready for `npm install -g uluka` with global binary entry point. No breaking changes to v1.1 workflows.
+
+**Core thesis:** v1.2 is purely additive. All v1.1 functionality (rule-based verification, claim extraction, 5-stage pipeline) continues unchanged. LLM enhancement is opt-in. Config file is optional. npm distribution doesn't change how Uluka works, just how it's delivered.
 
 ---
 
@@ -22,471 +22,850 @@ Current state (v1.0): All claims marked ✓ without any code evidence. Real veri
 
 ### Table Stakes (Users Expect These)
 
-Features critical for a verification tool to be credible.
+Features users assume exist. Missing these = product feels incomplete for these use cases.
 
 | Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| **Verification Status for Claims** | Users see ✓/✗/? status in v1.0 but want meaning behind it. Current: all marked ✓ regardless of code. Needed: status reflects actual code analysis. | MEDIUM | Must distinguish: verified (evidence found), unverified (no evidence), contradicted (finding contradicts claim), inconclusive (evidence unclear). |
-| **Verification Evidence Reporting** | Claims need justification. If marked ✓ verified, show what code evidence supports it. If ✗ contradicted, show which finding contradicts it. | MEDIUM | For each claim: cite code location, rule matched, severity. Example: "Claim: 'messages encrypted with Megolm' → Evidence: file.ts:45 uses 'megolm' library import + 'encrypt()' call pattern." |
-| **Encryption Claims Verification** | "All messages encrypted with Megolm/AES-256/TLS" — must detect actual encryption implementation. Cannot assume encryption just because comment says so. | HIGH | Requires: algorithm keyword detection + library import verification + usage pattern matching. Megolm → search for "megolm" import + encrypt call. AES-256 → "aes-256" in crypto.create* calls. TLS → "https:" URL or tls module usage. |
-| **Authentication Claims Verification** | "All routes require authentication" — must verify every route has auth middleware, not just assume. | HIGH | Requires: AST route enumeration + middleware chain inspection. Express: `app.get(path)` must have `requireAuth` or passport.authenticate in middleware stack. |
-| **Input Validation Claims Verification** | "All user input sanitized before DB" — must trace data flow from input to database operation. | HIGH | Requires: taint analysis or conservative pattern matching. Mark input as "tainted" (req.body, req.query, req.params), track sanitization points (DOMPurify, validate library), confirm before DB operation. |
-| **Verification Confidence Levels** | Users need to know if verification is definitive or probabilistic. Some claims can be 100% verified by code inspection; others are ambiguous. | MEDIUM | Three levels: HIGH (algorithm keyword + usage pattern both present), MEDIUM (algorithm keyword found but usage unclear), LOW (pattern matches but edge cases possible). |
-| **Partial Verification Results** | A claim might be partially true: "all routes require auth" but 3 of 47 routes missing auth. Should not be marked ✓ or ✗, but "3/47 verified". | MEDIUM | Support ranges: (routes verified / total routes). Encryption: (files using encryption / total message-handling files). Report as % or ratio. |
-| **Verification vs Finding Contradiction** | Distinguish between "verification found no evidence" and "verification found contradicting evidence." No evidence ≠ contradiction. | LOW | Verified: evidence present. Unverified: no evidence found. Contradicted: explicit evidence against the claim (e.g., hardcoded password contradicts "passwords stored hashed"). |
-
----
+|---------|--------------|-----------|-------|
+| **API key not required by default** | Security tools must work without external dependencies; Uluka delivers real value (rule-based verification) on its own. LLM should be optional enhancement, not blocker. | LOW | Rule-based verifiers work standalone (v1.1 behavior). LLM only runs if --llm flag passed AND API key available. |
+| **No surprise API calls** | If Uluka uses Claude, users must explicitly opt-in. Hidden API usage is unethical for a security tool; users shouldn't discover they're being charged without choosing to be. | LOW | --llm flag makes it explicit. Default behavior never touches Claude API. Error message if --llm passed but API key missing. |
+| **Easy API key configuration** | If users opt-in to --llm, providing the API key should be straightforward. Standard patterns: env var or config file. | LOW-MEDIUM | ANTHROPIC_API_KEY env var (standard) or .ulukarc[api.key] (standard config pattern). Both paths work; users choose. |
+| **Works with npm install** | Users expect npm packages to install and work immediately. No special build steps, no manual compilation. | MEDIUM | Standard npm bin field + tsc compilation + prepack script ensure build is always fresh before publish. |
+| **Global command-line access** | After `npm install -g uluka`, users expect `uluka` to work from any directory. | LOW | npm bin field creates symlink; Node.js +18 handles shebang. Tested with local `npm link`. |
+| **Help text explains new features** | Users need `uluka --help` and `uluka verify --help` to understand --llm flag and config file. Not obvious that config exists. | LOW | Commander.js handles help text generation. Add descriptions to each new option. |
+| **Backward compatibility** | Existing v1.1 workflows (no --llm, no config file) must work unchanged. Users upgrading shouldn't see different behavior. | MEDIUM | --llm is new optional flag; default is false. Config file is optional; defaults apply if not present. |
 
 ### Differentiators (Competitive Advantage)
 
-Features that distinguish Uluka from generic SAST tools and manual audits.
+Features that set v1.2 apart from security tools Snyk, Semgrep, CodeQL.
 
 | Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| **Claim-Type-Specific Verification** | Different claim types need different verification logic. A tool that applies the same verification to "encrypted messages" and "authenticated routes" will miss nuance. Uluka detects claim type from language patterns and applies targeted verification. | HIGH | Implement claim type classifier: parse claim text for keywords (encrypt*, auth*, hash*, validate*, sanitiz*) and route to appropriate verifier. Examples: "encrypted" → EncryptionVerifier, "authenticate" → AuthenticationVerifier. |
-| **False Positive Aware** | Taint analysis and code pattern matching generate false positives. Uluka distinguishes between "might be a problem" (low confidence) and "definitely a problem" (high confidence). | MEDIUM | Findings without direct code evidence to support them → low confidence. Example: `app.post("/admin")` without visible auth → medium confidence (could be global middleware). |
-| **Claim-Confidence-Weighted Verification** | Claims can be extracted with high/medium/low confidence. A high-confidence claim ("all routes require auth" from explicit JSDoc) should be easier to verify than a low-confidence claim (inferred from README wording). | MEDIUM | Factor claim confidence into verification thresholds. High-confidence claim + high-confidence evidence = verified. Low-confidence claim + medium-confidence evidence = inconclusive. |
-| **Gap Detection** | Identify claims the code contradicts with explicit evidence. "Claim: all routes authenticated" but finding: AUTH-002 (missing-auth-middleware) on /admin → contradiction is detectable. | MEDIUM | Correlate findings to claims: does any finding contradict the claim semantically? AUTH/CRYPTO/VALIDATION findings suggest verification failure. |
-| **Encryption Algorithm Verification** | Verify specific algorithms (Megolm vs AES vs TLS) not just "encryption used." Most tools stop at "crypto library imported"; Uluka goes further. | HIGH | Algorithm-specific detectors: megolm → search "megolm" package + "encrypt" call, AES-256 → "aes-256-gcm" or "aes-256-cbc" in crypto calls, TLS 1.2+ → "tls" module or https checks. |
-| **Certificate Pinning Detection** | "All connections pinned to trusted certs" — detect if code implements certificate pinning (public key pinning, static/dynamic approaches). | HIGH | Search for: `publicKey`, `pin`, `certificate`, `getPublicKey()` in network code. Cross-check with TLS patterns. |
-
----
+|---------|-------------------|-----------|-------|
+| **LLM sees both rule-verified AND unverified claims** | Most security tools run rules OR LLM, not both. Uluka runs both and combines results. Rule catches "obvious" patterns; LLM provides nuanced reasoning on everything. | MEDIUM | LLMVerifier hooks into VerifierRegistry like existing verifiers. Runs after rule verifiers. Can override/confirm rule conclusions. |
+| **Cost-aware LLM usage** | Claude API costs money. Uluka lets users choose: pay per-scan, batch runs, or use free mode (rules only). No hidden costs. Clear pricing in docs. | MEDIUM | --llm flag + user-provided API key + cost examples ($0.01-$0.10 per claim depending on code size) in README. |
+| **Transparent verification reasoning** | LLM doesn't just flag code; it explains *why* a claim is verified/unverified/contradicted. Reasoning stored in report alongside evidence. | MEDIUM | LLM prompt engineering to return structured JSON: {status, confidence, reasoning, evidence}. Zod validates response. |
+| **Config without ceremony** | Many CLI tools require elaborate setup (.eslintrc with extends, inheritance chains). Uluka should work out-of-box OR have minimal .ulukarc. | LOW-MEDIUM | Sensible defaults; .ulukarc optional. If used, supports YAML/JSON. Template in docs. |
+| **CI/CD ready from npm** | npm packages often have build issues or missing dependencies. Uluka should install and run reliably in GitHub Actions, GitLab CI, etc. | MEDIUM | Compiled JavaScript in dist/; no TypeScript runtime needed. Prepack script ensures build is fresh. No optional deps. |
+| **User control over LLM behavior** | Some users want LLM on every claim; others only on high-value claims. Uluka allows both via .ulukarc configuration. | MEDIUM | .ulukarc can set llmEnabled: true (equivalent to --llm default). Can also specify model, max tokens, filtering by claim type. |
 
 ### Anti-Features (Commonly Requested, Often Problematic)
 
-Features that sound good but create complexity or wrong incentives.
+Features that seem good but create problems. Explicitly NOT building in v1.2.
 
 | Feature | Why Requested | Why Problematic | Alternative |
 |---------|---------------|-----------------|-------------|
-| **Automatic Claim Generation from Findings** | "If we find a crypto library, auto-generate claims like 'messages encrypted with X'." Sounds efficient. | Generates false positives. Library imported ≠ used. Library used in non-security context. Floods output with low-confidence claims. | Let users write claims explicitly (comments, README). Verify user claims against code. This maintains claim integrity. |
-| **Pass/Fail Boolean Verification** | "Claim is either verified or not." Simple. | Reality is fuzzy. Code patterns are often ambiguous. "Does route X require auth?" depends on framework, global middleware visibility, auth library being used. Boolean forces false certainty. | Support graduated confidence: Verified (high evidence), Partial (some evidence), Inconclusive (unclear), Unverified (no evidence). |
-| **Verification Without Code Inspection** | "Trust the SAST findings. If no findings, claims are verified." | Findings don't prove claims true; they only prove claims false (if contradictory). Absence of findings ≠ presence of good practice. Example: no hardcoded passwords found doesn't mean passwords are hashed. | Implement positive verification: code must affirmatively demonstrate the claim (library usage, pattern presence, etc.), not just absence of bad patterns. |
-| **One-Size-Fits-All Verification** | "Apply same verification rules to all claim types." Simpler. | Encryption needs algorithm detection, authentication needs route+middleware correlation, input validation needs taint analysis. Same rules miss most nuance. | Implement claim-type-specific verifiers. Route to specialized logic based on claim text. |
-| **Real-Time Claim Verification** | "Verify claims on every file save." Seems helpful. | Claim verification requires scanning entire project (to find all routes, all tainted inputs, all crypto usage). Per-file verification misses context. Creates false negatives. | Batch verification: full project scan when user runs `uluka verify`. Faster, more accurate. |
-| **Automatic Claim Suppression Based on Findings** | "If finding contradicts claim, auto-mark claim as suppressed." | Removes visibility to actual contradictions. Users should see contradictions, not have them hidden. | Report contradictions clearly. Let users decide if claim needs updating or finding is a false positive. |
+| **API key stored in .ulukarc** | "Config file should contain all settings" — convenience appeal | API key in config = leaks if git repo compromised. Worst case: public GitHub repo + .ulukarc committed = exposed API key. Mitigation: never commit .ulukarc with actual key. | Store key in ANTHROPIC_API_KEY env var (standard). .ulukarc can reference env var via "${VAR_NAME}" syntax but doesn't store actual key. Document: add .ulukarc.local to .gitignore. |
+| **Auto-retry on LLM rate limit** | "Tool should handle transient failures gracefully" | Silent retries hide cost overruns (quota exceeded → auto-retry 10x → huge unexpected bill). For security + cost transparency, must fail fast. | Fail immediately with clear message: "Rate limited. Check https://console.anthropic.com/. Retry manually." User controls retry decision. |
+| **AI-generated detection rules** | "LLM should learn new patterns from code" — future-proofing appeal | Dynamically loading rules from LLM = supply-chain attack vector. Compromised LLM output → injected malicious rule → detects false positives to mask real vulnerabilities. | Rules are static, curated, shipped with Uluka. Future versions can allow user-supplied rules (.ulukarc) but not AI-generated. |
+| **All claims verified by LLM by default** | "If paying for Claude, use it maximally" — ROI argument | Every scan = LLM API call = cost + latency. User might run `uluka verify` in dev loop (test → verify → fix → test). 100 iterations × 50 claims × $0.001 = $5 per debugging session. Unacceptable. | LLM is opt-in: --llm flag or llmEnabled: true in .ulukarc. Rules run free by default. User controls payment. |
+| **Multiple LLM providers** | "More choice = better; support OpenAI, Google, Bedrock" | Config complexity explodes. Credential formats differ per provider. Uluka becomes "LLM abstraction layer" instead of "claim verification tool." | v1.2: Claude only. If multi-provider demand is real, v2+ can add plugin architecture. For now, one clear choice. |
+| **Automatic code remediation from LLM** | "If LLM identifies issue, it should suggest fixes" | Too risky. LLM-generated code could introduce vulnerabilities. Security analysis ≠ secure code generation. | LLM provides structured reasoning only. User sees evidence + reasoning, decides fix strategy. No auto-code-gen. |
+| **Interactive first-run setup** | "CLI prompts user to configure on first use" — smooth onboarding | Breaks CI/CD (GitHub Actions can't do interactive prompts). Uluka should work with zero setup. | Provide template + docs. Users copy .ulukarc.example → .ulukarc manually if needed. Zero prompts. |
+| **Config file version pinning** | "Lock rules/thresholds to specific versions in .ulukarc" — reproducibility | Blocks updates. Old .ulukarc pins old rules → new vulnerabilities missed. Reproducibility at cost of security = bad tradeoff. | Defaults update with npm upgrades. .ulukarc controls severity thresholds + rule selection, not versions. |
 
 ---
 
 ## Feature Dependencies
 
 ```
-[Claim-Type Detection]
-    └──requires──> [Claim Text Parsing]
-    └──requires──> [Keyword Classification]
+LLM verifier component
+    ├──requires──> Claude API integration (@anthropic-ai/sdk)
+    ├──requires──> API key handling (env var OR .ulukarc)
+    └──requires──> VerifierRegistry plugin slot (already exists in v1.1)
 
-[Encryption Verification]
-    └──requires──> [Algorithm Keyword Detection]
-    └──requires──> [Library Import Detection]
-    └──requires──> [Usage Pattern Matching]
-    └──requires──> [Claim-Type Detection]
+--llm CLI flag
+    ├──requires──> LLM verifier component
+    ├──requires──> API key check (fail fast if missing)
+    └──enhances──> verify command (new optional parameter)
 
-[Authentication Verification]
-    └──requires──> [Route Enumeration (AST)]
-    └──requires──> [Middleware Chain Inspection]
-    └──requires──> [Framework-Specific Patterns]
-    └──requires──> [Claim-Type Detection]
+.ulukarc config file support
+    ├──requires──> YAML/JSON parser (js-yaml already in deps)
+    ├──requires──> Config discovery logic (project root + XDG fallback)
+    ├──requires──> Zod schema validation (already in deps)
+    └──enhances──> CLI flag handling (config can set defaults)
 
-[Input Validation Verification]
-    └──requires──> [Taint Analysis] or [Conservative Pattern Matching]
-    └──requires──> [Claim-Type Detection]
+npm package distribution
+    ├──requires──> TypeScript → JavaScript compilation (tsc)
+    ├──requires──> Type declarations (.d.ts generation)
+    ├──requires──> package.json bin field
+    ├──requires──> Build verification (prepack script)
+    └──requires──> No breaking changes to v1.1 (backward compat test)
 
-[Verification Status Reporting]
-    └──requires──> [All Verifiers]
-    └──requires──> [Evidence Collection]
-    └──requires──> [Confidence Scoring]
-
-[Evidence-Based Claims Display]
-    └──enhances──> [Verification Status Reporting]
-    └──provides──> [Trust in Results]
-
-[Partial Verification Results]
-    └──requires──> [Route/File Enumeration]
-    └──requires──> [Pattern Counting]
-    └──requires──> [Ratio Calculation]
-
-[False Positive Awareness]
-    └──enhances──> [Confidence Levels]
-    └──improves──> [User Trust]
-
-[Finding-to-Claim Contradiction Detection]
-    └──requires──> [Finding Category Mapping]
-    └──requires──> [Semantic Correlation]
-    └──requires──> [Verification Status Model]
+Complete v1.2 feature set
+    ├──requires──> All above (LLM, config, npm)
+    ├──requires──> Help text updates (explain new flags)
+    └──requires──> Documentation (setup guide, cost example, .ulukarc template)
 ```
 
-### Dependency Notes
+### Dependency Resolution Notes
 
-- **[Claim-Type Detection] must come first:** Enables targeted verification. Every other verifier depends on knowing claim type.
-- **[Claim-Type Detection] requires [Claim Text Parsing]:** Need to extract keywords from claim text to classify type.
-- **[All Specific Verifiers] depend on [Claim-Type Detection]:** Routes claims to correct verification logic.
-- **[Verification Status Reporting] needs all verifiers:** Synthesizes results into unified status model.
-- **[Partial Verification] requires [Route/File Enumeration]:** Can't report "3/47 routes authenticated" without first enumerating all routes.
-- **[False Positive Awareness] enhances confidence:** Uncertainty reduces confidence levels, making results more honest.
-- **[Finding-to-Claim Contradiction]** is key differentiator: Findings that contradict claims should trigger status changes.
+- **LLM verifier is independent of npm distribution.** Users can use --llm from source (npm run dev) or from npm install. No circular dependency.
+- **Config file is independent of LLM.** Users can configure other settings (.ulukarc) without using --llm. Config is opt-in on its own.
+- **npm distribution doesn't require LLM or config to work.** Installed package works immediately with just `uluka verify` (rules-only mode). All additions are purely additive.
+- **API key handling is the critical junction.** Both --llm flag and .ulukarc.api.key point to the same credential. Must be consistent.
 
 ---
 
-## Verification Status Model
+## MVP Definition: v1.2 Launch
 
-Core feature: Define what verification statuses mean and how they're assigned.
+### Must Have for v1.2.0 Release (Phase Boundaries)
 
-### Status Definition
+Features needed to ship and unblock distribution. Without these, v1.2 is incomplete.
 
-**VERIFIED (✓)**
-- Code evidence affirmatively demonstrates claim is true
-- High confidence (multiple evidence points or definitive pattern)
-- Example: Claim "messages encrypted with AES-256" + evidence: import crypto; const cipher = crypto.createCipheriv('aes-256-gcm', ...) → VERIFIED
+- [ ] **LLM verifier component** — New VerifierRegistry member that calls Claude API
+  - Takes claim + code context, returns {status, confidence, reasoning, evidence}
+  - Validates response with Zod schema; retries or fallback on invalid JSON
+  - Why essential: This is the headline feature of v1.2; "LLM-powered" is the value prop
+  - Implementation: New class extends BaseVerifier; integrates with VerifierRegistry
+  - Complexity: MEDIUM (API integration + prompt engineering)
 
-**PARTIAL (≈)**
-- Some but not all of the claim is verified
-- Some files/routes/code paths implement claim, others don't
-- Example: Claim "all routes require authentication" but 45/47 routes found with auth, 2 without → PARTIAL (2 unverified)
-- Confidence: MEDIUM (partial implementation is concerning but not catastrophic)
+- [ ] **--llm CLI flag** — Users opt-in with `uluka verify --llm`
+  - Passes llm: true to verify pipeline; skipped if llm: false (default)
+  - Fails fast with clear error if API key missing
+  - Why essential: Cost transparency; no hidden API calls = ethical tool
+  - Implementation: Add flag to Commander.js verify command
+  - Complexity: LOW (flag handling)
 
-**UNVERIFIED (?)**
-- No code evidence found to support or contradict claim
-- Could be true, could be false; cannot determine from code
-- Example: Claim "passwords hashed with bcrypt" but no bcrypt import found; password handling code not detected → UNVERIFIED
-- This is different from CONTRADICTED—no evidence found at all
+- [ ] **API key handling** — Read ANTHROPIC_API_KEY env var OR .ulukarc[api.key]
+  - Env var takes precedence (standard practice for secrets)
+  - Fall back to .ulukarc if env var not set
+  - Why essential: Users must provide key; tool can't work without it
+  - Implementation: ConfigManager checks env first, then config file
+  - Complexity: LOW-MEDIUM (standard config pattern)
 
-**CONTRADICTED (✗)**
-- Finding explicitly contradicts the claim
-- Code evidence shows claim is false
-- Example: Claim "all passwords hashed" but finding: hardcoded-password detected → CONTRADICTED
-- Example: Claim "all API calls use HTTPS" but finding: http:// URL detected → CONTRADICTED
-- Confidence: HIGH (contradiction is definitive)
+- [ ] **.ulukarc config file parsing** — Load YAML/JSON, validate with Zod
+  - Search: current dir → parent dirs → ~/.config/uluka/config.yaml
+  - Supports both YAML and JSON formats
+  - Schema: api.key, cli.llm, cli.output, rules.enabled/disabled, verification thresholds
+  - Why essential: Power users need configuration; reduces CLI flag overload
+  - Implementation: Extend ConfigManager using js-yaml (already in deps)
+  - Complexity: LOW (js-yaml handles parsing; Zod handles validation)
 
-**INCONCLUSIVE (~)**
-- Evidence present but ambiguous or context-dependent
-- Pattern found but might not apply to this claim
-- Example: TLS module found, but code path unclear → INCONCLUSIVE
-- Example: "encrypt" function called, but unknown what it encrypts → INCONCLUSIVE
-- Confidence: LOW (need manual review)
+- [ ] **npm bin field** — package.json points to compiled CLI entry point
+  - "bin": {"uluka": "dist/bin/cli.js"}
+  - npm creates symlink in node_modules/.bin/; PATH includes it
+  - Why essential: `npm install -g uluka` requires bin field to create global command
+  - Implementation: One-line change to package.json
+  - Complexity: LOW (static config)
 
-### Assignment Rules
+- [ ] **TypeScript → JavaScript compilation for distribution** — dist/ contains .js + .d.ts
+  - tsc compiles src/ → dist/; generates type declarations (.d.ts)
+  - Dist included in npm tarball via "files" field in package.json
+  - Why essential: npm packages must ship JavaScript; users without TypeScript can't use .ts files
+  - Implementation: tsc configuration in tsconfig.json; prepack script ensures fresh build
+  - Complexity: MEDIUM (build setup, .npmignore, prepack script)
 
-| Scenario | Status | Confidence | Notes |
-|----------|--------|------------|-------|
-| Algorithm keyword + usage pattern both present | VERIFIED | HIGH | "aes-256-gcm" found + crypto.createCipheriv call with that algorithm → claim verified |
-| Library imported but usage unclear | INCONCLUSIVE | LOW | megolm imported but no encrypt() calls visible → unclear if actually used |
-| All routes found with auth middleware | VERIFIED | HIGH | Routes enumerated, all have requireAuth or passport → claim verified |
-| N routes without auth middleware | CONTRADICTED | HIGH | Missing-auth-middleware finding → contradicts auth claim |
-| Auth middleware + global middleware, unclear merge | INCONCLUSIVE | MEDIUM | Auth applied at some level but middleware chain complex → need manual review |
-| No evidence of encryption found | UNVERIFIED | MEDIUM | No crypto library, no encrypt patterns → cannot verify claim |
-| Hardcoded password found in code | CONTRADICTED | HIGH | Contradicts claims about secure password handling |
-| Input sanitization pattern found on most inputs | PARTIAL | MEDIUM | 8/10 input paths sanitized → partial verification |
-| No input handling code found | UNVERIFIED | LOW | Cannot find input handling code → cannot verify claim |
+- [ ] **No breaking changes to v1.1 workflows** — `uluka verify` without --llm produces v1.1 output
+  - LLM verifier only runs if --llm passed
+  - Config file is optional; sensible defaults apply if missing
+  - Existing v1.1 commands (scan, verify, report) work unchanged
+  - Why essential: Users upgrading shouldn't need code changes
+  - Implementation: LLM is conditional in pipeline; config loading is non-fatal
+  - Complexity: LOW (conditional logic)
 
----
+### Add After Validation (v1.2.1-v1.2.x Patches)
 
-## MVP Definition
+Polish features. Ship after core v1.2.0 is in production.
 
-### Launch With (v1.1 - Verification Phase)
+- [ ] **Structured LLM response schema** — Validate Claude output matches expected JSON structure
+  - Schema: {status: string, confidence: number, reasoning: string, evidence: object[]}
+  - Retry or fallback if Claude returns unexpected format
+  - Why: Initial integration may reveal output shape issues; test in production first
+  - Complexity: LOW-MEDIUM
 
-Minimum viable claim verification—what's needed to replace "all marked ✓" with real verification.
+- [ ] **Cost estimation in help text** — `uluka verify --help` shows "--llm incurs ~$0.01/claim cost"
+  - Calculate from Claude pricing; show range based on typical code size
+  - Why: Users need to know costs before first run
+  - Complexity: LOW
 
-- **[Claim-Type Detection]** — Classify claims as encryption/authentication/validation/input/secrets based on keywords. Route to specialized verifier.
-- **[Encryption Verification]** — Detect encryption claims and verify against algorithm keywords + library imports + usage patterns. Support common algorithms: AES, Megolm, TLS.
-- **[Authentication Verification]** — Detect auth claims and verify by enumerating routes + checking middleware patterns. Support Express (app.use, app.get/post with middleware).
-- **[Verification Status Model]** — Implement VERIFIED/PARTIAL/UNVERIFIED/CONTRADICTED/INCONCLUSIVE statuses. Assign based on evidence quality.
-- **[Evidence Reporting]** — For each verified/contradicted claim, cite code location and evidence type. Example: "Line 45 in crypto.ts: crypto.createCipheriv('aes-256-gcm')"
-- **[Finding-to-Claim Mapping]** — Map existing 28 SAST findings to claim types. If claim contradicted by finding, mark CONTRADICTED.
-- **[Terminal Output Update]** — Update claim verification display to show real statuses (✓✗?≈~) instead of all ✓. Include evidence citations.
-- **[JSON Report Update]** — Add `verificationStatus` and `evidence` fields to claims in JSON/SARIF output.
+- [ ] **Rule customization in .ulukarc** — Users enable/disable specific rules via config
+  - rules.enabled: ["DETC-*", "AUTH-*"]
+  - rules.disabled: ["DETC-01"]  # Disable hardcoded secrets if org doesn't care
+  - Why: Teams have different security priorities
+  - Complexity: MEDIUM (pass overrides through rule engine)
 
-### Add After Validation (v1.2+)
+- [ ] **API quota warnings** — Log token counts from Claude response; warn if unusual
+  - Monitor response.usage.input_tokens + output_tokens
+  - Warn if > 10,000 tokens (indicates expensive claim or prompt issue)
+  - Why: Prevents surprises from unexpectedly large prompts
+  - Complexity: LOW
 
-Features to add once v1.1 core is working.
-
-- **[Input Validation Verification]** — Taint analysis or conservative pattern matching for sanitization claims. Track input sources → sanitization points → sensitive operations.
-- **[Secrets/Credentials Verification]** — Verify claims about password hashing (bcrypt/scrypt/argon2), secret management (env vars/vault), hardcoded secrets absent.
-- **[Partial Verification Display]** — Show "N/M verified" ratios in output. Example: "3/47 routes authenticated" instead of just ✗.
-- **[Confidence Scoring UI]** — Display confidence levels in terminal/report. Example: "VERIFIED (HIGH)" vs "INCONCLUSIVE (LOW)".
-- **[Certificate Pinning Detection]** — Verify TLS-specific claims about certificate pinning.
-- **[Framework-Specific Patterns]** — Extend beyond Express to Django, FastAPI, Spring patterns.
-- **[False Positive Feedback]** — Users mark evidence as "false positive" (e.g., commented-out code, test code). Verifier learns to ignore those contexts.
+- [ ] **Batch LLM verification** — Verify multiple claims in single API call (lower cost)
+  - Collect all claims; send batch prompt; parse batch response
+  - Reduces 100 API calls → 10 API calls for same 100 claims
+  - Why: If cost is concern, batching can reduce by 10x
+  - Complexity: MEDIUM (prompt engineering, response parsing)
 
 ### Future Consideration (v2+)
 
-Features to defer until product-market fit.
+Defer until product-market fit established.
 
-- **[Multi-Language Verification]** — Current: JavaScript, Python, Go. Future: Java, C#, Ruby, PHP (each needs framework-specific patterns).
-- **[Dataflow Visualization]** — Visual graph of how data flows from input → sanitization → DB, highlighting untrusted flows.
-- **[Continuous Verification in CI/CD]** — Run `uluka verify` on every commit, fail build if claims contradicted.
-- **[Claim Evolution Tracking]** — Track how verification status changes over time. "Claim X went from VERIFIED to CONTRADICTED in commit Y."
-- **[Automated Remediation Suggestions]** — "To verify 'passwords hashed', add `const hash = await bcrypt.hash(password, 12)`"
-- **[Machine Learning Confidence]** — ML model trained on verified claims to predict confidence of new claims.
+- [ ] **Multiple LLM providers** — Support OpenAI, Google, Bedrock alongside Anthropic
+  - Add provider abstraction layer; per-provider credential handling
+  - Why defer: Config complexity; Anthropic is clear v1.2 choice
+  - Estimated work: MEDIUM
+
+- [ ] **Cloud-hosted config** — Share .ulukarc via GitHub/GitLab/Vercel for team standardization
+  - Fetch config from URL; validate signature
+  - Why defer: Out of scope for CLI-first tool; templates in docs suffice for now
+  - Estimated work: HIGH
+
+- [ ] **LLM fine-tuning on custom rules** — Train Claude on org security policies
+  - Requires real usage data to identify patterns
+  - Why defer: Premature; first need production usage
+  - Estimated work: HIGH
+
+- [ ] **Incremental analysis with caching** — Skip LLM for unchanged code
+  - Cache claim verification results; hash code sections
+  - Why defer: Optimization; core feature first
+  - Estimated work: MEDIUM
+
+- [ ] **Web dashboard for cost tracking** — Visualize LLM spend across team
+  - Frontend + backend + auth
+  - Why defer: CLI-first tool; dashboard nice-to-have
+  - Estimated work: HIGH
 
 ---
 
 ## Feature Prioritization Matrix
 
-| Feature | User Value | Implementation Cost | Priority | Phase |
-|---------|------------|---------------------|----------|-------|
-| Claim-Type Detection | HIGH | MEDIUM | P1 | v1.1 |
-| Encryption Verification | HIGH | MEDIUM | P1 | v1.1 |
-| Authentication Verification | HIGH | MEDIUM | P1 | v1.1 |
-| Verification Status Model | HIGH | LOW | P1 | v1.1 |
-| Evidence Reporting | HIGH | MEDIUM | P1 | v1.1 |
-| Finding-to-Claim Mapping | HIGH | LOW | P1 | v1.1 |
-| Terminal Output Update | MEDIUM | MEDIUM | P1 | v1.1 |
-| Input Validation Verification | MEDIUM | HIGH | P2 | v1.2 |
-| Partial Verification Display | MEDIUM | MEDIUM | P2 | v1.2 |
-| Secrets/Credentials Verification | MEDIUM | MEDIUM | P2 | v1.2 |
-| Confidence Scoring UI | MEDIUM | MEDIUM | P2 | v1.2 |
-| Certificate Pinning Detection | LOW | MEDIUM | P3 | v2+ |
-| Multi-Language Verification | LOW | HIGH | P3 | v2+ |
-| Dataflow Visualization | LOW | HIGH | P3 | v2+ |
-| Continuous Verification in CI/CD | MEDIUM | LOW | P2 | v1.2 |
-| Claim Evolution Tracking | LOW | MEDIUM | P3 | v2+ |
+| Feature | User Value | Implementation Cost | Priority | Dependencies |
+|---------|------------|---------------------|----------|--------------|
+| LLM verifier component | HIGH | MEDIUM | P1 | @anthropic-ai/sdk, VerifierRegistry |
+| --llm CLI flag | HIGH | LOW | P1 | LLM verifier, API key handling |
+| API key handling | HIGH | LOW-MEDIUM | P1 | ConfigManager, env var reading |
+| .ulukarc parsing | MEDIUM | LOW | P1 | js-yaml, Zod (both present) |
+| npm bin field | HIGH | LOW | P1 | package.json edit |
+| TypeScript compilation | HIGH | MEDIUM | P1 | tsc config, prepack script |
+| No breaking changes | HIGH | LOW | P1 | Testing, conditional logic |
+| Structured LLM responses | MEDIUM | LOW-MEDIUM | P2 | Zod schema, retry logic |
+| Rule customization | MEDIUM | MEDIUM | P2 | Config schema extension |
+| Cost estimation in help | LOW | LOW | P2 | Help text, pricing data |
+| API quota warnings | LOW | LOW | P2 | Token counting |
+| Batch LLM verification | MEDIUM | MEDIUM | P2 | Prompt batching, parsing |
 
-**Priority Legend:**
-- **P1:** Must have for v1.1 (replaces "all ✓" with real verification)
-- **P2:** Should have for v1.2 (extends to more claim types)
-- **P3:** Nice to have for v2+ (advanced features)
+**Priority key:**
+- **P1:** Must have for v1.2.0 launch. Blocks release if missing.
+- **P2:** Should have; add in v1.2.1-v1.2.x patches after core ships.
+- **P3:** Nice to have; defer to v2.
 
 ---
 
-## Claim-Type Verification Strategies
+## CLI Configuration Pattern: Industry Standard
 
-### Encryption Claims
+Based on research of ESLint, Prettier, Semgrep, and current security tools.
 
-**Examples:**
-- "All messages encrypted with Megolm"
-- "Data encrypted with AES-256-GCM"
-- "HTTPS/TLS 1.2+ for all network traffic"
-
-**Verification Strategy:**
-
-1. **Algorithm Detection** — Search for algorithm keywords (megolm, aes-256, aes-128, des, 3des, tls, https)
-2. **Library Detection** — Confirm encryption library imported (crypto, megolm, libsodium, openssl)
-3. **Usage Pattern** — Confirm algorithm used in actual encryption call (crypto.createCipheriv, megolm.encrypt, etc.)
-4. **Context Analysis** — Confirm encryption applied to the right data (messages, in-transit data, sensitive data)
-
-**Verification Assignment:**
-
-| Evidence | Status | Confidence |
-|----------|--------|------------|
-| Algorithm keyword + library import + usage pattern | VERIFIED | HIGH |
-| Algorithm keyword + library import, but usage unclear | INCONCLUSIVE | MEDIUM |
-| Library imported but no algorithm keyword found | INCONCLUSIVE | MEDIUM |
-| No library or algorithm keyword found | UNVERIFIED | LOW |
-| Code explicitly uses weak algorithm (DES, RC4, MD5) | CONTRADICTED | HIGH |
-| Code uses https:// or TLS module | VERIFIED | HIGH |
-| http:// URL found | CONTRADICTED | HIGH |
-
----
-
-### Authentication Claims
-
-**Examples:**
-- "All routes require authentication"
-- "Admin endpoints protected by API key validation"
-- "Users authenticated via JWT"
-
-**Verification Strategy:**
-
-1. **Route Enumeration** — Parse AST to find all route definitions (Express: app.get/post/put/delete, Django: path(), etc.)
-2. **Middleware Inspection** — Check if auth middleware present in route handler or parent router
-3. **Auth Pattern Detection** — Search for common auth patterns (requireAuth, passport.authenticate, @login_required, etc.)
-4. **Scope Determination** — Distinguish: route-level auth vs global middleware vs framework-level
-
-**Verification Assignment:**
-
-| Evidence | Status | Confidence |
-|----------|--------|------------|
-| All N routes have auth middleware in middleware chain | VERIFIED | HIGH |
-| M < N routes have auth middleware | CONTRADICTED | HIGH |
-| Some routes have global middleware (unclear merge) | INCONCLUSIVE | MEDIUM |
-| Routes found but auth middleware unclear | INCONCLUSIVE | MEDIUM |
-| No routes found (code not detected) | UNVERIFIED | LOW |
-| Auth middleware pattern found but incomplete (requireAuth without actual validation) | PARTIAL | MEDIUM |
-
----
-
-### Input Validation Claims
-
-**Examples:**
-- "All user input validated before database operations"
-- "XSS prevention via DOMPurify on all user-controlled content"
-- "Path traversal prevented by path.resolve() validation"
-
-**Verification Strategy:**
-
-1. **Input Source Detection** — Find input entry points (req.body, req.query, req.params, input(), sys.argv)
-2. **Sanitization Point Detection** — Find sanitization calls (DOMPurify.sanitize, validate, parameterized queries, etc.)
-3. **Data Flow Tracking** — Trace if data flows from input → sanitization → sensitive operation
-4. **Conservative Checking** — Flag if tainted input reaches sensitive operation without sanitization
-
-**Verification Assignment:**
-
-| Evidence | Status | Confidence |
-|----------|--------|------------|
-| Input detected → sanitized → DB operation, all paths | VERIFIED | HIGH |
-| Most (>90%) input paths sanitized | PARTIAL | MEDIUM |
-| Some input paths unsanitized | CONTRADICTED | MEDIUM |
-| No sanitization pattern found | UNVERIFIED | LOW |
-| Input sanitization library imported but usage unclear | INCONCLUSIVE | MEDIUM |
-
-**Note:** This is the most complex verification type. Conservative approach: flag as INCONCLUSIVE if code complexity prevents clear tracking. Don't force false certainty.
-
----
-
-### Secrets/Credentials Claims
-
-**Examples:**
-- "No hardcoded secrets in code"
-- "Passwords hashed with bcrypt, not MD5"
-- "API keys loaded from environment variables, never hardcoded"
-
-**Verification Strategy:**
-
-1. **Negative Evidence** — Use existing SAST findings (SEC-001 through SEC-007, CRYPTO-001 through CRYPTO-004 rules)
-2. **Positive Evidence** — Detect good patterns (process.env.*, bcrypt.hash, scrypt, argon2, etc.)
-3. **Absence Check** — If no hardcoded-password findings and bcrypt usage found → VERIFIED
-
-**Verification Assignment:**
-
-| Evidence | Status | Confidence |
-|----------|--------|------------|
-| Hardcoded secrets finding + claim "no hardcoded secrets" | CONTRADICTED | HIGH |
-| MD5/SHA1 password hashing finding + claim "bcrypt hashing" | CONTRADICTED | HIGH |
-| No hardcoded findings + bcrypt/scrypt usage found | VERIFIED | HIGH |
-| No hardcoded findings but no good pattern found | UNVERIFIED | MEDIUM |
-| Weak cipher finding (DES, RC4) | CONTRADICTED | HIGH |
-
----
-
-## Evidence Citation Format
-
-When reporting verified or contradicted claims, cite evidence with file, line, and snippet:
+### Configuration File Precedence (Highest to Lowest)
 
 ```
-Claim: "Messages encrypted with Megolm"
-Status: VERIFIED
-Evidence:
-  - File: src/crypto/message.ts
-    Line: 12
-    Code: import { Megolm } from 'megolm-js';
-    Type: Library import
-
-  - File: src/crypto/message.ts
-    Line: 89
-    Code: const encrypted = megolm.encrypt(message);
-    Type: Algorithm usage
-
-Confidence: HIGH
+1. CLI flags (--api-key, --llm, --severity)
+2. Environment variables (ANTHROPIC_API_KEY, ULUKA_SEVERITY)
+3. Project-level .ulukarc (search from cwd → parent dirs)
+4. Home directory ~/.config/uluka/config.yaml (XDG spec)
+5. Compiled defaults (uluka/config.default.ts)
 ```
 
+**Implementation notes:**
+- Start search from current directory; walk up until .ulukarc found or root reached
+- Fall back to ~/.config/uluka/config.yaml if no project .ulukarc
+- No system-wide /etc/uluka.yaml (too intrusive for security tool)
+- First file found wins; don't merge configs from multiple levels
+
+### Recommended .ulukarc Schema (YAML)
+
+```yaml
+# API configuration
+api:
+  # Claude API key — use env var reference to avoid storing key in file
+  key: "${ANTHROPIC_API_KEY}"  # Preferred: references env var
+  # OR: key: "sk-ant-..." (not recommended; risk of accidental commit)
+
+# Default CLI flags
+cli:
+  llm: false                     # Default to rules-only; user must pass --llm or set true here
+  output: "terminal"             # Default output format (terminal, json, sarif)
+  severity: "medium"             # Minimum severity to report (high, medium, low)
+  json-indent: 2                 # JSON output formatting
+
+# Verification settings
+verification:
+  # Rule-based verification thresholds
+  similarityThreshold: 0.75      # String similarity for claim matching
+  confidenceThresholds:
+    high: 0.85
+    medium: 0.65
+    low: 0.0
+
+  # LLM settings (only used if --llm passed or llmEnabled: true in cli)
+  llmEnabled: false
+  llmModel: "claude-3-5-sonnet-20241022"
+  maxTokens: 1024
+
+# Rule customization
+rules:
+  enabled:
+    - "DETC-*"          # Detect hardcoded secrets
+    - "AUTH-*"          # Detect auth patterns
+  disabled:
+    - "DETC-01"         # Disable specific rule (e.g., if org doesn't care)
+  custom:
+    CUSTOM-01:
+      name: "org-specific-pattern"
+      pattern: "TODO"
+      severity: "medium"
+
+# Scope filtering
+scope:
+  include:
+    - "src/**/*.ts"
+    - "src/**/*.js"
+  exclude:
+    - "node_modules"
+    - "dist"
+    - "coverage"
+    - "**/*.test.ts"
 ```
-Claim: "All routes require authentication"
-Status: CONTRADICTED
-Evidence:
-  - Finding: AUTH-002 (missing-auth-middleware)
-    File: src/routes/admin.ts
-    Line: 45
-    Route: POST /admin/users
-    Issue: No authentication middleware detected
 
-  - Total routes analyzed: 47
-  - Routes with auth: 45
-  - Routes without auth: 2
+**Design notes:**
+- `api.key: "${ANTHROPIC_API_KEY}"` uses env var reference syntax; actual value never stored in config file
+- `cli.llm: false` as default is critical — no hidden API calls
+- All fields optional; sensible defaults apply if missing
+- `rules` section allows granular control without requiring users to know all rule IDs
 
-Confidence: HIGH
+---
+
+## LLM Integration Pattern: How It Works
+
+### v1.1: Rule-Based Verification Only
+```
+Claim: "Passwords are hashed before storage"
+↓
+Rule engine: findNodes(/bcrypt|argon2|scrypt/i)
+↓
+Result: "Verified" (bcrypt found in auth.ts:82)
+```
+
+### v1.2: Rule + LLM (Both When --llm Passed)
+```
+Claim: "Passwords are hashed before storage"
+↓
+Rule engine: findNodes(/bcrypt|argon2|scrypt/i) → "Verified" (bcrypt found)
+↓
+LLM verifier: "Given claim + code, is this truly verified? Explain."
+  → Analyzes bcrypt usage, salt generation, hashing strategy
+  → Returns: {status: "verified", confidence: 0.95, reasoning: "bcrypt with 10-round salt...", evidence: [...]}
+↓
+Final result: "Verified" (both agree) + LLM reasoning provides deeper explanation
+```
+
+### Handling Disagreement
+```
+Rule: "Verified" (bcrypt pattern matched)
+LLM: "Unverified" (code path unreachable due to conditional logic)
+↓
+Final: "Unverified with caveats"
+  → Show both verdicts
+  → Display LLM reasoning (higher trust; has more context)
+  → Mark for manual review
+```
+
+**Key insight:** LLM isn't replacing rules; it's augmenting with human-like reasoning. Rules catch obvious patterns quickly. LLM provides nuance.
+
+---
+
+## npm Package Distribution Requirements
+
+### package.json Configuration for v1.2
+
+```json
+{
+  "name": "uluka",
+  "version": "1.2.0",
+  "description": "Security evaluation CLI that verifies security claims in code",
+  "main": "dist/lib/index.js",
+  "types": "dist/lib/index.d.ts",
+  "bin": {
+    "uluka": "dist/bin/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/lib/index.d.ts",
+      "import": "./dist/lib/index.js"
+    },
+    "./lib/*": "./dist/lib/*"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build && npm test",
+    "prepack": "npm run build"
+  },
+  "keywords": ["security", "claim-verification", "code-analysis", "cli"],
+  "author": "Your Name",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.31.0",
+    "chalk": "^5.3.0",
+    "cli-table3": "^0.6.3",
+    "commander": "^11.1.0",
+    "comment-parser": "^1.4.1",
+    "fast-glob": "^3.3.2",
+    "js-yaml": "^4.1.0",
+    "string-similarity": "^1.4.0",
+    "ts-morph": "^22.0.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  }
+}
+```
+
+**Key fields explained:**
+- `main` — Entry for require('uluka'); points to compiled JavaScript
+- `types` — TypeScript projects find type declarations here
+- `bin` — CLI entry point; npm creates symlink in node_modules/.bin/
+- `exports` — Modern alternative to main; enables subpath exports
+- `files` — Whitelist what gets packaged (excludes src/, tests, .git)
+- `engines` — Minimum Node.js version (18+ for modern async)
+- `prepack` — Runs before npm publish; ensures dist/ is fresh
+
+### Build Configuration for Distribution
+
+**tsconfig.json updates:**
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "lib": ["ES2020"],
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "node"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "**/__tests__/**", "**/*.test.ts"]
+}
+```
+
+### Pre-Publish Checklist
+
+Before `npm publish`:
+
+```bash
+# 1. Verify build succeeds
+npm run build
+
+# 2. Check what will be packaged (no secrets, no source)
+npm pack --dry-run | grep -E "dist|src|node_modules|.env"
+
+# 3. Run all tests
+npm test
+
+# 4. Verify binary works globally
+npm link
+uluka --version  # Should work from any directory
+uluka verify --help  # Should show --llm flag
+
+# 5. Clean up link
+npm unlink
+
+# 6. Verify no API keys in dist/
+grep -r "sk-ant" dist/ || echo "No hardcoded API keys found"
+
+# 7. Check type declarations are exported
+file dist/lib/index.d.ts && wc -l dist/lib/index.d.ts
+```
+
+### Publishing Workflow
+
+```bash
+# 1. Bump version (creates git tag)
+npm version minor  # Updates package.json + package-lock.json
+
+# 2. Publish to npm (prepack runs automatically)
+npm publish
+
+# 3. Verify on npm registry
+npm info uluka version  # Check published version
+npm info uluka dist.shasum  # Verify tarball integrity
+
+# 4. Test global installation
+npm install -g uluka@latest
+which uluka
+uluka --version
+uluka verify --help
 ```
 
 ---
 
-## Failure Cases and Graceful Degradation
+## LLM-Powered Claim Verification: Accuracy Considerations
 
-### When Verification Fails
+### False Positive Rates in Security Tools
 
-| Scenario | Status | Recommendation |
-|----------|--------|-----------------|
-| Code too complex to analyze (dynamic routes, eval, reflection) | INCONCLUSIVE | Mark as "needs manual review" |
-| Claim ambiguous (could refer to multiple systems) | INCONCLUSIVE | Ask for clarification in comment |
-| Framework not recognized | UNVERIFIED | Support extends to known frameworks |
-| Multiple conflicting findings (contradictory findings) | INCONCLUSIVE | Report all findings, let user decide |
-| Code uses custom auth/crypto library (not standard) | INCONCLUSIVE | Pattern matching won't work; needs domain knowledge |
+From ecosystem research (2026):
 
-### User Guidance
+| Tool | False Positive Rate | Context |
+|------|---------------------|---------|
+| **SonarQube** | ~1% | High precision; proprietary analysis |
+| **Semgrep** | ~10-15% | Rule-based; volume trade-off for coverage |
+| **CodeQL** | ~5% | Graph-based; good baseline |
+| **Uluka v1.1 (rules)** | Expected: ~5-10% | Conservative thresholds minimize false positives |
+| **Uluka v1.2 (LLM-enhanced)** | Expected: ~2-5% | LLM reasoning reduces false positives by disambiguating context |
 
-When verification cannot be definitive, guide users:
+**Implication for v1.2:** LLM should *reduce* false positives by providing context rules miss. Example:
+- **Rule alone:** "Finds bcrypt import" → False positive if bcrypt used for test data, not passwords
+- **LLM verdict:** "bcrypt hashing user passwords?" → Correct answer via code context analysis
 
+### Confidence Scoring in LLM Responses
+
+LLM should return confidence 0.0-1.0 indicating certainty about verification status:
+- **0.95+** — High confidence; LLM is certain (bcrypt import + usage patterns clear)
+- **0.70-0.95** — Medium confidence; likely verified but with caveats (bcrypt found but usage ambiguous)
+- **<0.70** — Low confidence; unable to verify (claim mentioned but implementation unclear)
+
+**This maps to Uluka's existing confidence model** (high/medium/low converted to numeric scale).
+
+---
+
+## API Key Management: Security Best Practices
+
+Based on research of OpenAI, Claude, and Supabase credential handling:
+
+### Environment Variable Pattern (Recommended)
+
+```bash
+# User sets environment variable
+export ANTHROPIC_API_KEY="sk-ant-..."
+
+# Uluka reads from env var (first priority)
+uluka verify --llm  # Uses ANTHROPIC_API_KEY from environment
 ```
-Claim: "Custom encryption using proprietary library"
-Status: INCONCLUSIVE
-Reason: Custom library "app-crypto" detected, but verification logic doesn't
-        have rules for this library. Manual code review recommended.
-Confidence: LOW
-Next steps:
-  1. Review src/crypto/app-crypto.ts to confirm encryption implementation
-  2. Check that algorithm is cryptographically sound
-  3. Update claim comment with specific algorithm name if known
+
+**Advantages:**
+- Standard practice across industry (AWS, GCP, Anthropic, OpenAI all use this)
+- Supports CI/CD secrets (GitHub Actions ANTHROPIC_API_KEY secret)
+- Never stored in version control
+- Easy to rotate (export new key; old key ignored)
+
+### Config File Pattern (Secondary)
+
+```yaml
+# .ulukarc (or ~/.config/uluka/config.yaml)
+api:
+  key: "${ANTHROPIC_API_KEY}"  # Reference env var, don't store actual key
+```
+
+**Advantages:**
+- Convenience for dev environment
+- Falls back to env var if reference fails
+- Can be team-shared (because it doesn't contain actual key)
+
+**Anti-pattern (Never Do):**
+```yaml
+# WRONG: Storing actual API key in config
+api:
+  key: "sk-ant-real-api-key-here"
+```
+
+**Why bad:**
+- If .ulukarc committed to git → key exposed
+- Impossible to rotate across team
+- One accidental public GitHub push = key compromised
+
+### CI/CD Integration Pattern
+
+```yaml
+# .github/workflows/security.yml
+- name: Run Uluka verification
+  env:
+    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  run: |
+    npm install -g uluka
+    uluka verify --llm --output sarif > uluka-report.sarif
+```
+
+**GitHub provides:** ANTHROPIC_API_KEY secret via environment → never exposed in logs.
+
+---
+
+## Feature Testing Strategy
+
+### Unit Tests for New Components
+
+```typescript
+// LLM verifier
+describe('LLM Verifier', () => {
+  it('should call Claude API with structured claim context', async () => {
+    const claim = new Claim('Passwords are hashed');
+    const verifier = new LLMVerifier(mockApiKey);
+    const result = await verifier.verify(claim, codeContext);
+
+    expect(result).toMatchObject({
+      status: expect.stringMatching(/verified|unverified|contradicted/),
+      confidence: expect.any(Number),
+      reasoning: expect.any(String),
+      evidence: expect.any(Array)
+    });
+  });
+
+  it('should fail fast if API key missing', () => {
+    expect(() => new LLMVerifier(undefined)).toThrow('ANTHROPIC_API_KEY required');
+  });
+
+  it('should retry on transient API errors', async () => {
+    const mockApi = mockApiWithTransientError();
+    const verifier = new LLMVerifier(apiKey, {client: mockApi, retries: 3});
+    const result = await verifier.verify(claim, codeContext);
+    expect(result.status).toBeDefined();
+  });
+});
+
+// Config file parsing
+describe('Config loader', () => {
+  it('should read .ulukarc from project root', () => {
+    const config = loadConfig('./fixtures/project-with-ulukarc');
+    expect(config.api.key).toBe('${ANTHROPIC_API_KEY}');
+  });
+
+  it('should fall back to ~/.config/uluka if no project config', () => {
+    const config = loadConfig('./no-ulukarc-project');
+    expect(config).toBeDefined();  // Falls back to defaults or home config
+  });
+
+  it('should merge CLI flags over config file', () => {
+    const config = loadConfig('./fixtures', {llm: false});  // CLI flag
+    expect(config.cli.llm).toBe(false);  // CLI wins
+  });
+
+  it('should validate config schema with Zod', () => {
+    const badConfig = {api: {key: 123}};  // Key should be string
+    expect(() => validateUlukaConfig(badConfig)).toThrow();
+  });
+});
+
+// npm package distribution
+describe('npm package', () => {
+  it('should have bin field pointing to dist/bin/cli.js', () => {
+    const pkg = require('../package.json');
+    expect(pkg.bin.uluka).toBe('dist/bin/cli.js');
+  });
+
+  it('should include dist/ and exclude src/ from npm tarball', () => {
+    const pkg = require('../package.json');
+    expect(pkg.files).toContain('dist');
+    expect(pkg.files).not.toContain('src');
+  });
+
+  it('should generate .d.ts declaration files during build', async () => {
+    await runBuild();
+    const declFile = fs.readFileSync('./dist/lib/index.d.ts', 'utf8');
+    expect(declFile).toContain('export');
+  });
+});
+```
+
+### Integration Tests
+
+```typescript
+// End-to-end v1.2 workflow
+describe('v1.2 end-to-end', () => {
+  it('should verify claims with rules only (no --llm)', async () => {
+    const output = await runCLI('verify', './fixtures/sample-project');
+    expect(output).toContain('verified');
+    expect(output).not.toContain('Claude');
+  });
+
+  it('should verify claims with --llm flag when API key present', async () => {
+    process.env.ANTHROPIC_API_KEY = mockApiKey;
+    const output = await runCLI('verify', '--llm', './fixtures/sample-project');
+    expect(output).toContain('verified');
+    expect(output).toContain('reasoning');  // LLM adds reasoning
+  });
+
+  it('should use .ulukarc defaults (llmEnabled: true)', async () => {
+    // .ulukarc has llmEnabled: true
+    const output = await runCLI('verify', './fixtures/project-with-ulukarc');
+    expect(output).toContain('reasoning');  // Acts as if --llm was passed
+  });
+
+  it('should fail gracefully if API key missing + --llm passed', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const {exitCode, stderr} = await runCLI('verify', '--llm', './fixtures/sample-project');
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain('ANTHROPIC_API_KEY');
+  });
+
+  it('should output SARIF with LLM reasoning in custom properties', async () => {
+    const sarif = await runCLI('verify', '--llm', '--output', 'sarif', './fixtures/sample-project');
+    const report = JSON.parse(sarif);
+    expect(report.runs[0].results[0]).toHaveProperty('properties.llmReasoning');
+  });
+
+  it('npm install -g uluka should make uluka command available', async () => {
+    // Simulate: npm pack, npm install -g
+    const {stdout} = await exec('npm install -g ./uluka.tgz');
+    const {stdout: version} = await exec('uluka --version');
+    expect(version).toMatch(/1\.2\.\d/);
+  });
+});
+```
+
+### Manual QA Checklist for v1.2 Release
+
+- [ ] `npm install -g uluka@1.2.0` completes without errors
+- [ ] `uluka --version` shows 1.2.0
+- [ ] `uluka --help` includes --llm flag description
+- [ ] `uluka verify` without --llm works (rules only, no LLM calls)
+- [ ] `ANTHROPIC_API_KEY=test uluka verify --llm` calls Claude API
+- [ ] Missing API key + --llm shows error: "ANTHROPIC_API_KEY required"
+- [ ] `.ulukarc` in project root is detected and parsed
+- [ ] Config override: `.ulukarc` with `llm: true` behaves like --llm passed
+- [ ] CLI flag override: `--llm` on CLI overrides `.ulukarc` llm: false
+- [ ] JSON output includes LLM confidence scores (0.0-1.0 numeric)
+- [ ] SARIF output includes LLM evidence in custom properties
+- [ ] Terminal output shows LLM reasoning in verbose mode
+- [ ] 100 claims + --llm completes in < 30 seconds
+- [ ] v1.1 workflows (no --llm, no config) produce identical output
+- [ ] GitHub Actions workflow with secrets.ANTHROPIC_API_KEY works
+- [ ] .ulukarc.example template is in docs and valid YAML
+
+---
+
+## Aligning with Ecosystem Standards
+
+### CLI Tool Configuration Precedence (Industry Standard)
+
+| Tool | Config File | Home Dir | Environment | Precedence |
+|------|------------|----------|-------------|-----------|
+| **ESLint** | .eslintrc | No | No | Project .eslintrc only |
+| **Prettier** | .prettierrc | No | No | Project .prettierrc only |
+| **Semgrep** | .semgrep.yml | ~/.semgrep | Yes | Flags > env > project > home |
+| **Snyk** | .snyk | ~/.snyk | Yes | Flags > env > project > home |
+| **Uluka v1.2** | .ulukarc | ~/.config/uluka | Yes | Flags > env > project > home |
+
+**Observation:** Uluka follows established precedence pattern used by Semgrep + Snyk.
+
+### LLM Integration in 2026 Security Tools
+
+| Tool | LLM Provider | Control Model | Cost Model |
+|------|--------------|--------------|-----------|
+| **OpenAI Aardvark** | GPT-4 (native) | Required; no opt-out | Transparent (per-query) |
+| **GitHub Copilot** | OpenAI (hidden) | Automatic; transparent to user | Bundled (GitHub cost) |
+| **Semgrep** | Claude (optional) | Opt-in via policy | Per-token usage |
+| **Uluka v1.2** | Claude (optional) | Explicit --llm flag | User-provided API key |
+
+**Unique aspect:** Uluka's explicit flag + user-provided key = maximum cost transparency. No hidden calls; no bundled costs.
+
+---
+
+## Documentation Requirements for v1.2 Launch
+
+### User-Facing Documentation
+
+| Document | Purpose | Audience | Priority |
+|----------|---------|----------|----------|
+| **Installation guide update** | How to npm install -g uluka + first use | New users | P1 |
+| **LLM setup guide** | How to get Claude API key + set ANTHROPIC_API_KEY | Power users | P1 |
+| **.ulukarc template** | Example config file showing all options | Power users | P1 |
+| **Cost estimation** | "100 claims costs ~$0.10; 1000 claims costs ~$1.00" | Users deciding on --llm | P2 |
+| **Migration from v1.1** | "What changed? Still backward compatible? Yes." | Existing users | P1 |
+| **Troubleshooting** | "API key not found", "Rate limited", etc. | Users with issues | P2 |
+| **Contribution guide** | How to add new verifiers or rules | Developers | P2 |
+
+### Updated Help Text
+
+```bash
+$ uluka verify --help
+
+Usage: uluka verify [options]
+
+Verify security claims in code.
+
+Options:
+  -p, --path <path>          Project path (default: current directory)
+  -o, --output <format>      Output format: terminal, json, sarif (default: "terminal")
+  --llm                      Enable LLM-powered verification
+                             Requires ANTHROPIC_API_KEY env var
+                             Incurs Claude API charges (~$0.001-$0.01 per claim)
+  --config <path>            Path to .ulukarc config file
+  --severity <level>         Minimum severity to report (high, medium, low)
+  -v, --verbose              Show detailed evidence and reasoning
+  -h, --help                 Display this help message
+
+Environment:
+  ANTHROPIC_API_KEY          Claude API key for --llm verification
+
+Config file:
+  .ulukarc                   Project-level configuration (YAML/JSON)
+  ~/.config/uluka            User-level defaults (XDG spec)
+
+Examples:
+  $ uluka verify                         # Rules-only verification (free)
+  $ uluka verify --llm                   # LLM-powered verification (paid)
+  $ ANTHROPIC_API_KEY=sk-ant-... uluka verify --llm
+  $ uluka verify --config .ulukarc.prod  # Use specific config
+
+Learn more: https://github.com/[owner]/uluka/wiki/LLM-Setup
 ```
 
 ---
 
-## Sources
+## Sources & Confidence Levels
 
-**Security Code Analysis:**
-- [Static Code Analysis: Everything You Need to Know in 2026](https://zencoder.ai/blog/static-code-analysis)
-- [Static Taint Flow Analysis Tool | Sonar](https://www.sonarsource.com/solutions/taint-analysis/)
-- [What Is Taint Analysis? A Guide for Developers and Security Researchers](https://can-ozkan.medium.com/what-is-taint-analysis-a-guide-for-developers-and-security-researchers-11f2ad876ea3)
-
-**Verification and Confidence:**
-- [Security Control Validation: Strategies for Modern SOCs](https://www.deepwatch.com/glossary/security-control-validation/)
-- [How We Audit: A Comprehensive Guide to CertiK's Auditing Methodology](https://www.certik.com/resources/blog/VMoH7PVZnTdIqEHK2ZJFc-how-we-audit-a-comprehensive-guide-to-certiks-auditing-methodology)
-- [CWE Verification Methodology](https://cycuity.com/type/blog/hardware-security-verification-with-cwe-and-information-flow-analysis)
-
-**Encryption and Authentication Detection:**
-- [Certificate and Public Key Pinning | OWASP Foundation](https://owasp.org/www-community/controls/Certificate_and_Public_Key_Pinning)
-- [Hardcoded Credentials and Secrets Detection](https://checkmarx.com/product/secrets-detection/)
-- [Input Validation - OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)
-
-**Industry Frameworks:**
-- [Confidence Levels in Auditing and Evidence Assessment](https://ccicada.org/wp-content/uploads/2021/03/ConfidenceFinal_2017.12.29RevFin.pdf)
-
-**SARIF and Reporting:**
-- [Static Analysis Results Interchange Format (SARIF) Version 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
+| Topic | Confidence | Primary Sources |
+|-------|-----------|-----------------|
+| **LLM-powered security tools** | MEDIUM-HIGH | [OpenAI Aardvark](https://openai.com/index/introducing-aardvark/), [IRIS research](https://arxiv.org/abs/2405.17238), Lakera AI, Mindgard |
+| **CLI config file standards** | HIGH | [clig.dev](https://clig.dev/), ESLint/Prettier/Semgrep docs, OWASP CLI security |
+| **API key management** | HIGH | [Claude API docs](https://support.claude.com/), [OpenAI best practices](https://help.openai.com/), [Supabase guide](https://supabase.com/docs/guides/api/api-keys) |
+| **npm TypeScript distribution** | HIGH | [Node.js guide](https://nodejs.org/en/learn/typescript/publishing-a-ts-package), [npm docs](https://docs.npmjs.com/), [TypeScript handbook](https://www.typescriptlang.org/docs/handbook/declaration-files/publishing.html) |
+| **SAST false positive rates** | MEDIUM | [Mend benchmark](https://www.mend.io/blog/benchmark-of-false-positives/), [Mobb comparison](https://www.mobb.ai/blog/sast-tools-false-positive-comparison) |
+| **LLM confidence scoring** | MEDIUM | [Medium article](https://medium.com/@vatvenger/confidence-unlocked-a-method-to-measure-certainty-in-llm-outputs-1d921a4ca43c), [Infrrd blog](https://www.infrrd.ai/blog/confidence-scores-in-llms) |
+| **XDG Base Directory spec** | HIGH | [freedesktop.org standard](https://specifications.freedesktop.org/basedir-spec/) |
 
 ---
 
-## Key Insights and Recommendations
+## Key Recommendations for v1.2
 
-### For Roadmap Planning
+1. **Make --llm opt-in, never default.** Cost transparency = ethical release.
 
-1. **Claim-Type Detection is Phase 1** — Everything else depends on knowing claim type. Start with keyword classification.
+2. **Store API key in env var ONLY.** Never in config file. Use "${VAR_NAME}" references in .ulukarc.
 
-2. **Encryption Verification is High-Value** — Most sensitive claims are about encryption. Implement solid algorithm detection and users will see immediate value.
+3. **Fail fast if API key missing + --llm passed.** Clear error saves debugging time.
 
-3. **Authentication Verification is Complex** — Routes + middleware + framework-specific patterns. Worth the effort; users expect it.
+4. **Use @anthropic-ai/sdk, not REST calls.** Official SDK handles retries, versioning, future changes.
 
-4. **Input Validation is Future** — Complex taint analysis. Defer to v1.2 after core verification works.
+5. **Keep rule verification unchanged.** v1.2 is additive; v1.1 workflows must work identically.
 
-5. **Status Model Matters** — The 5 statuses (VERIFIED/PARTIAL/UNVERIFIED/CONTRADICTED/INCONCLUSIVE) are the contract with users. Define them clearly before building verifiers.
+6. **Test config precedence thoroughly.** CLI flags > env vars > .ulukarc > defaults is subtle.
 
-6. **Evidence Is Credibility** — Users trust verification only if they see the code evidence. Always cite file:line for every status.
+7. **Document costs upfront.** Users should know "--llm costs ~$0.01/claim" before first run.
 
-7. **Don't Over-Promise Certainty** — Mark as INCONCLUSIVE when evidence is ambiguous. Honest uncertainty is better than false confidence.
+8. **Use npm prepack for build.** Ensures npm publish always publishes fresh build.
 
-### What NOT to Build
+9. **Pin Node.js 18+.** Match @anthropic-ai/sdk requirements.
 
-- **Automatic claim generation** — Creates noise, low confidence
-- **Global boolean verification** — Use graduated statuses instead
-- **Per-file verification** — Context spans files; batch verification only
-- **Framework-agnostic auth detection** — Framework-specific patterns are more accurate
-
-### Validation Gate
-
-Before moving v1.1 to production:
-
-1. Run on real project (Weaveto.do had 13 claims all marked ✓)
-2. Verify at least 3 are now correctly VERIFIED with evidence
-3. Verify at least 2 are now correctly UNVERIFIED or INCONCLUSIVE
-4. Verify contradiction mapping catches obvious finding-claim conflicts
-5. Get user feedback: "Does evidence make verification credible?"
+10. **Validate LLM output with Zod.** Ensure Claude response matches expected schema; retry or fallback on invalid JSON.
 
 ---
 
-**Research Summary:** Claim-to-code verification requires per-claim-type handlers (encryption ≠ authentication ≠ validation) and honest confidence model (VERIFIED/PARTIAL/UNVERIFIED/CONTRADICTED/INCONCLUSIVE). Core MVP: replace "all ✓" with real verification + evidence citations. High value in encryption and authentication. Defer complex input validation analysis to v1.2. Key risk: false certainty; mitigation: mark inconclusive when evidence ambiguous.
+*Feature research for: Uluka v1.2 LLM-Powered Verification, Config Files, and npm Distribution*
+*Researched: 2026-02-17*
+*Confidence: MEDIUM-HIGH (standards established, ecosystem patterns clear, LLM integration patterns emerging)*
+*Next milestone: Architecture design for LLM verifier component and integration points*
