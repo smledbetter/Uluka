@@ -38,10 +38,15 @@ Verify that code does what it claims to do — especially around security. If a 
 
 ### Active
 
-- [ ] Hybrid security evaluation — LLM reasoning for nuanced analysis (rules done in v1.0)
+- [ ] LLM-powered verification — Claude reviews all claims for deeper reasoning, handles unmatched claim types
+- [ ] LLM verifier as VerifierRegistry plugin — runs alongside rule-based verifiers when --llm flag passed
+- [ ] User-provided Anthropic API key (env var or .ulukarc) with opt-in --llm flag — no surprise costs
+- [ ] .ulukarc config file — API keys, default flags, rule customization
+- [ ] npm package distribution — installable via npm install -g uluka, with docs
+
+### Future
+
 - [ ] Claude Code hook integration — post-tool-use, pre-commit, and on-demand triggers
-- [ ] LLM-powered evaluation for subtle security reasoning (auth flow correctness, encryption quality)
-- [ ] npm package distribution with documentation
 - [ ] Python AST-based analysis (regex-only in v1.0)
 - [ ] Cross-file data flow analysis
 - [ ] Incremental analysis with caching
@@ -58,6 +63,16 @@ Verify that code does what it claims to do — especially around security. If a 
 - ML confidence prediction — need real-world data first
 - Auto-generated claims — creates noise, only verify claims humans wrote
 
+## Current Milestone: v1.2 LLM-Powered Verification + Distribution
+
+**Goal:** Add Claude-powered reasoning to the verification pipeline and prepare for npm distribution.
+
+**Target features:**
+- LLM verifier that reviews all claims (including rule-verified ones) for deeper security reasoning
+- Catch-all LLM verification for claim types without dedicated verifiers
+- .ulukarc config file for API keys, flags, and rule customization
+- npm package ready for global install
+
 ## Context
 
 - Shipped v1.1 with 4,452 LOC TypeScript across ~50 source files (up from 2,764 in v1.0).
@@ -68,7 +83,8 @@ Verify that code does what it claims to do — especially around security. If a 
 - Tech stack: TypeScript, Node.js, ts-morph (AST), Commander.js (CLI), Chalk + cli-table3 (terminal), Zod (validation), fast-glob (file discovery).
 - Claim-to-code verification is the primary differentiator — no competitor does this.
 - 28 hand-curated detection rules with quality-over-quantity approach.
-- v1.0 + v1.1 are rule-based only; LLM-powered reasoning deferred to v2 for cost control.
+- v1.0 + v1.1 are rule-based only; LLM-powered reasoning is the v1.2 addition.
+- VerifierRegistry plugin architecture (BaseVerifier → type-specific) designed for extensibility — LLM verifier slots in naturally.
 
 ## Constraints
 
@@ -98,4 +114,4 @@ Verify that code does what it claims to do — especially around security. If a 
 | Claude Code hooks deferred to v2 | CLI-first approach, hooks add integration complexity | — Pending |
 
 ---
-*Last updated: 2026-02-17 after v1.1 milestone completion*
+*Last updated: 2026-02-17 after v1.2 milestone start*

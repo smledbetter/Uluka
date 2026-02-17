@@ -7,11 +7,13 @@
 
 ## Current Position
 
-**Milestone:** v1.1 Real Claim Verification — SHIPPED
-**Status:** Milestone complete, planning next milestone
-**Last activity:** 2026-02-17 — v1.1 milestone archived
+**Milestone:** v1.2 LLM-Powered Verification + Distribution
+**Phase:** Not started (defining requirements)
+**Plan:** —
+**Status:** Defining requirements
+**Last activity:** 2026-02-17 — Milestone v1.2 started
 
-Progress: [██████████] 100% (10/10 plans complete across v1.0 + v1.1)
+Progress: [░░░░░░░░░░] 0%
 
 ---
 
@@ -20,7 +22,7 @@ Progress: [██████████] 100% (10/10 plans complete across v1.
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** Planning next milestone
+**Current focus:** v1.2 LLM integration + npm distribution
 
 ---
 
@@ -71,17 +73,20 @@ None.
 | Claim verification too vague to be deterministic | High | Type-specific verifiers with explicit strategies | Mitigated (v1.1) |
 | False verification (claiming verified when it's not) | High | Conservative defaults — prefer "inconclusive" over false "verified" | Mitigated (v1.1) |
 | Analysis too slow on large codebases | Medium | Pipeline architecture supports optimization; incremental analysis deferred | Active |
+| LLM API costs surprising users | Medium | Dual gate: API key required + --llm opt-in flag | Active |
+| LLM responses inconsistent/non-deterministic | Medium | Conservative defaults, structured prompts, rule-based as ground truth | Active |
 
 ---
 
 ## Session Continuity
 
 **Last session:** 2026-02-17
-Stopped at: v1.1 milestone completion and archival
+Stopped at: v1.2 milestone initialization
 
 ---
 
 *State initialized: 2026-02-16*
 *Milestone v1.0 completed: 2026-02-17*
 *Milestone v1.1 completed: 2026-02-17*
+*Milestone v1.2 started: 2026-02-17*
 *Roadmap created: 2026-02-16*
