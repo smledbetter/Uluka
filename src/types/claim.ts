@@ -1,4 +1,5 @@
 import type { Finding } from '../detectors/types.js';
+import type { LLMVerificationResult } from '../verifiers/type-verifiers/llm-verifier.js';
 
 export type ClaimSource = 'comment' | 'readme';
 
@@ -61,6 +62,14 @@ export interface VerifiedClaim {
    * Count of contradicting findings that are in test files
    */
   testContradictionCount: number;
+
+  // LLM supplemental insights (NEW for Phase 6)
+  /**
+   * Optional LLM-powered analysis result
+   * Only present when --llm flag is enabled and LLM verification succeeds
+   * Null if LLM verification timed out or failed
+   */
+  llmInsights?: LLMVerificationResult | null;
 }
 
 /**
