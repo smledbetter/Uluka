@@ -8,12 +8,12 @@
 ## Current Position
 
 **Milestone:** v1.1 Real Claim Verification
-**Phase:** 2 of 4 (Core Verification Engine)
-**Plan:** 2 of 2 complete
-**Status:** Milestone complete
-**Last activity:** 2026-02-17 — Completed plan 02-02 (Pipeline Integration & Reporting)
+**Phase:** 3 of 4 (Claim Type Verification)
+**Plan:** 1 of 2 complete
+**Status:** In progress
+**Last activity:** 2026-02-17 — Completed plan 03-01 (Type-Specific Verifiers)
 
-Progress: [█████░░░░░] 50% (2/4 phases complete)
+Progress: [██████░░░░] 62.5% (2.5/4 phases complete)
 
 ---
 
@@ -22,16 +22,16 @@ Progress: [█████░░░░░] 50% (2/4 phases complete)
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** Phase 2 - Core Verification Engine
+**Current focus:** Phase 3 - Claim Type Verification
 
 ---
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5 (3 v1.0 + 2 v1.1)
-- Average duration: 181.5s (v1.1 only)
-- Total execution time: 363s (v1.1 only)
+- Total plans completed: 6 (3 v1.0 + 3 v1.1)
+- Average duration: 205s (v1.1 only)
+- Total execution time: 615s (v1.1 only)
 
 **By Phase:**
 
@@ -39,18 +39,19 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 |-------|-------|-------|----------|
 | 1. Foundation & Detection | 3/3 | - | - |
 | 2. Core Verification Engine | 2/2 | 363s | 181.5s |
+| 3. Claim Type Verification | 1/2 | 252s | 252s |
 
 **Recent Metrics:**
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
-| Phase 02-core-verification-engine P01 | 194s | 5 tasks | 5 files |
 | Phase 02-core-verification-engine P02 | 169s | 4 tasks | 4 files |
+| Phase 03-claim-type-verification P01 | 252s | 5 tasks | 7 files |
 
 **Recent Trend:**
-- Phase 2 complete: 2 plans, avg 181.5s per plan
-- Trend: Consistent execution (169-194s range)
-- Velocity stable
+- Phase 3 in progress: 1 plan, 252s
+- Trend: Increased duration for complex type-specific verifiers
+- AST analysis adds complexity but provides higher confidence
 
 *Updated after each plan completion*
 
@@ -73,6 +74,11 @@ Recent decisions affecting current work:
 - Phase 02-02: Exit code 1 only for contradicted claims (not unverified)
 - Phase 02-02: Summary-first display pattern (counts before details)
 - Phase 02-02: Severity-based sorting (contradicted first, verified last)
+- Phase 03-01: ts-morph for AST-based algorithm detection in TypeScript/JavaScript
+- Phase 03-01: Regex fallback for Python files and AST parse failures
+- Phase 03-01: Strict interpretation for "all routes require auth" (no implicit exceptions)
+- Phase 03-01: High confidence for type-specific evidence, fallback to Phase 2 for generic
+- Phase 03-01: Vague claims marked as inconclusive with helpful explanations
 
 ---
 
@@ -109,9 +115,9 @@ None yet.
 
 ## Session Continuity
 
-**Last session:** 2026-02-17T14:00:27.419Z
-Stopped at: Completed Phase 02 Plan 02 (Pipeline Integration & Reporting) — Phase 2 complete
-Resume file: .planning/phases/02-core-verification-engine/02-02-SUMMARY.md
+**Last session:** 2026-02-17T14:39:10Z
+Stopped at: Completed Phase 03 Plan 01 (Type-Specific Verifiers)
+Resume file: .planning/phases/03-claim-type-verification/03-01-SUMMARY.md
 
 ---
 
