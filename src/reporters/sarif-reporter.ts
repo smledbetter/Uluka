@@ -5,11 +5,110 @@
 import { writeFile } from 'fs/promises';
 import type { Finding } from '../detectors/types.js';
 import type { SarifReport } from './types.js';
+import type { VerifiedClaim, VerificationConfidence } from '../types/claim.js';
+
+/**
+ * Convert confidence level to numeric score
+ */
+function confidenceToScore(confidence: VerificationConfidence): number {
+  switch (confidence) {
+    case 'high': return 1.0;
+    case 'medium': return 0.6;
+    case 'low': return 0.3;
+  }
+}
+
+/**
+ * Map verification status to SARIF level
+ */
+function getSarifLevelForClaim(status: string): 'error' | 'warning' | 'note' {
+  if (status === 'contradicted') return 'error';
+  if (status === 'verified') return 'note';
+  // unverified or inconclusive
+  return 'warning';
+}
+
+/**
+ * Convert verified claims to SARIF results with custom properties and evidence linking
+ */
+export function generateVerificationSarif(verifiedClaims: VerifiedClaim[]): any[] {
+  return verifiedClaims.map(vc => {
+    const relatedLocations: any[] = [];
+
+    // Add contradicting findings as related locations
+    vc.contradictingFindings.forEach((f, i) => {
+      relatedLocations.push({
+        id: `contradiction-${i}`,
+        message: {
+          text: `Contradicts: ${f.ruleName}`,
+        },
+        physicalLocation: {
+          artifactLocation: {
+            uri: f.file,
+          },
+          region: {
+            startLine: f.line,
+          },
+        },
+      });
+    });
+
+    // Add supporting findings as related locations
+    vc.supportingFindings.forEach((f, i) => {
+      relatedLocations.push({
+        id: `supporting-${i}`,
+        message: {
+          text: `Supports: ${f.ruleName}`,
+        },
+        physicalLocation: {
+          artifactLocation: {
+            uri: f.file,
+          },
+          region: {
+            startLine: f.line,
+          },
+        },
+      });
+    });
+
+    return {
+      ruleId: 'verification-claim',
+      level: getSarifLevelForClaim(vc.status),
+      message: {
+        text: `Claim: ${vc.claim.text}`,
+      },
+      locations: [
+        {
+          physicalLocation: {
+            artifactLocation: {
+              uri: vc.claim.file,
+            },
+            region: {
+              startLine: vc.claim.line,
+            },
+          },
+        },
+      ],
+      properties: {
+        verificationStatus: vc.status,
+        verificationConfidence: confidenceToScore(vc.confidence),
+        claimId: vc.claim.id,
+        explanation: vc.explanation,
+        sourceIsTestFile: vc.sourceIsTestFile,
+      },
+      relatedLocations: relatedLocations.length > 0 ? relatedLocations : undefined,
+    };
+  });
+}
 
 /**
  * Generate SARIF 2.1.0 format report from findings
  */
-export function generateSarif(findings: Finding[], projectPath: string): SarifReport {
+export function generateSarif(
+  findings: Finding[],
+  projectPath: string,
+  verifiedClaims?: VerifiedClaim[]
+): SarifReport {
   // Map severity to SARIF level
   const getSarifLevel = (severity: string): 'error' | 'warning' | 'note' => {
     if (severity === 'critical' || severity === 'high') return 'error';
@@ -43,7 +142,7 @@ export function generateSarif(findings: Finding[], projectPath: string): SarifRe
     },
   }));
 
-  const results = findings.map(f => ({
+  const findingResults = findings.map(f => ({
     ruleId: f.ruleId,
     level: getSarifLevel(f.severity),
     message: {
@@ -63,6 +162,10 @@ export function generateSarif(findings: Finding[], projectPath: string): SarifRe
       },
     ],
   }));
+
+  // Add verification claim results if provided
+  const claimResults = verifiedClaims ? generateVerificationSarif(verifiedClaims) : [];
+  const results = [...findingResults, ...claimResults];
 
   return {
     version: '2.1.0',
