@@ -5,7 +5,7 @@
 
 import { join, resolve } from 'path';
 import { existsSync } from 'fs';
-import type { Claim } from '../types/claim.js';
+import type { Claim, VerifiedClaim } from '../types/claim.js';
 import type { Finding } from '../detectors/types.js';
 import type { UlukaConfig } from '../types/config.js';
 import { discoverFiles, readFile } from '../utils/file-utils.js';
@@ -14,6 +14,7 @@ import { extractClaimsFromReadme } from '../extractors/readme-extractor.js';
 import { extractImplicitClaims } from '../extractors/implicit-extractor.js';
 import { RuleEngine } from '../detectors/rule-engine.js';
 import { DEFAULT_RULES } from '../config/default-rules.js';
+import { ClaimVerifier } from '../verifiers/claim-verifier.js';
 
 /**
  * Context object containing all pipeline data
@@ -23,6 +24,7 @@ export interface PipelineContext {
   sourceCode: Map<string, string>;
   claims: Claim[];
   findings: Finding[];
+  verifiedClaims: VerifiedClaim[];
 }
 
 /**
@@ -103,11 +105,16 @@ export async function runPipeline(
 
   const findings = ruleEngine.findAll(sourceCode);
 
-  // Stage 4: Return complete context
+  // Stage 4: Verify Claims
+  const verifier = new ClaimVerifier(sourceCode, absolutePath);
+  const verifiedClaims = verifier.verifyAll(claims, findings);
+
+  // Stage 5: Return complete context
   return {
     files,
     sourceCode,
     claims,
     findings,
+    verifiedClaims,
   };
 }
