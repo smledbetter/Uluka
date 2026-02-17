@@ -45,6 +45,10 @@ export async function verifyCommand(projectPath: string, options: VerifyOptions)
           contradicted: context.verifiedClaims.filter(vc => vc.status === 'contradicted').length,
           unverified: context.verifiedClaims.filter(vc => vc.status === 'unverified').length,
           inconclusive: context.verifiedClaims.filter(vc => vc.status === 'inconclusive').length,
+          // Test context summary (NEW for Phase 3)
+          testClaims: context.verifiedClaims.filter(vc => vc.sourceIsTestFile).length,
+          testFindings: context.findings.filter(f => f.isTestFile).length,
+          productionFindings: context.findings.filter(f => !f.isTestFile).length,
         },
         verifiedClaims: context.verifiedClaims,
       }, null, 2));
