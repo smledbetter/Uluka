@@ -45,6 +45,22 @@ export interface VerifiedClaim {
 
   // Metadata
   explanation: string;
+
+  // Test file context (NEW for Phase 3)
+  /**
+   * True if the claim source file is a test file
+   */
+  sourceIsTestFile: boolean;
+
+  /**
+   * Count of related code locations that are in test files
+   */
+  testCodeLocationCount: number;
+
+  /**
+   * Count of contradicting findings that are in test files
+   */
+  testContradictionCount: number;
 }
 
 /**

@@ -5,6 +5,7 @@ import { EvidenceLinker } from './evidence-linker.js';
 import { VerificationEngine } from './verification-engine.js';
 import { VerifierRegistry } from './type-verifiers/verifier-registry.js';
 import type { TypeSpecificEvidence } from './type-verifiers/base-verifier.js';
+import { isTestFile } from '../utils/file-utils.js';
 
 /**
  * ClaimVerifier orchestrates the verification pipeline.
@@ -48,6 +49,11 @@ export class ClaimVerifier {
     );
 
     if (typeSpecificEvidence) {
+      // Calculate test file context
+      const sourceIsTestFile = isTestFile(claim.file);
+      const testCodeLocationCount = claimLocations.filter(loc => isTestFile(loc.file)).length;
+      const testContradictionCount = typeSpecificEvidence.contradicting.filter(f => f.isTestFile).length;
+
       // Use type-specific evidence and confidence
       return {
         claim,
@@ -57,6 +63,9 @@ export class ClaimVerifier {
         contradictingFindings: typeSpecificEvidence.contradicting,
         relatedCodeLocations: claimLocations,
         explanation: typeSpecificEvidence.explanation,
+        sourceIsTestFile,
+        testCodeLocationCount,
+        testContradictionCount,
       };
     }
 
@@ -74,6 +83,11 @@ export class ClaimVerifier {
       contradicting
     );
 
+    // Calculate test file context
+    const sourceIsTestFile = isTestFile(claim.file);
+    const testCodeLocationCount = claimLocations.filter(loc => isTestFile(loc.file)).length;
+    const testContradictionCount = contradicting.filter(f => f.isTestFile).length;
+
     // Step 4: Construct and return VerifiedClaim
     return {
       claim,
@@ -83,6 +97,9 @@ export class ClaimVerifier {
       contradictingFindings: contradicting,
       relatedCodeLocations: claimLocations,
       explanation: result.explanation,
+      sourceIsTestFile,
+      testCodeLocationCount,
+      testContradictionCount,
     };
   }
 
