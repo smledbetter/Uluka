@@ -39,11 +39,11 @@ Plans:
   2. Each verified or contradicted claim displays code evidence with file path, line number, and snippet
   3. Findings from scan are linked to related claims and produce "contradicted" status when they conflict
   4. Coverage and generated files (coverage/, dist/, node_modules/) are excluded from production analysis
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md — Core verification infrastructure (ClaimMatcher, EvidenceLinker, VerificationEngine, ClaimVerifier)
+- [ ] 02-02-PLAN.md — Pipeline integration, scope filtering, and terminal reporter updates
 
 #### Phase 3: Claim-Type Verification
 **Goal**: Enable type-specific verification logic for encryption and authentication claims
@@ -81,6 +81,6 @@ Phases execute in numeric order: 2 → 3 → 4
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Foundation & Detection | v1.0 | 3/3 | Complete | 2026-02-17 |
-| 2. Core Verification Engine | v1.1 | 0/0 | Not started | - |
+| 2. Core Verification Engine | v1.1 | 0/2 | Ready to execute | - |
 | 3. Claim-Type Verification | v1.1 | 0/0 | Not started | - |
 | 4. Enhanced Verification Reporting | v1.1 | 0/0 | Not started | - |
