@@ -7,6 +7,7 @@ import { existsSync } from 'fs';
 import { runPipeline } from '../../core/pipeline.js';
 import { loadConfig } from '../../core/config.js';
 import { renderClaimVerification } from '../../reporters/terminal-reporter.js';
+import { generateVerificationReport } from '../../reporters/json-reporter.js';
 
 interface VerifyOptions {
   format?: string;
@@ -35,27 +36,12 @@ export async function verifyCommand(projectPath: string, options: VerifyOptions)
 
     if (format === 'json') {
       // Output JSON verification report
-      console.log(JSON.stringify({
-        version: '0.2.0',
-        verifiedAt: new Date().toISOString(),
-        projectPath: absolutePath,
-        summary: {
-          totalClaims: context.claims.length,
-          verified: context.verifiedClaims.filter(vc => vc.status === 'verified').length,
-          contradicted: context.verifiedClaims.filter(vc => vc.status === 'contradicted').length,
-          unverified: context.verifiedClaims.filter(vc => vc.status === 'unverified').length,
-          inconclusive: context.verifiedClaims.filter(vc => vc.status === 'inconclusive').length,
-          // Test context summary (NEW for Phase 3)
-          testClaims: context.verifiedClaims.filter(vc => vc.sourceIsTestFile).length,
-          testFindings: context.findings.filter(f => f.isTestFile).length,
-          productionFindings: context.findings.filter(f => !f.isTestFile).length,
-        },
-        verifiedClaims: context.verifiedClaims,
-      }, null, 2));
+      const report = generateVerificationReport(context.verifiedClaims, absolutePath);
+      console.log(JSON.stringify(report, null, 2));
     } else {
       // Default: terminal output with claim verification
       if (!options.quiet) {
-        renderClaimVerification(context.verifiedClaims, context.findings);
+        renderClaimVerification(context.verifiedClaims, context.findings, { verbose: options.verbose, quiet: options.quiet });
       }
     }
 
