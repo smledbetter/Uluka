@@ -4,7 +4,7 @@
 
 - ✅ **v1.0 MVP** — Phase 1 (shipped 2026-02-17)
 - ✅ **v1.1 Real Claim Verification** — Phases 2-4 (shipped 2026-02-17)
-- 🚧 **v1.2 LLM-Powered Verification + Distribution** — Phases 5-7 (in progress)
+- ✅ **v1.2 LLM-Powered Verification + Distribution** — Phases 5-7 (shipped 2026-02-17)
 
 ## Phases
 
@@ -24,13 +24,14 @@
 
 </details>
 
-### 🚧 v1.2 LLM-Powered Verification + Distribution
+<details>
+<summary>✅ v1.2 LLM-Powered Verification + Distribution (Phases 5-7) — SHIPPED 2026-02-17</summary>
 
-**Milestone Goal:** Add Claude-powered reasoning to the verification pipeline and prepare for npm distribution
+- [x] Phase 5: Configuration System (2/2 plans) — completed 2026-02-17
+- [x] Phase 6: LLM Verifier Integration (3/3 plans) — completed 2026-02-17
+- [x] Phase 7: npm Distribution & Release (2/2 plans) — completed 2026-02-17
 
-- [ ] **Phase 5: Configuration System** - Build .ulukarc config loader with validation and precedence handling
-- [ ] **Phase 6: LLM Verifier Integration** - Add Claude-powered claim reasoning with deterministic-first verification
-- [ ] **Phase 7: npm Distribution & Release** - Package, document, and publish to npm registry
+</details>
 
 ## Phase Details
 
@@ -79,8 +80,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 07-01-PLAN.md — Package configuration and distribution files
-- [ ] 07-02-PLAN.md — Documentation and publication validation
+- [x] 07-01-PLAN.md — Package configuration and distribution files
+- [x] 07-02-PLAN.md — Documentation and publication validation
 
 ## Progress
 
@@ -93,6 +94,6 @@ Phases execute in numeric order: 5 → 6 → 7
 | 2. Core Verification Engine | v1.1 | 2/2 | Complete | 2026-02-17 |
 | 3. Claim-Type Verification | v1.1 | 2/2 | Complete | 2026-02-17 |
 | 4. Enhanced Verification Reporting | v1.1 | 3/3 | Complete | 2026-02-17 |
-| 5. Configuration System | v1.2 | 0/2 | Not started | - |
-| 6. LLM Verifier Integration | v1.2 | 0/3 | Not started | - |
-| 7. npm Distribution & Release | v1.2 | 0/2 | Not started | - |
+| 5. Configuration System | v1.2 | 2/2 | Complete | 2026-02-17 |
+| 6. LLM Verifier Integration | v1.2 | 3/3 | Complete | 2026-02-17 |
+| 7. npm Distribution & Release | v1.2 | 2/2 | Complete | 2026-02-17 |
