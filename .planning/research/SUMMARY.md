@@ -1,353 +1,256 @@
 # Project Research Summary
 
-**Project:** Uluka — Security Evaluation CLI
-**Domain:** LLM-powered security analysis and claim verification
+**Project:** Uluka — Security Evaluation CLI v1.1 (Claim Verification Phase)
+**Domain:** TypeScript/JavaScript security claim verification engine
 **Researched:** 2026-02-16
-**Confidence:** MEDIUM
+**Confidence:** HIGH
 
 ## Executive Summary
 
-Uluka is a hybrid security evaluation tool that combines deterministic rule-based analysis with LLM-powered reasoning to verify security claims in code. The research identifies a clear market niche: while SAST tools like Semgrep and SonarQube excel at pattern matching, no existing tool validates that documented security claims match actual code implementation. This is Uluka's core differentiator.
+Uluka v1.0 successfully extracts security claims from code documentation and runs deterministic vulnerability detection. However, the core value proposition — verifying that code actually implements documented claims — remains incomplete. All claims are marked with ✓ regardless of evidence, defeating the differentiator.
 
-The recommended approach is a phased delivery: start with claim verification and hardcoded secrets detection (Phase 1), add LLM-powered reasoning for ambiguous cases (Phase 2), then expand data flow analysis and ecosystem integration (Phase 3+). The stack is mature and well-tested (Node.js 20.x LTS, TypeScript 5.3+, @anthropic-ai/sdk), requiring minimal decisions. The critical challenge is not technology selection—it's avoiding the pitfalls that plague security tools: false positive explosion, scope creep, and LLM cost spiral.
+**v1.1 objective:** Connect claims to code evidence through a lightweight verification layer that produces real verdicts (verified/unverified/contradicted/inconclusive) with confidence scores and evidence citations. The key insight is that no new vulnerability detection is needed — the existing 28 SAST rules already generate findings that contradict or support claims. Verification is about linking what already exists.
 
-Success depends on disciplined execution during Phase 1: ship with conservative rules, validate claim extraction on real projects, support suppression/exemption mechanisms, and keep analysis fast (<2 seconds). Phase 2 shifts to expanding LLM integration with confidence scoring and cost controls. The architecture is sound (9 well-defined components with clear dependencies), but only 4 of those components are essential for MVP—the LLM evaluation layer and cross-file analysis should be deferred.
+**Recommended approach:** Insert a new Verify stage after the existing 4-stage pipeline (Parse → Extract → Detect → Report) that bridges claims and findings into VerifiedClaim objects. This maintains backward compatibility while adding the missing layer. Three lightweight components handle the work: ClaimMatcher (locate code), EvidenceLinker (connect findings), VerificationEngine (assign status).
 
----
+**Key risk:** False "verified" verdicts from over-matching evidence. Prevention: Never mark verified just because contradicting findings are absent. Only mark verified with explicit supporting evidence (claim in code + no high-severity contradictions). Mark unverified as default, not error state.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The technology recommendations are HIGH confidence, informed by standard 2025 Node.js ecosystem practices. Core runtime is Node.js 20.x LTS with TypeScript 5.3+ for type safety across a complex rule engine and LLM response handling. The Anthropic SDK (0.27+) is official and lightweight—chosen over LangChain for direct Claude API access with minimal dependencies. For code analysis: TypeScript's built-in parser handles JavaScript/TypeScript AST with esquery for CSS-like queries; Python support deferred to Phase 2 (MVP uses regex-based patterns). CLI is built with Commander.js (lightweight, zero dependencies) and chalk for terminal coloring.
+Uluka v1.1 adds **1 core library** to v1.0's proven stack of ts-morph, Commander.js, Chalk, and Zod. No breaking changes to existing dependencies.
 
-**Core technologies:**
-- **Node.js 20.x LTS**: Runtime stability; npm ecosystem native; clear LTS support
-- **TypeScript 5.3+**: Type safety for rule engine complexity; industry standard for security tools
-- **@anthropic-ai/sdk 0.27+**: Official Claude API access; structured output compatible; minimal dependencies
-- **Commander.js 12.x**: Lightweight CLI framework; subcommand support; standard in TS ecosystem
-- **esquery 1.6+**: CSS selector syntax for AST queries; proven at ESLint scale
-- **zod 3.22+**: Schema validation for LLM responses; zero dependencies; excellent TypeScript inference
-- **vitest 1.0+**: ESM-native test runner; faster than Jest; aligns with 2025 standards
+**Core verification library:**
+- **string-similarity (v1.4.0)**: Claim-to-code text matching via Dice coefficient. Zero external dependencies. Selected for MVP because Dice coefficient captures semantic similarity better than edit distance for security claims. Proven in production. Alternative cmpstr (v1.0) available in Phase 2 if precision needs improvement.
 
-**Production dependency count target: <10** to minimize security surface and supply chain risk. Current: 6 core dependencies (Commander, @anthropic-ai/sdk, zod, esquery, minimatch, chalk). Optional: prettier, @babel/parser for Phase 2 features.
+**Why only one addition:**
+- Code snippet extraction uses ts-morph directly (no new library)
+- Confidence scoring is custom logic, not generic ML
+- Zod already extended in existing codebase
+- No database, API, or framework additions needed
 
-**Why not:** LangChain (50+ transitive dependencies, overcomplicated for single-model use). Rust CLI (overkill for static analysis). Python (doesn't match npm ecosystem). ESLint as base (Uluka is not a linter; different evaluation model).
+**No additions to avoid:**
+- LLM libraries (@anthropic-ai/sdk) — deferred to Phase 1.2+
+- ML/transformers — rules + string similarity sufficient for MVP
+- Database libraries — stateless CLI only
+- Python AST support — Phase 1.2+ (regex-based detection for v1.1)
+
+**Installation:** Single command `npm install string-similarity --save`. No peer dependency conflicts. Backward compatible with v1.0 stack.
 
 ### Expected Features
 
-**Table stakes (must have for MVP):**
-- Static code analysis for TypeScript/JavaScript and Python (language routing required)
-- Hardcoded secrets detection (API keys, tokens, passwords via regex + entropy heuristics)
-- Common vulnerability patterns (OWASP Top 10: SQL injection, XSS, CSRF, weak auth)
-- Security claim extraction from documentation (README, code comments)
-- Configurable rules and severity levels
-- JSON output for CI/CD integration + human-readable reports
-- CLI interface with clear error messages and line-number precision
-- Deterministic results (reproducible across runs, rule versions pinned)
+v1.1 replaces cosmetic "all ✓" verification with real evidence-based statuses and confidence scores.
 
-**Differentiating features (competitive advantage):**
-- **Claim-to-code verification** — extract documented claims, verify against actual code (NO OTHER TOOL DOES THIS)
-- **Implicit expectation detection** — infer security patterns (auth middleware → expect all routes protected) and validate
-- **Hybrid rule + LLM approach** — fast deterministic checks for known patterns; Claude API for nuanced edge cases
-- **Post-tool-use hook integration** — automatically analyze code generated by Claude Code
-- **Context-aware rules** — understand intent (hardcoded password OK in tests, bad in production)
+**Must have (table stakes for credible verification):**
+- **Verification Status Model** — Five discrete statuses (VERIFIED, UNVERIFIED, CONTRADICTED, INCONCLUSIVE, PARTIAL) with clear semantics
+- **Evidence Citation** — Every status includes code location and rule IDs that support or contradict it
+- **Confidence Levels** — HIGH (definitive), MEDIUM (probable), LOW (ambiguous) — prevents false certainty
+- **Claim-Type Detection** — Route to specialized logic for encryption vs. authentication vs. validation claims
+- **Finding-to-Claim Mapping** — Reuse existing 28 SAST findings as evidence; no new detection logic
 
-**Deliberately out of scope (v1):**
-- Real-time runtime monitoring (static analysis only)
-- DAST (dynamic testing) — separate responsibility
-- Dependency vulnerability database (partner with Snyk, npm audit)
-- GUI/web dashboard (CLI-first only)
-- Code auto-fix (read-only tool; developers decide fixes)
-- Support beyond TS/JS/Python (Phase 1 focus; high ROI targets)
+**Should have (competitive differentiators):**
+- **Contradiction Detection** — Identify when findings directly contradict claims (not just missing evidence)
+- **Encryption Algorithm Verification** — Detect specific algorithms (AES-256, Megolm, TLS) not just "encryption used"
+- **Authentication Verification** — Enumerate routes, check middleware patterns, distinguish partial vs. complete coverage
+- **Partial Results** — Report "3/47 routes authenticated" instead of binary pass/fail
+- **Scope-Aware Evidence** — Prefer evidence near claim location; understand framework-specific patterns (Express middleware)
 
-**Defer to Phase 2+:**
-- Data flow analysis (taint tracking across files)
-- Control flow analysis (conditional branches, loops)
-- Full Python AST parsing (regex sufficient for MVP)
-- IDE plugins (VSCode LSP)
-- GitHub Actions integration
-- Custom rule framework
+**Defer to v1.2+:**
+- Input validation verification (complex taint analysis)
+- Certificate pinning detection (niche, lower priority)
+- Multi-language support beyond JavaScript (Python, Go)
+- LLM-powered verification (cost/latency concerns for v1.1)
+
+**Never build (anti-features):**
+- Automatic claim generation from findings (generates low-confidence noise)
+- Boolean pass/fail (reality is fuzzy; use graduated statuses)
+- Per-file verification (context spans files; batch verify only)
+- Claim auto-fix (too risky for security)
 
 ### Architecture Approach
 
-Uluka's architecture is organized around four evaluation pathways that converge on a unified reporting layer. The system parses code once, then runs independent analysis paths in parallel: rule-based detection (deterministic patterns), claim verification (documentation vs. code), pattern inference (implicit expectations), and LLM reasoning (ambiguous cases). The architecture is component-based with clear boundaries, enabling staged implementation.
+Verification integrates as a **new Verify stage between Detect and Report** in the existing pipeline, preserving v1.0 architecture while adding claim-to-evidence bridging.
 
-**Critical components (Phase 1 MVP):**
-1. **CLI Entry Point & Configuration** — Accept arguments, load config, orchestrate execution
-2. **Code Analyzer & Parser** — AST generation, claim extraction, symbol tables
-3. **Rule Engine** — Pattern matching for known vulnerabilities (hardcoded secrets, SQL injection, etc.)
-4. **Claim Verifier** — Match documented claims to code implementation
-5. **Pattern Inference Engine** — Detect implicit expectations from code patterns
-6. **Finding Aggregator** — Deduplicate, resolve conflicts, normalize findings
-7. **Report Generator** — Format findings as JSON (CI) and Markdown (dev UX)
-8. **Hook Integration Layer** — Claude Code hook lifecycle management
+**Pipeline (unchanged flow):**
+1. Parse source code (ts-morph AST)
+2. Extract claims from comments/docs
+3. Detect vulnerabilities (28 existing rules)
+4. **[NEW] Verify: link claims to findings → VerifiedClaims**
+5. Report findings
 
-**Deferred (Phase 2+):**
-9. **LLM Evaluation Layer** — Escalation for ambiguous findings; added after foundational pipeline proves itself
+**Three-component verification engine:**
 
-**Data flow:** User input → CLI/Config → Code Analyzer (parse + extract claims) → Parallel evaluation (Rule Engine, Claim Verifier, Pattern Inference) → Aggregator (dedup, conflict resolution) → LLM (only if ambiguous) → Report Generator → JSON/Markdown/Hook output.
+1. **ClaimMatcher** — Locate where claims apply in code
+   - Input: Claim, source code
+   - Output: CodeLocation[] (file, line, scope)
+   - Logic: Use claim's existing file:line + search for related patterns
+   - Reuses: ts-morph for AST navigation; no new library
 
-**Key design decision:** LLM is escalation layer, not primary verdict. This reduces API calls, controls costs, and preserves speed. Rules catch known patterns; LLM handles truly ambiguous cases only.
+2. **EvidenceLinker** — Connect findings to claims
+   - Input: Claim, CodeLocation[], Finding[]
+   - Output: { supportingFindings, contradictingFindings }
+   - Logic: Hardcoded contradiction maps (claim keyword → rule ID), co-location matching, severity filtering
+   - Rules: Map "authentication" claims to AUTH-series findings, "encryption" claims to CRYPTO findings, etc.
+
+3. **VerificationEngine** — Assign status and confidence
+   - Input: Claim, evidence (supporting/contradicting), code locations
+   - Output: { status, confidence, explanation }
+   - Logic: High-severity contradictions → CONTRADICTED (HIGH); supporting evidence → VERIFIED (MEDIUM); no evidence → UNVERIFIED (LOW)
+
+**Data model (lightweight extension):**
+```typescript
+VerifiedClaim {
+  claim: Claim
+  status: 'verified'|'unverified'|'contradicted'|'inconclusive'|'partial'
+  confidence: 'high'|'medium'|'low'
+  supportingFindings: Finding[]
+  contradictingFindings: Finding[]
+  relatedCodeLocations: CodeLocation[]
+  explanation: string
+  coveragePercentage?: number
+}
+```
+
+**Why this design:**
+- Minimal changes to existing pipeline (+5-10 lines to src/core/pipeline.ts)
+- Reuses existing findings (no new detection logic)
+- Claims and findings flow independently through Detect (no coupling)
+- Verification happens once after both collected (all data available)
+- Reporters consume VerifiedClaims (includes both claim + evidence)
 
 ### Critical Pitfalls
 
-Research identified 15 pitfalls across security tools, with 7 marked CRITICAL for Uluka:
+Top 5 pitfalls from security evaluation tool domain analysis, with prevention strategies for Uluka:
 
-1. **False positive explosion** — Tool becomes unusable when noise exceeds signal. Prevention: configurable severity thresholds, automatic deduplication, context-aware rules, suppression mechanisms. Target: <10% false positive rate before release.
+1. **False "Verified" Verdicts from Over-Matching**
+   - Pitfall: Mark verified just because no contradicting findings exist (e.g., auth middleware exists somewhere, so "all routes authenticated" = verified, even if 5/8 routes lack auth)
+   - Prevention: Mark verified only with explicit supporting evidence. Never use "absence of contradiction" as proof. Default to UNVERIFIED, not error state. Claim in code + no high-severity contradictions = VERIFIED.
+   - Testing: Create test case with 1 auth middleware + 5 unprotected routes; expect UNVERIFIED not VERIFIED
 
-2. **LLM confidence misalignment** — Claude's certainty doesn't match correctness; users trust blindly. Prevention: use LLM only for edge cases, never block on LLM verdict alone, require confidence scores, validate on test set. Phase 2+ concern.
+2. **Evidence Linking via Fuzzy String Matching**
+   - Pitfall: Match claims to findings by word overlap; confuse unrelated mentions (claim "password" + finding "word 'password' detected" = false link)
+   - Prevention: Use explicit curated contradiction maps (keyword → rule ID), not fuzzy matching. Claim "authenticated" matches only AUTH series findings. Bidirectional validation.
+   - Implementation: Create hardcoded maps in VerificationEngine; update as new rules added
 
-3. **Claim extraction brittleness** — Missing or misinterpreting documentation claims defeats core differentiator. Prevention: start with structured claim format (YAML, comment annotations), support manual config override, validate on real READMEs.
+3. **Claim Extraction Brittleness**
+   - Pitfall: Miss claims in documentation or extract false claims; core differentiator undermined
+   - Prevention: Start with structured claim format (@security-claim annotations in comments). Show extracted claims to user for validation before verification. Extract from multiple sources (code comments, README, ARCHITECTURE.md). Mark extraction confidence.
+   - For v1.1 MVP: Support comments + manual config; LLM-powered extraction deferred to Phase 1.2+
 
-4. **Analysis scope creep** — Tool tries to do everything (secrets, vulns, style, performance) and does nothing well. Prevention: explicit anti-features list, strict feature review process, stay focused on claim verification.
+4. **Analysis Scope Creep**
+   - Pitfall: Tool tries to do everything (secrets, performance, style); becomes slow and unmaintainable
+   - Prevention: Define clear boundary: "Uluka verifies security claims and detects known patterns. Does NOT check: performance, style, licensing." Maintain anti-features list. Every new feature justified. Performance gate: if >2x slower, reconsider.
+   - For v1.1: Stay focused on claim verification only; don't add new detection categories
 
-5. **Rules without context** — Flags test code as prod issue, hardcoded password in test fixtures, etc. Prevention: scope detection (test files), annotation support (`// @uluka-ignore`), domain-specific patterns (`http://localhost` allowed).
+5. **Hook Integration Friction**
+   - Pitfall: Setup is complex, analysis is slow, developers bypass hooks (`git commit --no-verify`)
+   - Prevention: Zero-config install (sensible defaults). Fast analysis (<1 second typical project). Smart scoping (post-tool-use only checks changed files). Clear blocking logic with remediation hints. Hooks off by default.
+   - For v1.1: Hooks remain optional; CLI-first; verify stage adds <200ms overhead (acceptable)
 
-6. **Hook integration friction** — Hard to set up; users skip the tool. Prevention: zero-config install, fast analysis (<1s on typical project), smart scoping (post-tool-use only checks changed files).
-
-7. **Uncontrolled LLM API costs** — Costs spiral; users disable tool. Prevention: batch queries, cache results, minimal context snippets, LLM-only for ambiguous cases, configurable usage levels, cost estimation before running.
-
-**Phase 1 focus:** Avoid false positives, ensure claim extraction works reliably, keep performance good, support suppression. **Phase 2 focus:** Validate LLM confidence, add cost controls, expand language support. **Phase 3+:** Don't add scope creep; stick to the mission.
-
----
+**Other notable pitfalls addressed:**
+- **LLM Confidence Misalignment:** Defer LLM integration to Phase 1.2+. Phase 1.1 uses only string similarity.
+- **Rules Without Context:** Add scope detection (test files excluded), annotation support (@uluka-ignore), domain-specific rules
+- **Uncontrolled API Costs:** Phase 1.1 has zero API calls; defer to Phase 1.2+
 
 ## Implications for Roadmap
 
-Based on research, Uluka should follow a 3-phase delivery model, with optional Phase 3+ for ecosystem expansion. Each phase has clear stopping points and success criteria, preventing scope creep.
+### Suggested Phase Structure
 
-### Phase 1: Claim Verification MVP (Core Differentiator)
+**Phase 1.1 (MVP Claim Verification) — 2-3 weeks**
+- Scope: Real claim-to-evidence linking, basic verification statuses
+- Delivers: Replace "all ✓" with VERIFIED/UNVERIFIED/CONTRADICTED/INCONCLUSIVE + evidence citations
+- Features: ClaimMatcher, EvidenceLinker, VerificationEngine; update reporters
+- Stack: +string-similarity (v1.4.0), no other additions
+- Testing: UAT on Weaveto.do codebase (13 documented claims); verify at least 3 are VERIFIED with evidence, 2 are UNVERIFIED, 1 is CONTRADICTED
+- Avoids: LLM calls, multi-language support, input validation analysis, auto-fix
+- Pitfall prevention: Explicit contradiction maps (not fuzzy), scope detection for test code, annotation support
 
-**Rationale:** Establish Uluka's unique value proposition before expanding. This phase delivers the feature no competitor has: claim-to-code verification. Builds confidence in tool quality through conservative rule set and strict false positive management. Foundation for all future phases.
+**Phase 1.2 (Verification Completeness) — 2-3 weeks**
+- Scope: Extend verification to all claim types; improve confidence scoring
+- Adds: Input validation verification (conservative pattern matching), secrets verification, certificate pinning detection
+- Uses: Existing findings; string-similarity for pattern matching
+- Implements: Claim-type-specific verifiers; confidence stratification (HIGH/MEDIUM/LOW)
+- Avoids: LLM-powered confidence, cross-file dataflow analysis
 
-**Delivers:**
-- Uluka can extract security claims from README and verify against code
-- Detects hardcoded secrets (API keys, passwords via regex + entropy)
-- Identifies 20+ high-confidence OWASP Top 10 patterns (SQL injection, XSS, CSRF, unprotected routes)
-- Generates JSON reports (CI integration) and Markdown reports (dev review)
-- CLI interface: `uluka scan ./project`
-- npm package installable; works out of box with sensible defaults
+**Phase 2.0 (LLM + Advanced Analysis) — 4+ weeks**
+- Scope: Nuanced reasoning for edge cases; cost-controlled LLM integration
+- Adds: @anthropic-ai/sdk (official, lean) for ambiguous claims only
+- Features: LLM confidence scoring, reasoning traces, validation layer, batch queries, caching, cost controls
+- Pitfall prevention: LLM as escalation layer, not primary verdict; confidence scoring required for high-stakes findings
+- Optional: Python full AST support, data flow analysis, false positive feedback
 
-**Features addressed:**
-- Table stakes: claim extraction, hardcoded secrets, common patterns, configurable rules, JSON/human output, CLI, deterministic results
-- Differentiator: claim-to-code verification, implicit expectation detection (basic pattern inference)
+**Phase 3+ (Ecosystem, Scale)**
+- Optional based on demand: Rule marketplace, IDE plugins, CI/CD integration, multi-language support
 
-**Pitfalls avoided:**
-- False positive explosion: aggressive deduplication, severity filtering, suppression mechanism (`// @uluka-ignore`)
-- Claim extraction brittleness: structured claim format (comment annotations, YAML config), validation on real READMEs
-- Analysis scope creep: single focus on claim verification; other features deferred
-- Rules without context: test file detection, `@uluka-ignore` annotations, domain-specific patterns
-- Hook integration friction: zero-config, `uluka scan` works immediately, fast (<2 seconds typical)
+### Ordering Rationale
 
-**Architecture components to implement:**
-1. CLI Entry Point & Configuration
-2. Code Analyzer & Parser (TS/JS via TypeScript API, Python via regex; basic claim extraction)
-3. Rule Engine (20 high-confidence rules, parallelizable)
-4. Claim Verifier (structured claim matching)
-5. Pattern Inference Engine (detect implicit expectations: auth middleware → protected routes)
-6. Finding Aggregator (dedup, conflict resolution)
-7. Report Generator (JSON + Markdown)
-8. Hook Integration Layer (optional CLI-first; hooks can come later)
+1. **Phase 1.1 MVP first:** Replaces broken verification with real verdicts. Minimal scope, high value. Unblocks user feedback. Only one new dependency (string-similarity).
 
-**Do NOT implement:** LLM Evaluation Layer (Phase 2), data flow analysis, control flow analysis, Python AST parsing, IDE plugins, custom rule DSL.
+2. **Phase 1.2 next:** Extends to all claim types within existing architecture. No architectural changes. Reuses string-similarity.
 
-**Success criteria:**
-- Detects 100+ hardcoded secret patterns with <5% false positive rate
-- Identifies 20+ common vulnerabilities with high confidence
-- Extracts 80%+ of security claims from real READMEs (validate on 5+ popular GitHub projects)
-- Claim verification works with <10% false positive rate
-- JSON output compatible with CI tools (GitHub Actions, GitLab CI tested)
-- Analysis time <2 seconds on typical project (10K LOC)
-- npm install works; docs complete; zero-config demo works
-
-**Stack elements used:**
-- Node.js 20.x, TypeScript 5.3+, Commander.js, @anthropic-ai/sdk (for claim extraction via structured prompts, Phase 1 limited), esquery, zod, chalk, vitest
-
-**Risks:**
-- Claim extraction over-promising (validate early on real code)
-- Hardcoded secret patterns generate false positives (need entropy heuristics, test thoroughly)
-- Performance degradation on large codebases (cache parsing results, parallelize)
-- Developers suppress all findings → tool becomes useless (strict rule quality gates)
-
-**Research needed during Phase 1 planning:**
-- Validate claim extraction accuracy on 5+ real GitHub projects
-- Finalize list of 20 high-confidence rules; benchmark against Semgrep for false positive rates
-- Establish performance baseline: measure analysis time on 1K, 10K, 100K LOC codebases
-
----
-
-### Phase 2: LLM Reasoning + Data Flow (Depth)
-
-**Rationale:** After Phase 1 establishes credibility, expand to handle nuanced security logic that rules can't catch. LLM-powered reasoning handles ambiguous claims and subtle vulnerabilities. Data flow analysis catches indirect vulnerabilities (unsanitized input 5 function calls deep). Phase 1 foundation ensures LLM is used responsibly (escalation only, not verdict).
-
-**Delivers:**
-- Claude API integration for nuanced security reasoning (architecture review, crypto correctness, auth flow review)
-- LLM confidence scoring; only HIGH confidence findings can enforce gates
-- Data flow analysis (track taint from sources to sinks)
-- Python AST parsing (move beyond regex-based detection)
-- Cost controls: batching, caching, configurable LLM usage levels
-- Pre-commit hook integration (analyze staged files before commit)
-- Performance optimization: incremental analysis, symbol table caching
-
-**Features addressed:**
-- Differentiator: LLM-powered reasoning, data flow analysis, control flow analysis (partial)
-- Integrations: pre-commit hooks, CI/CD gates
-
-**Pitfalls avoided:**
-- LLM confidence misalignment: require confidence scores, validate on test set, multiple query angles
-- Uncontrolled API costs: batch queries, cache per file hash, minimal context, cost estimation before run
-- Language support mismatch: implement true Python AST, validate feature parity with TS/JS
-- Slow analysis on large projects: incremental approach, cross-file caching
-
-**Architecture components to expand:**
-- LLM Evaluation Layer (add after Phase 1 foundation)
-- Pattern Inference Engine (expand to cross-file patterns)
-- Code Analyzer (upgrade Python from regex to AST)
-- Hook Integration Layer (add pre-commit hooks)
-- Finding Aggregator (add confidence scoring, LLM reasoning integration)
-
-**Do NOT implement:** IDE plugins, custom rule marketplace, auto-fix, GUI, support beyond TS/JS/Python.
-
-**Success criteria:**
-- LLM reasoning finds bugs pattern-based rules miss (measured on validation dataset)
-- False positive rate remains <10% with LLM integration
-- Analysis cost <$0.10 per typical project scan (with cost controls in place)
-- Incremental analysis: 80%+ faster on unchanged code (caching working)
-- Python feature parity: same rules work in Python and TS/JS
-- Pre-commit hook <2 seconds for 1K LOC change
-
-**Research needed during Phase 2 planning:**
-- Develop validation dataset (50-100 code samples with ground-truth security assessment)
-- Evaluate Python AST integration approach (subprocess vs. parser library vs. regex enhancement)
-- Benchmark data flow analysis performance on multi-file projects
-
-**Risks:**
-- LLM produces wrong verdicts; users trust blindly (mitigate: confidence scores, validation layer)
-- API cost shocks users; tool adoption plummets (mitigate: aggressive batching, caching, limits)
-- Cross-file analysis is too slow (mitigate: incremental approach, limit scope to 5-file chains)
-
----
-
-### Phase 3: Ecosystem (Future)
-
-**Rationale:** Only after Phase 2 proves LLM+data flow stable. Expand reach through IDE plugins, GitHub Actions, custom rules, and integrations with existing SAST tools. Lower priority than Phase 1/2 unless user demand justifies.
-
-**Delivers:**
-- VSCode plugin (LSP client for inline findings)
-- GitHub Actions workflow
-- Integration with Snyk, npm audit (import dependency vulns)
-- Custom rule framework (DSL for users to extend)
-- Rule marketplace (community rules with quality gates)
-- Control flow analysis (branches, loops, exception handling)
-
-**Do NOT implement:** SaaS/hosted version (stay open source), GUI dashboard (CLI + reports sufficient), support for many languages (TS/JS/Python is enough).
-
-**Rationale for deferral:** Lower ROI; adds surface area; complexity increases maintenance burden. Defer unless community demand is clear.
-
----
-
-### Phase Ordering Rationale
-
-**Why Phase 1 → Phase 2 → Phase 3:**
-
-1. **Dependency chain:** Phase 2 requires Phase 1 foundation (rule engine, parsing, reporting). Phase 3 requires Phases 1+2 stable.
-2. **Risk mitigation:** Phase 1 is low-risk (deterministic, fast, no API calls). Prove tool works before adding LLM complexity.
-3. **Claim verification is differentiator:** Phase 1 focuses on Uluka's unique value. Phases 2+3 are nice-to-haves compared to core mission.
-4. **Avoid pitfalls:** Phase 1 prioritizes false positive control, claim extraction reliability, performance. Phase 2 adds LLM responsibly (escalation only, with cost controls).
-5. **User value delivery:** Phase 1 alone is useful to developers; Phases 2+3 are enhancements, not prerequisites.
-
-**Why not waterfall?** Sequential phases allow course correction. If Phase 1 claim extraction doesn't work, fix before investing in Phase 2 LLM.
-
----
+3. **Phase 2 after validation:** LLM adds complexity (cost, latency, reliability). Wait until core verification works and users confirm value.
 
 ### Research Flags
 
 **Phases likely needing deeper research during planning:**
+- **Phase 1.2 (Input Validation):** Complex taint analysis; needs dataflow research and validation on real code
+- **Phase 2.0 (LLM Integration):** Cost modeling, confidence calibration, validation dataset creation — all non-obvious
 
-- **Phase 1 (Claim Extraction):** Validate extraction accuracy on 5+ real GitHub projects. Test both structured (comment annotation) and markdown parsing. Need specific examples of how developers document claims.
-- **Phase 1 (Rule Coverage):** Finalize list of 20 high-confidence rules. Need domain expert review; benchmark against Semgrep, ESLint for false positive rates.
-- **Phase 2 (LLM Confidence):** Develop validation dataset (known vulnerable code + known secure code). Test Claude verdicts; measure false negative rate.
-- **Phase 2 (Python AST):** Evaluate `python-ast` vs. subprocess approach vs. parser library. Need performance benchmark on Python codebases.
-
-**Phases with standard patterns (skip research-phase):**
-
-- **Phase 1 (CLI, Config, Parsing):** Commander.js, TypeScript parser, Zod are well-documented. Standard patterns; no research needed.
-- **Phase 1 (Rule Engine):** esquery is proven (ESLint uses it). Rule format is straightforward. Standard patterns.
-- **Phase 1 (Report Generation):** JSON schema, Markdown formatting are standard. No research needed.
-- **Phase 2 (Hook Integration):** Claude Code hook API needs review, but architecture is clear. Limited research needed if API docs are available.
-
----
+**Phases with standard patterns (skip research):**
+- **Phase 1.1 (MVP):** String similarity algorithm well-established; finding linking is straightforward mapping; evidence model is clear from architecture research
+- **Phase 1.2 (Secrets):** Reuses existing SAST findings; no new detection logic needed
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
-|------|------------|-------|
-| **Stack** | HIGH | Node.js, TypeScript, Commander.js, @anthropic-ai/sdk are all standard 2025 ecosystem. Verification: official docs match training data. Versions are current; no breaking changes expected during implementation. |
-| **Features** | MEDIUM | Table stakes identified via comparative analysis of SAST tools (Semgrep, SonarQube, Snyk, ESLint). Claim-to-code verification is unique (confirmed no competitor does this). Differentiating features are sound but require validation on real projects. Depends on Project.md alignment. |
-| **Architecture** | HIGH | Component design is sound; 9 components with clear responsibilities and data flow. Architecture decisions (parallel evaluation, LLM escalation, unified findings) are justified. Depends on implementation team's engineering rigor. |
-| **Pitfalls** | MEDIUM | Pitfall analysis synthesizes patterns from ESLint, Semgrep, SonarQube, LLM-powered tools (2024-2026). High-confidence pitfalls: false positives, scope creep, rules without context. Medium-confidence: LLM confidence misalignment (specific to hybrid architecture). Low-confidence: specific numerical thresholds (e.g., <10% false positive) need validation on real code. |
+|------|-----------|-------|
+| Stack | **HIGH** | string-similarity verified on npm, zero dependencies, production use cases documented. Existing ts-morph, Zod confirmed working. No alternatives needed for v1.1 MVP. |
+| Features | **HIGH** | Verification mechanics clear from SAST domain patterns. Claim-specific behaviors derived from security audit methodologies. Feature prioritization aligned with security evaluation best practices. |
+| Architecture | **HIGH** | Lightweight verification layer between Detect and Report well-scoped. Three-component design (Matcher, Linker, Engine) maps cleanly to implementation. Pipeline integration minimal (5-10 lines). No refactoring of existing code needed. Data model is simple extension to existing types. |
+| Pitfalls | **MEDIUM-HIGH** | Critical pitfalls drawn from established security tool failure modes (ESLint, Semgrep, Sonar). Uluka-specific pitfalls (false verified verdicts, evidence linking brittleness) derived from architectural analysis. Some thresholds require validation with real implementation. |
 
-**Overall confidence: MEDIUM**
+### Gaps to Address During Planning
 
-The stack, feature set, and architecture are well-founded. Pitfalls are identified from industry experience. Confidence drops to MEDIUM because:
-- Claim extraction brittleness requires validation on real READMEs (not done yet)
-- False positive rates are estimated, not measured on actual rules
-- LLM confidence is a new dimension; no proven patterns for Uluka's hybrid approach
-- Python support approach (regex vs. AST) needs performance validation
+1. **Contradiction Map Completeness:** Verify evidence maps (claim keyword → rule ID) cover 80%+ of actual claims in Weaveto.do and other reference projects. Build and validate maps during Phase 1.1 planning.
 
----
+2. **Confidence Scoring Thresholds:** Current thresholds (HIGH/MEDIUM/LOW based on evidence count and severity) are educated guesses. Requires tuning on real code.
 
-## Gaps to Address
+3. **Performance Baseline:** Verify string-similarity + verification engine adds <200ms to existing pipeline (<500ms total). Measure on typical project (1K-10K LOC).
 
-**Critical (must address during Phase 1 planning):**
+4. **Claim Extraction Format:** Validate structured claim format (@security-claim annotations) on real projects. Ensure users can adopt format easily.
 
-1. **Claim extraction validation:** Identify 5-10 real GitHub projects with documented security claims. Extract claims using proposed annotation format. Measure: how many real claims are found? How many false claims extracted? Need >80% accuracy before Phase 1 ships.
+5. **Test Coverage:** Build comprehensive test cases for false "verified" pitfall. Create test fixtures that trigger each status (verified, unverified, contradicted, inconclusive).
 
-2. **Rule quality gates:** Define exact ruleset for Phase 1. Validate each rule on real codebase with known vulnerabilities + false positive samples. No rule is added without proof of zero false positives in validation set.
-
-3. **Performance baseline:** Measure analysis time on codebases of varying sizes (1K LOC, 10K LOC, 100K LOC). Ensure <2 seconds typical, document slowness for large projects.
-
-4. **Hook API compatibility:** Review Claude Code hook API (post-tool-use, pre-commit) to confirm @anthropic-ai/sdk integration is straightforward. Identify any custom adapter code needed.
-
-**Important (Phase 1 or 2):**
-
-5. **Python support depth:** Decide: regex-based patterns sufficient for MVP, or implement basic Python AST? Benchmark complexity vs. coverage gain. Include in Phase 1 or defer to Phase 2?
-
-6. **False positive testing:** Run Phase 1 rules on 5+ large open-source projects. Collect false positive rate. If >10%, refine rules before release.
-
-7. **Suppression mechanism spec:** Design `// @uluka-ignore` format, `.ulukaignore` file, YAML config suppression entries. Specify audit logging for suppressed findings.
-
-**Later phases:**
-
-8. **LLM validation dataset:** Create dataset of 50-100 code samples with ground-truth security assessment. Test Claude verdicts against ground truth. Measure false negative rate before Phase 2 ships.
-
-9. **Data flow analysis scope:** Phase 2 tentatively includes data flow analysis. Clarify: intra-file only, or cross-file? Single-file is simpler; cross-file is powerful but slow. Trade-off analysis needed.
-
----
+6. **LLM Cost Model (Phase 2):** Reserve for Phase 2 planning. Estimate API costs for batched claim verification queries. Establish cost limits.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- **Project.md**: Uluka project requirements and core use cases
-- **STACK.md**: Technology recommendations (Node, TypeScript, Commander, Anthropic SDK) — verified against 2025 ecosystem
-- **FEATURES.md**: Comprehensive feature analysis; claim-to-code verification identified as unique differentiator
-- **ARCHITECTURE.md**: 9-component architecture with clear data flow and dependencies
-- **PITFALLS.md**: 15 pitfalls identified; cross-referenced with ESLint, Semgrep, SAST tool literature
+
+- **STACK.md** — string-similarity library evaluation with rationale. ts-morph capabilities verified against official docs. Version compatibility matrix confirms no breaking changes.
+- **FEATURES.md** — Comprehensive feature analysis for v1.1 verification. Claim-type-specific handlers (encryption, authentication, validation) with examples. MVP definition aligned with existing architecture.
+- **ARCHITECTURE.md** — Uluka v1.0 pipeline structure. 9-component architecture documented. Clear guidance on where verification layer fits (between Detect and Report).
+- **PITFALLS.md** — Domain pitfalls from security evaluation tools. Critical pitfalls mapped to Uluka with specific prevention strategies. Phase-specific warnings.
+- **FEATURES-v1.1.md** — Detailed v1.1 feature landscape. Real claim verification vs. cosmetic v1.0. Table stakes vs. differentiators clearly delineated.
+- **INTEGRATION-POINTS.md** — Explicit component modifications for v1.1. Data model extensions. Pipeline integration points specified.
+- **SUMMARY-v1.1.md** — Research synthesis for v1.1. Architecture decision rationale. Lightweight verification approach justified.
 
 ### Secondary (MEDIUM confidence)
-- Training data on JavaScript/TypeScript security tools (2024-2026)
-- Common patterns in SAST tool architecture (SonarQube, Checkmarx, Semgrep)
-- LLM integration patterns (ChatGPT plugins, Copilot, Claude integrations)
-- npm ecosystem standards (dependencies, bundling, distribution)
 
-### Tertiary (LOW confidence, needs validation)
-- Specific numerical targets (e.g., <10% false positive rate, <2s analysis time)
-- Claim extraction accuracy estimates (80%+) — needs real-world validation
-- LLM cost projections ($0.10 per scan) — depends on implementation efficiency
-- Hook integration friction assumptions — needs Claude Code API review
+- **SAST Tool Architecture Patterns** — ESLint, Semgrep, SonarQube design patterns inform component boundaries
+- **Security Audit Methodologies** — CertiK, Deepwatch evidence assessment techniques inform confidence scoring
+- **Claim Verification Domain** — OWASP control validation patterns inform verification strategies
 
 ---
 
+## Summary for Roadmap Creation
+
+**v1.1 is achievable in 2-3 weeks** with a focused scope: Add three lightweight verification components (ClaimMatcher, EvidenceLinker, VerificationEngine), one string-similarity library, and update reporters. No breaking changes to existing pipeline. High confidence in architecture and required features. Main risks are false "verified" verdicts and evidence linking brittleness; prevention strategies well-documented.
+
+**Critical success factor:** Validate on real code. Build contradiction maps covering 80%+ of actual claim types. Ensure <10% false positive rate on contradictions. Get user feedback from v1.1 before committing to Phase 1.2+.
+
+**Ready for roadmap:** All research complete. Architecture research has produced explicit component boundaries and data models. Feature research has prioritized must-have vs. defer. Pitfall research has provided phase-specific warning signs and prevention. Stack is stable (one library addition). Confidence is HIGH across all areas except specific thresholds (which will be tuned during implementation).
+
 *Research completed: 2026-02-16*
-*Research status: Ready for roadmap phase planning*
-*Next step: gsd-roadmapper consumes this SUMMARY.md to structure phases and define requirements*
+*Ready for roadmap: yes*
