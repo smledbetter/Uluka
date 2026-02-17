@@ -76,10 +76,11 @@ Plans:
   2. Package includes TypeScript type declarations for programmatic usage
   3. Published package excludes source, tests, and dev artifacts (clean install under 3MB)
   4. README documents all CLI commands including --llm flag, .ulukarc format, and API key setup
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 07-01: TBD
+- [ ] 07-01-PLAN.md — Package configuration and distribution files
+- [ ] 07-02-PLAN.md — Documentation and publication validation
 
 ## Progress
 
@@ -94,4 +95,4 @@ Phases execute in numeric order: 5 → 6 → 7
 | 4. Enhanced Verification Reporting | v1.1 | 3/3 | Complete | 2026-02-17 |
 | 5. Configuration System | v1.2 | 0/2 | Not started | - |
 | 6. LLM Verifier Integration | v1.2 | 0/3 | Not started | - |
-| 7. npm Distribution & Release | v1.2 | 0/1 | Not started | - |
+| 7. npm Distribution & Release | v1.2 | 0/2 | Not started | - |
