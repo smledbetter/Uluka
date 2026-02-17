@@ -31,3 +31,22 @@
 
 ---
 
+
+## v1.2 LLM-Powered Verification + Distribution (Shipped: 2026-02-17)
+
+**Phases completed:** 3 phases, 7 plans, ~25 tasks
+**Git range:** chore(05-01) → docs(07-02) | 44 files changed, 7,784 insertions
+**LOC:** 4,574 TypeScript (up from 4,452)
+
+**Key accomplishments:**
+- Built .ulukarc configuration system with YAML/JSON support, Zod validation, precedence resolution (CLI > env > file > defaults), and Levenshtein-based typo suggestions
+- Created interactive `uluka init` wizard and `uluka config validate` command for quick setup
+- Implemented LLMVerifier plugin with Claude API structured outputs, Zod validation, Promise.race() timeout, and async BaseVerifier support
+- Integrated --llm opt-in flag with fail-fast API key validation and conditional LLMVerifier registration in VerifierRegistry
+- Added LLM supplemental insights storage with separate display in terminal (verbose mode) and JSON reporters
+- Packaged for npm distribution — .npmignore, TypeScript declarations, programmatic API exports (81.8KB package, 185 files)
+- Created comprehensive README (469 lines) with CLI commands, LLM setup, .ulukarc format, and MIT License
+- All 15/15 v1.2 requirements satisfied, UAT passed 8/8
+
+---
+

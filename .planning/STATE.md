@@ -10,7 +10,7 @@
 **Milestone:** v1.2 LLM-Powered Verification + Distribution (COMPLETE)
 **Phase:** 7 of 7 (npm Distribution & Release)
 **Plan:** 2 of 2 in current phase
-**Status:** Milestone complete
+**Status:** v1.2 milestone complete
 **Last activity:** 2026-02-17 — Completed plan 07-02 (Documentation and Publication Validation)
 
 Progress: [████████████████████] 18/18 plans (100%)
@@ -22,7 +22,7 @@ Progress: [████████████████████] 18/18 p
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** All phases complete — ready for npm publication
+**Current focus:** All milestones shipped — planning next milestone
 
 ---
 

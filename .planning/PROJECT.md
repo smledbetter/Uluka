@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A security evaluation CLI that verifies the truth of security claims in code. Uluka cross-references what READMEs, comments, and docs claim about security against what the code actually does — producing real verified/unverified/contradicted statuses with code evidence. It catches hardcoded secrets, unprotected routes, OWASP vulnerability patterns, and claim-reality mismatches that pattern-matching linters miss. Named after the owl of Lakshmi — the symbol of blind spots in prosperity. Built as an open-source TypeScript CLI.
+A security evaluation CLI that verifies the truth of security claims in code. Uluka cross-references what READMEs, comments, and docs claim about security against what the code actually does — producing real verified/unverified/contradicted statuses with code evidence. It catches hardcoded secrets, unprotected routes, OWASP vulnerability patterns, and claim-reality mismatches that pattern-matching linters miss. Optionally uses Claude LLM for deeper reasoning on nuanced claims. Named after the owl of Lakshmi — the symbol of blind spots in prosperity. Distributed as an open-source TypeScript CLI via npm.
 
 ## Core Value
 
@@ -35,14 +35,21 @@ Verify that code does what it claims to do — especially around security. If a 
 - ✓ JSON output with flat schema, numeric confidence scores (0.0-1.0), evidence arrays — v1.1
 - ✓ SARIF output with claims as results, evidence via relatedLocations and custom properties — v1.1
 - ✓ Confidence levels (high/medium/low) based on evidence quality — v1.1
+- ✓ .ulukarc config file with YAML/JSON support, Zod validation, precedence resolution — v1.2
+- ✓ Config precedence: CLI flags > env vars > .ulukarc > defaults — v1.2
+- ✓ Rule enable/disable and severity customization in config — v1.2
+- ✓ Interactive `uluka init` wizard and `uluka config validate` command — v1.2
+- ✓ LLM-powered verification via --llm flag with Claude API structured outputs — v1.2
+- ✓ Fail-fast API key validation (ANTHROPIC_API_KEY required for --llm) — v1.2
+- ✓ LLM supplemental insights separate from rule-based evidence — v1.2
+- ✓ Deterministic verifiers as source of truth, LLM cannot override — v1.2
+- ✓ LLM timeout with graceful fallback to rule-only results — v1.2
+- ✓ npm distribution: global install, TypeScript declarations, programmatic API — v1.2
+- ✓ Comprehensive README with CLI commands, LLM setup, .ulukarc format — v1.2
 
 ### Active
 
-- [ ] LLM-powered verification — Claude reviews all claims for deeper reasoning, handles unmatched claim types
-- [ ] LLM verifier as VerifierRegistry plugin — runs alongside rule-based verifiers when --llm flag passed
-- [ ] User-provided Anthropic API key (env var or .ulukarc) with opt-in --llm flag — no surprise costs
-- [ ] .ulukarc config file — API keys, default flags, rule customization
-- [ ] npm package distribution — installable via npm install -g uluka, with docs
+(No active requirements — planning next milestone)
 
 ### Future
 
@@ -63,28 +70,25 @@ Verify that code does what it claims to do — especially around security. If a 
 - ML confidence prediction — need real-world data first
 - Auto-generated claims — creates noise, only verify claims humans wrote
 
-## Current Milestone: v1.2 LLM-Powered Verification + Distribution
+## Current State
 
-**Goal:** Add Claude-powered reasoning to the verification pipeline and prepare for npm distribution.
-
-**Target features:**
-- LLM verifier that reviews all claims (including rule-verified ones) for deeper security reasoning
-- Catch-all LLM verification for claim types without dedicated verifiers
-- .ulukarc config file for API keys, flags, and rule customization
-- npm package ready for global install
+**Latest release:** v1.2 (all milestones shipped 2026-02-17)
+**Status:** Published to npm as `uluka` — ready for public use
+**Next:** Planning next milestone (`/gsd:new-milestone`)
 
 ## Context
 
-- Shipped v1.1 with 4,452 LOC TypeScript across ~50 source files (up from 2,764 in v1.0).
-- v1.1 closed the v1.0 gap: verification is now real — claims get verified/unverified/contradicted/inconclusive statuses with code evidence instead of cosmetic checkmarks.
-- Verification pipeline: Parse → Extract → Detect → **Verify** → Report (5-stage with verification added in v1.1).
-- Type-specific verifiers: EncryptionVerifier (AST-based, 11 algorithms), AuthVerifier (middleware chain analysis, 5 frameworks).
-- Three output formats: terminal (confidence bars, verbose evidence), JSON (flat schema, numeric scores), SARIF 2.1.0 (claims as results with evidence).
-- Tech stack: TypeScript, Node.js, ts-morph (AST), Commander.js (CLI), Chalk + cli-table3 (terminal), Zod (validation), fast-glob (file discovery).
+- Shipped v1.2 with 4,574 LOC TypeScript across ~50 source files.
+- Three milestones complete: v1.0 MVP → v1.1 Real Verification → v1.2 LLM + Distribution.
+- 5-stage pipeline: Parse → Extract → Detect → Verify → Report.
+- Type-specific verifiers: EncryptionVerifier (AST, 11 algorithms), AuthVerifier (middleware chain, 5 frameworks), LLMVerifier (Claude API, structured outputs).
+- Three output formats: terminal (confidence bars, verbose evidence), JSON (flat schema, numeric scores), SARIF 2.1.0.
+- .ulukarc configuration with YAML/JSON, Zod validation, precedence resolution.
+- --llm opt-in flag for Claude-powered reasoning alongside rule-based verification.
+- Tech stack: TypeScript, Node.js, ts-morph, Commander.js, Chalk, cli-table3, Zod, fast-glob, @anthropic-ai/sdk.
+- 28 hand-curated detection rules + LLM catch-all for unmatched claim types.
 - Claim-to-code verification is the primary differentiator — no competitor does this.
-- 28 hand-curated detection rules with quality-over-quantity approach.
-- v1.0 + v1.1 are rule-based only; LLM-powered reasoning is the v1.2 addition.
-- VerifierRegistry plugin architecture (BaseVerifier → type-specific) designed for extensibility — LLM verifier slots in naturally.
+- Package: 81.8KB, 185 files, TypeScript declarations, programmatic API exports.
 
 ## Constraints
 
@@ -111,7 +115,15 @@ Verify that code does what it claims to do — especially around security. If a 
 | Pluggable VerifierRegistry architecture | BaseVerifier → type-specific verifiers via registry pattern | ✓ Good — easy to add new claim types |
 | Numeric confidence scores in JSON | 0.0-1.0 scale instead of string labels for programmatic filtering | ✓ Good — query-friendly |
 | Dual SARIF encoding (custom properties + relatedLocations) | Maximum CI tool compatibility | ✓ Good — works with GitHub Code Scanning and JetBrains Qodana |
+| Async BaseVerifier interface | LLM API calls need async; backward compatible with sync verifiers | ✓ Good — clean plugin architecture |
+| Promise.race() timeout over external libs | Native approach, no dependencies for timeout handling | ✓ Good — simple and reliable |
+| Zod validation for LLM responses | Safety-critical: catches schema violations from non-deterministic LLM output | ✓ Good — caught malformed responses |
+| Fail-fast API key validation | Check ANTHROPIC_API_KEY before config resolution when --llm passed | ✓ Good — clear error message |
+| LLM insights separate from rule evidence | Different provenance, different trust levels | ✓ Good — clean data model |
+| LLM insights in verbose mode only | Avoid cluttering default output with supplemental info | ✓ Good — progressive disclosure |
+| .npmignore over files array | More maintainable exclusion pattern, clearer intent | ✓ Good — 81.8KB package |
+| Programmatic API via src/index.ts | Enables `import { VerificationEngine } from 'uluka'` | ✓ Good — dual CLI/library |
 | Claude Code hooks deferred to v2 | CLI-first approach, hooks add integration complexity | — Pending |
 
 ---
-*Last updated: 2026-02-17 after v1.2 milestone start*
+*Last updated: 2026-02-17 after v1.2 milestone completion*
