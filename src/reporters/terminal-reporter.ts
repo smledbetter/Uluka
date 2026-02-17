@@ -153,7 +153,8 @@ export function renderFindings(findings: Finding[], verbose: boolean): void {
  */
 export function renderClaimVerification(
   verifiedClaims: VerifiedClaim[],
-  orphanFindings: Finding[]
+  orphanFindings: Finding[],
+  options?: { verbose?: boolean; quiet?: boolean }
 ): void {
   console.log('');
   console.log(chalk.bold.cyan('╔══════════════════════════════════════════════════════════╗'));
@@ -225,24 +226,34 @@ export function renderClaimVerification(
     console.log(`${icon} ${confidenceBar} ${testBadge}${vc.claim.text}`);
     console.log(`   ${chalk.dim(`[${vc.confidence} confidence]`)} ${vc.explanation}`);
 
-    // Show contradicting evidence
+    // Show contradicting evidence (ALWAYS for contradicted claims, regardless of verbose)
     if (vc.contradictingFindings.length > 0) {
-      console.log(chalk.red(`   Contradicted by ${vc.contradictingFindings.length} finding(s):`));
-      for (const finding of vc.contradictingFindings.slice(0, 2)) {
-        console.log(chalk.dim(`     ${finding.file}:${finding.line} — ${finding.description}`));
-      }
-      if (vc.contradictingFindings.length > 2) {
-        console.log(chalk.dim(`     (+${vc.contradictingFindings.length - 2} more)`));
-      }
+      const finding = vc.contradictingFindings[0];
+      console.log(chalk.dim(`   ${finding.file}:${finding.line}`));
+      // Truncate matched text to 60 characters
+      const snippet = finding.matchedText ? finding.matchedText.trim().substring(0, 60) : finding.description;
+      console.log(chalk.dim(`   ${snippet}`));
     }
 
-    // Show supporting evidence (for verified claims)
-    if (vc.relatedCodeLocations.length > 0 && vc.status === 'verified') {
-      const loc = vc.relatedCodeLocations[0];
-      console.log(chalk.dim(`   Evidence: ${loc.file}:${loc.line}`));
-      console.log(chalk.dim(`     ${loc.context.substring(0, 80)}`));
-      if (vc.relatedCodeLocations.length > 1) {
-        console.log(chalk.dim(`     (+${vc.relatedCodeLocations.length - 1} more locations)`));
+    // Show supporting evidence (ONLY in verbose mode for verified claims)
+    if (options?.verbose && vc.status === 'verified') {
+      if (vc.relatedCodeLocations.length > 0) {
+        // Show max 2 evidence locations
+        const locations = vc.relatedCodeLocations.slice(0, 2);
+        for (const loc of locations) {
+          console.log(chalk.dim(`   ${loc.file}:${loc.line}`));
+          // Truncate context to 60 characters
+          const snippet = loc.context.trim().substring(0, 60);
+          console.log(chalk.dim(`   ${snippet}`));
+        }
+      } else if (vc.supportingFindings.length > 0) {
+        // Fallback to supporting findings if no code locations
+        const findings = vc.supportingFindings.slice(0, 2);
+        for (const finding of findings) {
+          console.log(chalk.dim(`   ${finding.file}:${finding.line}`));
+          const snippet = finding.matchedText ? finding.matchedText.trim().substring(0, 60) : finding.description;
+          console.log(chalk.dim(`   ${snippet}`));
+        }
       }
     }
 
