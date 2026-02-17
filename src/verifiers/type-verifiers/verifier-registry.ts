@@ -1,8 +1,10 @@
 import type { Claim, CodeLocation } from '../../types/claim.js';
 import type { Finding } from '../../detectors/types.js';
+import type { UlukaConfig } from '../../types/config.js';
 import { BaseVerifier, TypeSpecificEvidence } from './base-verifier.js';
 import { EncryptionVerifier } from './encryption-verifier.js';
 import { AuthVerifier } from './auth-verifier.js';
+import { LLMVerifier } from './llm-verifier.js';
 
 /**
  * Registry for type-specific verifiers
@@ -12,13 +14,22 @@ import { AuthVerifier } from './auth-verifier.js';
  */
 export class VerifierRegistry {
   private verifiers: BaseVerifier[];
+  private llmVerifier: LLMVerifier | null = null;
 
-  constructor() {
+  constructor(config?: UlukaConfig) {
     // Register type-specific verifiers
     this.verifiers = [
       new EncryptionVerifier(),
       new AuthVerifier(),
     ];
+
+    // Conditionally register LLM verifier if enabled
+    if (config?.llm?.enabled && process.env.ANTHROPIC_API_KEY) {
+      const timeoutMs = config.llm.timeout || 30000;
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      this.llmVerifier = new LLMVerifier(apiKey, timeoutMs);
+      this.verifiers.push(this.llmVerifier);
+    }
   }
 
   /**
@@ -51,5 +62,13 @@ export class VerifierRegistry {
     }
 
     return await verifier.linkEvidence(claim, claimLocations, allFindings, sourceCode);
+  }
+
+  /**
+   * Get LLM verifier for supplemental analysis (if registered)
+   * Used by ClaimVerifier to get LLM insights separately from rule-based verification
+   */
+  getLLMVerifier(): LLMVerifier | null {
+    return this.llmVerifier;
   }
 }
