@@ -115,9 +115,21 @@ export async function runPipeline(
 
   // Stage 2.5: Import external SARIF findings
   const importedFindings: ImportedFinding[] = [];
-  if (options?.importPaths?.length) {
-    const importer = new SarifImporter(absolutePath);
-    for (const importPath of options.importPaths) {
+
+  // Combine CLI --import paths with config.integrations.imports
+  const importPaths = [...(options?.importPaths || [])];
+  if (config?.integrations?.imports) {
+    for (const imp of config.integrations.imports) {
+      importPaths.push(resolve(absolutePath, imp.path));
+    }
+  }
+
+  if (importPaths.length > 0) {
+    const importer = new SarifImporter(
+      absolutePath,
+      config?.integrations?.trustedSources,
+    );
+    for (const importPath of importPaths) {
       if (importPath === "-") {
         const stdinData = await readStdin();
         importedFindings.push(...importer.importFromString(stdinData, "stdin"));
