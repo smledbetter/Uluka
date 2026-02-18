@@ -75,36 +75,36 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| HOOK-01 | — | Pending |
-| HOOK-02 | — | Pending |
-| HOOK-03 | — | Pending |
-| HOOK-04 | — | Pending |
-| HOOK-05 | — | Pending |
-| PYTH-01 | — | Pending |
-| PYTH-02 | — | Pending |
-| PYTH-03 | — | Pending |
-| PYTH-04 | — | Pending |
-| PYTH-05 | — | Pending |
-| FLOW-01 | — | Pending |
-| FLOW-02 | — | Pending |
-| FLOW-03 | — | Pending |
-| FLOW-04 | — | Pending |
-| FLOW-05 | — | Pending |
-| PERF-01 | — | Pending |
-| PERF-02 | — | Pending |
-| PERF-03 | — | Pending |
-| PERF-04 | — | Pending |
-| PERF-05 | — | Pending |
-| VERF-03 | — | Pending |
-| VERF-04 | — | Pending |
-| DISC-06 | — | Pending |
-| DISC-07 | — | Pending |
+| PYTH-01 | Phase 13 | Pending |
+| PYTH-02 | Phase 13 | Pending |
+| PYTH-03 | Phase 13 | Pending |
+| PYTH-04 | Phase 13 | Pending |
+| PYTH-05 | Phase 13 | Pending |
+| VERF-03 | Phase 14 | Pending |
+| VERF-04 | Phase 14 | Pending |
+| DISC-06 | Phase 14 | Pending |
+| DISC-07 | Phase 14 | Pending |
+| FLOW-01 | Phase 15 | Pending |
+| FLOW-02 | Phase 15 | Pending |
+| FLOW-03 | Phase 15 | Pending |
+| FLOW-04 | Phase 15 | Pending |
+| FLOW-05 | Phase 15 | Pending |
+| PERF-01 | Phase 16 | Pending |
+| PERF-02 | Phase 16 | Pending |
+| PERF-03 | Phase 16 | Pending |
+| PERF-04 | Phase 16 | Pending |
+| PERF-05 | Phase 16 | Pending |
+| HOOK-01 | Phase 17 | Pending |
+| HOOK-02 | Phase 17 | Pending |
+| HOOK-03 | Phase 17 | Pending |
+| HOOK-04 | Phase 17 | Pending |
+| HOOK-05 | Phase 17 | Pending |
 
 **Coverage:**
 - v2.1 requirements: 24 total
-- Mapped to phases: 0
-- Unmapped: 24
+- Mapped to phases: 24
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-17*
-*Last updated: 2026-02-17 after initial definition*
+*Last updated: 2026-02-17 after roadmap creation (24/24 mapped)*
