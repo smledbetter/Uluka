@@ -7,11 +7,11 @@
 
 ## Current Position
 
-**Milestone:** v2.1 (not yet defined)
-**Phase:** —
+**Milestone:** v2.1 Deep Analysis + Ecosystem Integration
+**Phase:** Not started (defining requirements)
 **Plan:** —
-**Status:** v2.0 archived — ready for `/gsd:new-milestone`
-**Last activity:** 2026-02-17 — v2.0 milestone archived
+**Status:** Defining requirements
+**Last activity:** 2026-02-17 — Milestone v2.1 started
 
 ---
 
@@ -20,7 +20,7 @@
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** v2.1 — planning next milestone
+**Current focus:** v2.1 — deep analysis, new verifiers, ecosystem integration
 
 ---
 
@@ -117,8 +117,8 @@ None.
 ## Session Continuity
 
 **Last session:** 2026-02-17
-Stopped at: v2.0 milestone archived
-Resume: Run `/gsd:new-milestone` to define v2.1.
+Stopped at: v2.1 milestone started, defining requirements
+Resume: Continue requirements definition and roadmap creation.
 
 ---
 

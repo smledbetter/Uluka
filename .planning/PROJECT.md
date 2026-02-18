@@ -66,14 +66,23 @@ Verify that code does what it claims to do — especially around security. If a 
 
 ### Active
 
-(No active milestone — run `/gsd:new-milestone` to define v2.1)
+## Current Milestone: v2.1 Deep Analysis + Ecosystem Integration
+
+**Goal:** Expand Uluka's analysis depth (cross-file data flow, Python AST, incremental caching), add new verifiers (RBAC, rate limiting), and integrate with Claude Code hooks and OpenAPI specs.
+
+**Target features:**
+- Claude Code hook integration — post-tool-use, pre-commit, and on-demand triggers
+- Python AST-based analysis replacing regex-only detection
+- Cross-file data flow analysis for tracking tainted inputs across modules
+- Incremental analysis with caching for large codebases
+- Authorization/RBAC verifier for role-based access control claims
+- Rate limiting verifier for throttling/DDoS protection claims
+- OpenAPI spec extraction for API-level claim discovery
+- Coverage reporting with --suggest flag for uncovered code areas
 
 ### Future
 
-- [ ] Claude Code hook integration — post-tool-use, pre-commit, and on-demand triggers
-- [ ] Python AST-based analysis (regex-only in v1.0)
-- [ ] Cross-file data flow analysis
-- [ ] Incremental analysis with caching
+(All items moved to v2.1 active scope)
 
 ### Out of Scope
 
@@ -90,8 +99,8 @@ Verify that code does what it claims to do — especially around security. If a 
 ## Current State
 
 **Latest release:** v2.0 (shipped 2026-02-17)
-**Status:** v2.0 complete — planning v2.1
-**Next:** Define requirements and roadmap for v2.1
+**Status:** v2.1 milestone started — defining requirements and roadmap
+**Next:** Research → Requirements → Roadmap → Execute
 
 ## Context
 
@@ -153,4 +162,4 @@ Verify that code does what it claims to do — especially around security. If a 
 | Auto-discovery gated behind config.discovery.enabled | Defaults to enabled, but configurable for users who want explicit-only | ✓ Good — progressive disclosure |
 
 ---
-*Last updated: 2026-02-17 after v2.0 milestone completion*
+*Last updated: 2026-02-17 after v2.1 milestone start*
