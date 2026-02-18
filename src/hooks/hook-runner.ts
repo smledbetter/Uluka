@@ -5,10 +5,10 @@
  * for consumption by hook scripts that cannot rely on terminal formatting.
  */
 
-import { resolve, relative } from 'path';
-import { existsSync } from 'fs';
-import { runPipeline } from '../core/pipeline.js';
-import type { Finding } from '../detectors/types.js';
+import { resolve } from "path";
+import { existsSync } from "fs";
+import { runPipeline } from "../core/pipeline.js";
+import type { Finding } from "../detectors/types.js";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -70,7 +70,10 @@ export function validateFilePaths(
     const resolvedFile = resolve(resolvedRoot, file);
 
     // Guard against path traversal
-    if (!resolvedFile.startsWith(resolvedRoot + '/') && resolvedFile !== resolvedRoot) {
+    if (
+      !resolvedFile.startsWith(resolvedRoot + "/") &&
+      resolvedFile !== resolvedRoot
+    ) {
       warnings.push(`Rejected: path outside project root: ${file}`);
       continue;
     }
@@ -95,7 +98,7 @@ export function validateFilePaths(
 const ANSI_RE = /\x1b\[[0-9;]*m/g;
 
 function stripAnsi(value: string): string {
-  return value.replace(ANSI_RE, '');
+  return value.replace(ANSI_RE, "");
 }
 
 // ---------------------------------------------------------------------------
@@ -127,7 +130,9 @@ function toHookFinding(finding: Finding): HookFinding {
  * cross-file analysis fidelity), but findings are filtered to only those
  * originating from the specified files.
  */
-export async function runHookScan(options: HookScanOptions): Promise<HookOutput> {
+export async function runHookScan(
+  options: HookScanOptions,
+): Promise<HookOutput> {
   const projectPath = resolve(options.projectPath);
   const allWarnings: string[] = [];
 
@@ -179,10 +184,14 @@ export async function runHookScan(options: HookScanOptions): Promise<HookOutput>
   const hookFindings: HookFinding[] = findings.map(toHookFinding);
 
   // Compute summary counts
-  const criticalCount = hookFindings.filter((f) => f.severity === 'critical').length;
-  const highCount = hookFindings.filter((f) => f.severity === 'high').length;
-  const mediumCount = hookFindings.filter((f) => f.severity === 'medium').length;
-  const lowCount = hookFindings.filter((f) => f.severity === 'low').length;
+  const criticalCount = hookFindings.filter(
+    (f) => f.severity === "critical",
+  ).length;
+  const highCount = hookFindings.filter((f) => f.severity === "high").length;
+  const mediumCount = hookFindings.filter(
+    (f) => f.severity === "medium",
+  ).length;
+  const lowCount = hookFindings.filter((f) => f.severity === "low").length;
 
   // filesScanned: when scoped to files, report the number of valid target files;
   // otherwise use the pipeline's discovered file list.
