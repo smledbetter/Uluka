@@ -50,7 +50,7 @@
 
 - [x] **Phase 13: Python AST Analysis** — Replace regex-only Python detection with AST-based analysis (completed 2026-02-18)
 - [x] **Phase 14: Verifier & Discovery Expansion** — RBAC verifier, rate limiting verifier, OpenAPI extraction, coverage reporting (completed 2026-02-18)
-- [ ] **Phase 15: Cross-File Data Flow Analysis** — Tainted input tracking across module boundaries
+- [x] **Phase 15: Cross-File Data Flow Analysis** — Tainted input tracking across module boundaries (completed 2026-02-18)
 - [ ] **Phase 16: Incremental Analysis with Caching** — Content-hash caching for large codebases
 - [ ] **Phase 17: Claude Code Hook Integration** — Post-tool-use, pre-commit, and on-demand hooks
 - [ ] **Phase 18: Hardening & v2.1 Release** — Security review, regression tests, npm publish
@@ -90,7 +90,7 @@
 2. Data flow follows TS/JS import/export and CommonJS require() across files
 3. Route handler passing input through validated schema (Zod, Pydantic) does not produce taint finding
 4. Data flow results included in verification evidence alongside other verifier output
-**Plans:** TBD
+**Plans:** 1/0 plans complete
 
 ### Phase 16: Incremental Analysis with Caching
 **Goal:** Users can run Uluka on large codebases without full re-analysis on every run
@@ -144,7 +144,7 @@
 | 12. Hardening & Release | v2.0 | 2/2 | Complete | 2026-02-17 |
 | 13. Python AST Analysis | v2.1 | Complete    | 2026-02-18 | — |
 | 14. Verifier & Discovery Expansion | v2.1 | Complete    | 2026-02-18 | — |
-| 15. Cross-File Data Flow Analysis | v2.1 | 0/TBD | Not started | — |
+| 15. Cross-File Data Flow Analysis | v2.1 | Complete    | 2026-02-18 | 2026-02-18 |
 | 16. Incremental Analysis with Caching | v2.1 | 0/TBD | Not started | — |
 | 17. Claude Code Hook Integration | v2.1 | 0/TBD | Not started | — |
 | 18. Hardening & v2.1 Release | v2.1 | 0/TBD | Not started | — |
