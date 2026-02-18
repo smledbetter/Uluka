@@ -182,3 +182,44 @@ When the orchestrator runs plan tasks inline, it follows the PLAN.md task instru
 ### Recommendation
 
 Option 3 is most robust — bookkeeping shouldn't depend on *how* a plan was executed. The orchestrator already knows which plan completed and can run the state updates itself.
+
+---
+
+## Issue 4: Brownfield Researchers Produce Stale Milestone Research
+
+### Problem
+
+When spawning 4 parallel `gsd-project-researcher` agents for a new milestone (v2.1) in a brownfield project, all 4 researchers wrote research about a **previous milestone** (v1.2) instead of the target milestone (v2.1). The research files (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md) were overwritten with v1.2 content despite the prompt explicitly saying "v2.1 features" and listing the 8 target features.
+
+### Why It Happens
+
+1. **Stale research files in `.planning/research/`** — The directory already contained STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md from v1.2 research (plus versioned files like STACK-v1.2.md, SUMMARY-v1.1.md, etc.). The haiku-model researchers read the existing files, got anchored on v1.2 context, and produced v1.2-focused output.
+
+2. **No research directory cleanup between milestones** — The `new-milestone` workflow creates `.planning/research/` but doesn't clean old research files. Previous milestones' research accumulates and confuses new researchers.
+
+3. **Haiku model susceptibility** — Budget-profile researchers use haiku, which is more susceptible to context anchoring than opus/sonnet. The existing file content outweighed the prompt instructions.
+
+### Impact
+
+- All 4 researcher agents wasted tokens producing wrong-milestone content
+- Research phase had to be skipped entirely and requirements defined without research
+- Lost ~30K+ tokens across 4 agents on useless output
+
+### Possible Solutions
+
+1. **Clean research directory before new milestone research** — The `new-milestone` workflow should archive old research files (e.g., move to `research/v2.0/`) before spawning researchers.
+
+2. **Version-prefix research files** — Use `STACK-v2.1.md` instead of `STACK.md` so researchers don't read/overwrite old content.
+
+3. **Stronger prompt anchoring** — Include "IMPORTANT: You are researching v2.1, NOT any previous version" in researcher prompts and add negative examples.
+
+4. **Research file validation** — After researchers complete, validate that output files reference the correct milestone version before proceeding to synthesis.
+
+### Recommendation
+
+Option 1 (clean directory) is simplest. The `new-milestone` workflow at Step 8 should:
+```bash
+mkdir -p .planning/research/archive
+mv .planning/research/*.md .planning/research/archive/ 2>/dev/null
+```
+This prevents context pollution while preserving old research for reference.
