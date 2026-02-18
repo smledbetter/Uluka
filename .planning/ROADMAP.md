@@ -51,7 +51,7 @@
 - [x] **Phase 13: Python AST Analysis** — Replace regex-only Python detection with AST-based analysis (completed 2026-02-18)
 - [x] **Phase 14: Verifier & Discovery Expansion** — RBAC verifier, rate limiting verifier, OpenAPI extraction, coverage reporting (completed 2026-02-18)
 - [x] **Phase 15: Cross-File Data Flow Analysis** — Tainted input tracking across module boundaries (completed 2026-02-18)
-- [ ] **Phase 16: Incremental Analysis with Caching** — Content-hash caching for large codebases
+- [x] **Phase 16: Incremental Analysis with Caching** — Content-hash caching for large codebases (completed 2026-02-18)
 - [ ] **Phase 17: Claude Code Hook Integration** — Post-tool-use, pre-commit, and on-demand hooks
 - [ ] **Phase 18: Hardening & v2.1 Release** — Security review, regression tests, npm publish
 
@@ -101,7 +101,7 @@
 2. Cache invalidated per-file by content hash (not timestamp)
 3. User runs `uluka cache clear` and cache directory is removed
 4. Cache location configurable in .ulukarc
-**Plans:** TBD
+**Plans:** 1/0 plans complete
 
 ### Phase 17: Claude Code Hook Integration
 **Goal:** Users can configure Uluka to fire automatically within Claude Code workflows
@@ -145,7 +145,7 @@
 | 13. Python AST Analysis | v2.1 | Complete    | 2026-02-18 | — |
 | 14. Verifier & Discovery Expansion | v2.1 | Complete    | 2026-02-18 | — |
 | 15. Cross-File Data Flow Analysis | v2.1 | Complete    | 2026-02-18 | 2026-02-18 |
-| 16. Incremental Analysis with Caching | v2.1 | 0/TBD | Not started | — |
+| 16. Incremental Analysis with Caching | v2.1 | Complete    | 2026-02-18 | 2026-02-18 |
 | 17. Claude Code Hook Integration | v2.1 | 0/TBD | Not started | — |
 | 18. Hardening & v2.1 Release | v2.1 | 0/TBD | Not started | — |
 
