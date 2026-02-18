@@ -34,6 +34,8 @@ interface VerifyOptions {
   importOnly?: boolean;
   minConfidence?: string;
   suggest?: boolean;
+  incremental?: boolean;
+  cacheDir?: string;
 }
 
 /**
@@ -160,6 +162,12 @@ export async function verifyCommand(
     }
     if (options.importOnly) {
       pipelineOptions.importOnly = true;
+    }
+    if (options.incremental) {
+      pipelineOptions.incremental = true;
+    }
+    if (options.cacheDir) {
+      pipelineOptions.cacheDir = options.cacheDir;
     }
 
     const context = await runPipeline(absolutePath, config, pipelineOptions);

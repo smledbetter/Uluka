@@ -33,6 +33,8 @@ interface ScanOptions {
   severity?: string;
   import?: string[];
   minConfidence?: string;
+  incremental?: boolean;
+  cacheDir?: string;
 }
 
 export async function scanCommand(
@@ -84,6 +86,12 @@ export async function scanCommand(
     const pipelineOptions: PipelineOptions = {};
     if (options.import?.length) {
       pipelineOptions.importPaths = options.import;
+    }
+    if (options.incremental) {
+      pipelineOptions.incremental = true;
+    }
+    if (options.cacheDir) {
+      pipelineOptions.cacheDir = options.cacheDir;
     }
 
     const context = await runPipeline(absolutePath, config, pipelineOptions);

@@ -7,6 +7,7 @@ import { scanCommand } from "./commands/scan.js";
 import { verifyCommand } from "./commands/verify.js";
 import { initCommand } from "./commands/init.js";
 import { configCommand } from "./commands/config.js";
+import { cacheCommand } from "./commands/cache.js";
 
 const program = new Command();
 
@@ -49,6 +50,8 @@ program
     "Minimum claim confidence (high|medium|low)",
     "low",
   )
+  .option("--incremental", "Use cached results for unchanged files")
+  .option("--cache-dir <path>", "Custom cache directory path")
   .action(scanCommand);
 
 // Register verify command
@@ -89,6 +92,8 @@ program
     "--suggest",
     "Show coverage suggestions for uncovered security-relevant code",
   )
+  .option("--incremental", "Use cached results for unchanged files")
+  .option("--cache-dir <path>", "Custom cache directory path")
   .action(verifyCommand);
 
 // Register init command
@@ -102,6 +107,9 @@ program
 
 // Register config command with subcommands
 program.addCommand(configCommand());
+
+// Register cache command with subcommands
+program.addCommand(cacheCommand());
 
 // Parse CLI arguments
 program.parse(process.argv);
