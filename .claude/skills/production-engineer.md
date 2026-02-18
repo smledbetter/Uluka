@@ -10,7 +10,7 @@ description: Testing strategy, code quality gates, and TDD process. Consult duri
 1. **Red** -- Write a failing test that describes the desired behavior.
 2. **Green** -- Write the minimum code to make the test pass.
 3. **Refactor** -- Clean up while keeping tests green.
-4. **Commit** -- Each red-green-refactor cycle is one atomic commit.
+4. **Commit** -- Each red-green-refactor cycle is one atomic commit when working solo. When delegated to a subagent, test + implementation in one commit is acceptable if tests are written first within the session.
 
 Never write production code without a failing test first. Never refactor while tests are red.
 

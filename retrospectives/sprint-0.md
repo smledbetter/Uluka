@@ -143,6 +143,16 @@ Agents reported writing tests first, but within a single agent session, the "tes
   > You (the architect) should minimize file content reads. Read interfaces and types for prompt accuracy, but do NOT read implementation bodies. Delegate all implementation to subagents.
 ```
 
+**Decision:** Not applied to SPRINT-0.md (one-time doc). Lesson recorded for future sprint templates.
+
+## Change Proposal Outcomes
+
+| Proposal | Skill File | Decision | Applied |
+|----------|-----------|----------|---------|
+| 1 | production-engineer.md | Approved | Yes — TDD commit exception for subagents |
+| 2 | architect.md | Approved | Yes — document when no haiku tasks exist |
+| 3 | SPRINT-0.md | Noted | No — lesson for future sprints, not retroactive edit |
+
 ## Hypothesis Results
 
 | # | Tier | Hypothesis | Result | Evidence | Sprint 1 Action |
