@@ -1,10 +1,11 @@
-import type { Claim, CodeLocation } from '../../types/claim.js';
-import type { Finding } from '../../detectors/types.js';
-import type { UlukaConfig } from '../../types/config.js';
-import { BaseVerifier, TypeSpecificEvidence } from './base-verifier.js';
-import { EncryptionVerifier } from './encryption-verifier.js';
-import { AuthVerifier } from './auth-verifier.js';
-import { LLMVerifier } from './llm-verifier.js';
+import type { Claim, CodeLocation } from "../../types/claim.js";
+import type { Finding } from "../../detectors/types.js";
+import type { UlukaConfig } from "../../types/config.js";
+import { BaseVerifier, TypeSpecificEvidence } from "./base-verifier.js";
+import { EncryptionVerifier } from "./encryption-verifier.js";
+import { AuthVerifier } from "./auth-verifier.js";
+import { InputValidationVerifier } from "./input-validation-verifier.js";
+import { LLMVerifier } from "./llm-verifier.js";
 
 /**
  * Registry for type-specific verifiers
@@ -21,6 +22,7 @@ export class VerifierRegistry {
     this.verifiers = [
       new EncryptionVerifier(),
       new AuthVerifier(),
+      new InputValidationVerifier(),
     ];
 
     // Conditionally register LLM verifier if enabled
@@ -53,7 +55,7 @@ export class VerifierRegistry {
     claim: Claim,
     claimLocations: CodeLocation[],
     allFindings: Finding[],
-    sourceCode: Map<string, string>
+    sourceCode: Map<string, string>,
   ): Promise<TypeSpecificEvidence | null> {
     const verifier = this.findVerifier(claim);
 
@@ -61,7 +63,12 @@ export class VerifierRegistry {
       return null; // No type-specific verifier — use generic Phase 2 logic
     }
 
-    return await verifier.linkEvidence(claim, claimLocations, allFindings, sourceCode);
+    return await verifier.linkEvidence(
+      claim,
+      claimLocations,
+      allFindings,
+      sourceCode,
+    );
   }
 
   /**
