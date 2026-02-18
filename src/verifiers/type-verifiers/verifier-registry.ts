@@ -7,6 +7,7 @@ import { AuthVerifier } from "./auth-verifier.js";
 import { InputValidationVerifier } from "./input-validation-verifier.js";
 import { PythonASTVerifier } from "./python-ast-verifier.js";
 import { RBACVerifier } from "./rbac-verifier.js";
+import { RateLimitingVerifier } from "./rate-limiting-verifier.js";
 import { LLMVerifier } from "./llm-verifier.js";
 
 /**
@@ -26,6 +27,7 @@ export class VerifierRegistry {
     this.verifiers = [
       new PythonASTVerifier(),
       new RBACVerifier(),
+      new RateLimitingVerifier(),
       new EncryptionVerifier(),
       new AuthVerifier(),
       new InputValidationVerifier(),
