@@ -13,6 +13,7 @@ coverage/
 # Development directories
 .planning/
 .claude/
+docs/milestones/
 .vscode/
 .idea/
 .git/
