@@ -50,3 +50,21 @@
 
 ---
 
+
+## v2.0 Ecosystem Complement + Claim Verification Deep Dive (Shipped: 2026-02-17)
+
+**Phases completed:** 5 phases, 12 plans, ~36 tasks
+**Git range:** feat(08-01) → docs(12-02) | 178 files changed, 49,757 insertions
+**LOC:** 8,423 TypeScript (up from 4,574)
+**Tests:** 85 → 157 (+72)
+
+**Key accomplishments:**
+- SARIF 2.1.0 import with security hardening — path traversal protection, size limits, double-encoding detection, LLM prompt sanitization
+- Automatic claim discovery from function names (authenticate, encrypt, validate) and middleware patterns (Express, Fastify)
+- Input validation verifier — Zod, Joi, express-validator pattern detection with route linking
+- Unified multi-tool reporting — source attribution badges, confidence boosting (+0.15 per tool), multi-run SARIF output
+- Confidence filtering via --min-confidence flag and auto-discovery config in .ulukarc
+- Security hardening, regression tests, npm v2.0.0 publish (157 tests passing)
+
+---
+

@@ -47,18 +47,26 @@ Verify that code does what it claims to do — especially around security. If a 
 - ✓ npm distribution: global install, TypeScript declarations, programmatic API — v1.2
 - ✓ Comprehensive README with CLI commands, LLM setup, .ulukarc format — v1.2
 
+- ✓ SARIF 2.1.0 import with schema validation, path traversal protection, size limits, double-encoding detection — v2.0
+- ✓ Stdin SARIF piping for CI/CD pipeline integration — v2.0
+- ✓ LLM prompt sanitization — structured fields only from imported SARIF, no raw text — v2.0
+- ✓ Configurable trusted SARIF tool sources in .ulukarc — v2.0
+- ✓ Automatic claim discovery from function names (authenticate, encrypt, validate, authorize) — v2.0
+- ✓ Middleware chain pattern discovery (Express, Fastify) — v2.0
+- ✓ Auto-discovered claims use lower confidence than explicit @uluka-claim tags — v2.0
+- ✓ Confidence filtering via --min-confidence flag — v2.0
+- ✓ Auto-discovery on/off and confidence threshold configurable in .ulukarc — v2.0
+- ✓ Input validation verifier — Zod, Joi, express-validator pattern detection — v2.0
+- ✓ Source tool attribution in terminal ([semgrep], [uluka]) and JSON (sourceTool field) — v2.0
+- ✓ Multi-run SARIF output with separate runs per tool — v2.0
+- ✓ Confidence boosting when multiple tools report same finding (+0.15 per tool, capped at 1.0) — v2.0
+- ✓ Severity normalization from external tools to Uluka's scale — v2.0
+- ✓ Finding deduplication by (file, line, ruleId) with source tracking — v2.0
+- ✓ Zero-claims messaging guiding users to @uluka-claim tags or auto-discovery — v2.0
+
 ### Active
 
-**Current Milestone: v2.0 — Ecosystem Complement + Claim Verification Deep Dive**
-
-**Goal:** Make Uluka the best complement to Semgrep/CodeQL by integrating with their output, and double down on claim verification as the uncontested core differentiator.
-
-**Target features:**
-- SARIF import — consume Semgrep/CodeQL/Gitleaks output as evidence for claim verification
-- Automatic claim discovery — extract claims from function names, middleware patterns, OpenAPI specs
-- New type-specific verifiers — input validation, authorization/RBAC, rate limiting
-- Unified multi-tool reporting — merged view across Uluka + imported external findings
-- First-run UX improvements — zero-claims messaging, source attribution, frictionless onboarding
+(No active milestone — run `/gsd:new-milestone` to define v2.1)
 
 ### Future
 
@@ -81,23 +89,26 @@ Verify that code does what it claims to do — especially around security. If a 
 
 ## Current State
 
-**Latest release:** v1.2 (shipped 2026-02-17)
-**Status:** v2.0 milestone in progress — Ecosystem Complement + Claim Verification Deep Dive
-**Next:** Define requirements and roadmap for v2.0
+**Latest release:** v2.0 (shipped 2026-02-17)
+**Status:** v2.0 complete — planning v2.1
+**Next:** Define requirements and roadmap for v2.1
 
 ## Context
 
-- Shipped v1.2 with 4,574 LOC TypeScript across ~50 source files.
-- Three milestones complete: v1.0 MVP → v1.1 Real Verification → v1.2 LLM + Distribution.
-- 5-stage pipeline: Parse → Extract → Detect → Verify → Report.
-- Type-specific verifiers: EncryptionVerifier (AST, 11 algorithms), AuthVerifier (middleware chain, 5 frameworks), LLMVerifier (Claude API, structured outputs).
-- Three output formats: terminal (confidence bars, verbose evidence), JSON (flat schema, numeric scores), SARIF 2.1.0.
+- Shipped v2.0 with 8,423 LOC TypeScript, 157 tests passing.
+- Four milestones complete: v1.0 MVP → v1.1 Real Verification → v1.2 LLM + Distribution → v2.0 Ecosystem Complement.
+- 5-stage pipeline: Parse → Extract → Detect → Verify → Report (+ Import stage for SARIF).
+- Type-specific verifiers: EncryptionVerifier (AST, 11 algorithms), AuthVerifier (middleware chain, 5 frameworks), InputValidationVerifier (Zod, Joi, express-validator), LLMVerifier (Claude API, structured outputs).
+- SARIF import: consume Semgrep/CodeQL/Gitleaks output with security hardening (path traversal, size limits, double-encoding detection).
+- Automatic claim discovery: function name patterns + middleware chain analysis, configurable via .ulukarc.
+- Unified reporting: source attribution, confidence boosting across tools, multi-run SARIF output.
+- Three output formats: terminal (confidence bars, source badges), JSON (flat schema, sourceTool field), SARIF 2.1.0 (multi-run).
 - .ulukarc configuration with YAML/JSON, Zod validation, precedence resolution.
 - --llm opt-in flag for Claude-powered reasoning alongside rule-based verification.
 - Tech stack: TypeScript, Node.js, ts-morph, Commander.js, Chalk, cli-table3, Zod, fast-glob, @anthropic-ai/sdk.
 - 28 hand-curated detection rules + LLM catch-all for unmatched claim types.
 - Claim-to-code verification is the primary differentiator — no competitor does this.
-- Package: 81.8KB, 185 files, TypeScript declarations, programmatic API exports.
+- npm package published as v2.0.0.
 
 ## Constraints
 
@@ -132,10 +143,14 @@ Verify that code does what it claims to do — especially around security. If a 
 | LLM insights in verbose mode only | Avoid cluttering default output with supplemental info | ✓ Good — progressive disclosure |
 | .npmignore over files array | More maintainable exclusion pattern, clearer intent | ✓ Good — 81.8KB package |
 | Programmatic API via src/index.ts | Enables `import { VerificationEngine } from 'uluka'` | ✓ Good — dual CLI/library |
-| Claude Code hooks deferred to v2 | CLI-first approach, hooks add integration complexity | — Pending |
-| Complement Semgrep/CodeQL, don't compete | Uluka's 28 rules overlap with mature tools (2000+ rules); claim verification is uncontested | — Pending |
-| Keep built-in rules as zero-config fallback | Users without Semgrep/CodeQL still get value; import when available | — Pending |
-| Automatic claim discovery over manual-only | Adoption bottleneck: nobody writes @uluka-claim tags without seeing value first | — Pending |
+| Claude Code hooks deferred to v2.1 | CLI-first approach, hooks add integration complexity | — Pending |
+| Complement Semgrep/CodeQL, don't compete | Uluka's 28 rules overlap with mature tools (2000+ rules); claim verification is uncontested | ✓ Good — SARIF import works, unified reporting shipped |
+| Keep built-in rules as zero-config fallback | Users without Semgrep/CodeQL still get value; import when available | ✓ Good — zero-config still works, import is additive |
+| Automatic claim discovery over manual-only | Adoption bottleneck: nobody writes @uluka-claim tags without seeing value first | ✓ Good — function name + middleware pattern discovery ships in v2.0 |
+| Double-encoding detection in path sanitization | Decode twice; if result differs, reject as double-encoded traversal attack | ✓ Good — catches %252e%252e%252f patterns |
+| Confidence boost +0.15 per additional tool | Capped at 1.0; rewards corroboration across tools | ✓ Good — simple and effective |
+| Route-to-validation window: 5 lines before, 10 after | Balances precision vs recall for linking routes to validation code | ✓ Good — catches adjacent middleware |
+| Auto-discovery gated behind config.discovery.enabled | Defaults to enabled, but configurable for users who want explicit-only | ✓ Good — progressive disclosure |
 
 ---
-*Last updated: 2026-02-17 after v2.0 milestone start*
+*Last updated: 2026-02-17 after v2.0 milestone completion*

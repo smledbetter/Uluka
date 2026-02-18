@@ -7,11 +7,11 @@
 
 ## Current Position
 
-**Milestone:** v2.0 Ecosystem Complement + Claim Verification Deep Dive
-**Phase:** 12 of 12 — COMPLETE
-**Plan:** 12/12 — all plans executed
-**Status:** v2.0 milestone complete — all phases executed and verified
-**Last activity:** 2026-02-17 — v2.0 milestone complete (157 tests passing)
+**Milestone:** v2.1 (not yet defined)
+**Phase:** —
+**Plan:** —
+**Status:** v2.0 archived — ready for `/gsd:new-milestone`
+**Last activity:** 2026-02-17 — v2.0 milestone archived
 
 ---
 
@@ -20,7 +20,7 @@
 See: .planning/PROJECT.md (updated 2026-02-17)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** v2.0 — Ecosystem Complement + Claim Verification Deep Dive
+**Current focus:** v2.1 — planning next milestone
 
 ---
 
@@ -117,8 +117,8 @@ None.
 ## Session Continuity
 
 **Last session:** 2026-02-17
-Stopped at: v2.0 milestone complete
-Resume: Run `/gsd:complete-milestone` to archive v2.0 and prepare for next version.
+Stopped at: v2.0 milestone archived
+Resume: Run `/gsd:new-milestone` to define v2.1.
 
 ---
 
