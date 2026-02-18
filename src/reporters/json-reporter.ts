@@ -5,7 +5,7 @@
  * for programmatic access by CI tools and automation systems.
  */
 
-import type { VerifiedClaim, VerificationConfidence } from '../types/claim.js';
+import type { VerifiedClaim, VerificationConfidence } from "../types/claim.js";
 
 /**
  * Flat, query-friendly verification report schema
@@ -26,6 +26,7 @@ export interface VerificationReport {
       medium: number;
       low: number;
     };
+    sourceBreakdown?: Record<string, number>;
   };
 
   claims: Array<{
@@ -68,11 +69,11 @@ export interface VerificationReport {
  */
 function confidenceToScore(confidence: VerificationConfidence): number {
   switch (confidence) {
-    case 'high':
+    case "high":
       return 1.0;
-    case 'medium':
+    case "medium":
       return 0.6;
-    case 'low':
+    case "low":
       return 0.3;
     default:
       return 0.0;
@@ -88,22 +89,42 @@ function confidenceToScore(confidence: VerificationConfidence): number {
  */
 export function generateVerificationReport(
   verifiedClaims: VerifiedClaim[],
-  projectPath: string
+  projectPath: string,
 ): VerificationReport {
   // Calculate summary statistics
   const total = verifiedClaims.length;
-  const verified = verifiedClaims.filter(vc => vc.status === 'verified').length;
-  const contradicted = verifiedClaims.filter(vc => vc.status === 'contradicted').length;
-  const unverified = verifiedClaims.filter(vc => vc.status === 'unverified').length;
-  const inconclusive = verifiedClaims.filter(vc => vc.status === 'inconclusive').length;
+  const verified = verifiedClaims.filter(
+    (vc) => vc.status === "verified",
+  ).length;
+  const contradicted = verifiedClaims.filter(
+    (vc) => vc.status === "contradicted",
+  ).length;
+  const unverified = verifiedClaims.filter(
+    (vc) => vc.status === "unverified",
+  ).length;
+  const inconclusive = verifiedClaims.filter(
+    (vc) => vc.status === "inconclusive",
+  ).length;
 
   // Calculate confidence breakdown
-  const high = verifiedClaims.filter(vc => vc.confidence === 'high').length;
-  const medium = verifiedClaims.filter(vc => vc.confidence === 'medium').length;
-  const low = verifiedClaims.filter(vc => vc.confidence === 'low').length;
+  const high = verifiedClaims.filter((vc) => vc.confidence === "high").length;
+  const medium = verifiedClaims.filter(
+    (vc) => vc.confidence === "medium",
+  ).length;
+  const low = verifiedClaims.filter((vc) => vc.confidence === "low").length;
+
+  // Compute source breakdown from findings in claims
+  const sourceBreakdownMap = new Map<string, number>();
+  for (const vc of verifiedClaims) {
+    for (const f of [...vc.supportingFindings, ...vc.contradictingFindings]) {
+      const tool = "sourceTool" in f ? (f as any).sourceTool : "uluka";
+      sourceBreakdownMap.set(tool, (sourceBreakdownMap.get(tool) || 0) + 1);
+    }
+  }
+  const sourceBreakdown = Object.fromEntries(sourceBreakdownMap);
 
   // Map claims to flat structure with numeric confidence
-  const claims = verifiedClaims.map(vc => ({
+  const claims = verifiedClaims.map((vc) => ({
     id: vc.claim.id,
     text: vc.claim.text,
     source: vc.claim.source,
@@ -114,21 +135,21 @@ export function generateVerificationReport(
     explanation: vc.explanation,
     sourceIsTestFile: vc.sourceIsTestFile,
     evidence: {
-      supporting: vc.supportingFindings.map(f => ({
+      supporting: vc.supportingFindings.map((f) => ({
         ruleId: f.ruleId,
         ruleName: f.ruleName,
         file: f.file,
         line: f.line,
         severity: f.severity,
       })),
-      contradicting: vc.contradictingFindings.map(f => ({
+      contradicting: vc.contradictingFindings.map((f) => ({
         ruleId: f.ruleId,
         ruleName: f.ruleName,
         file: f.file,
         line: f.line,
         severity: f.severity,
       })),
-      codeLocations: vc.relatedCodeLocations.map(loc => ({
+      codeLocations: vc.relatedCodeLocations.map((loc) => ({
         file: loc.file,
         line: loc.line,
         context: loc.context,
@@ -140,7 +161,7 @@ export function generateVerificationReport(
   }));
 
   return {
-    version: '0.2.0',
+    version: "0.2.0",
     verifiedAt: new Date().toISOString(),
     projectPath,
     summary: {
@@ -154,6 +175,7 @@ export function generateVerificationReport(
         medium,
         low,
       },
+      ...(Object.keys(sourceBreakdown).length > 0 && { sourceBreakdown }),
     },
     claims,
   };

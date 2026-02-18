@@ -111,6 +111,19 @@ export function renderSummary(findings: Finding[], claims: Claim[]): void {
   console.log("");
   console.log(chalk.bold(`Total findings: ${findings.length}`));
 
+  // Source breakdown
+  const sourceBreakdown = new Map<string, number>();
+  for (const f of findings) {
+    const tool = "sourceTool" in f ? (f as any).sourceTool : "uluka";
+    sourceBreakdown.set(tool, (sourceBreakdown.get(tool) || 0) + 1);
+  }
+  if (sourceBreakdown.size > 1 || !sourceBreakdown.has("uluka")) {
+    const parts = Array.from(sourceBreakdown.entries())
+      .map(([tool, count]) => `${tool}: ${count}`)
+      .join(", ");
+    console.log(chalk.dim(`Sources: ${parts}`));
+  }
+
   if (claims.length > 0) {
     console.log(chalk.dim(`Claims detected: ${claims.length}`));
   }
@@ -142,9 +155,13 @@ export function renderFindings(findings: Finding[], verbose: boolean): void {
       chalk.gray(`${finding.file}:${finding.line}:${finding.column}`),
     );
 
-    // Rule name and severity
+    // Source tool badge + rule name and severity
+    const toolBadge =
+      "sourceTool" in finding
+        ? chalk.cyan(`[${(finding as any).sourceTool}] `)
+        : chalk.green("[uluka] ");
     console.log(
-      `${icon} ${colorFn(finding.ruleName)} ${chalk.dim(`[${finding.severity}]`)}`,
+      `${icon} ${toolBadge}${colorFn(finding.ruleName)} ${chalk.dim(`[${finding.severity}]`)}`,
     );
 
     // Description
