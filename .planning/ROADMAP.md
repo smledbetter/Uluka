@@ -66,7 +66,9 @@
 2. Python encryption patterns (cryptography, PyCryptodome, hashlib) detected via AST, not regex
 3. Python input validation (Pydantic, marshmallow, WTForms) detected via AST
 4. Existing regex-based Python rules upgraded to AST where AST provides higher accuracy
-**Plans:** TBD
+**Plans:** 2 plans
+- [ ] 13-01-PLAN.md — Tree-sitter integration + PythonASTVerifier with auth & encryption detection
+- [ ] 13-02-PLAN.md — Validation detection, registry integration, rule upgrade, tests
 
 ### Phase 14: Verifier & Discovery Expansion
 **Goal:** Users can verify RBAC and rate limiting claims, extract claims from OpenAPI specs, and see coverage gaps
