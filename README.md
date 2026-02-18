@@ -16,6 +16,9 @@ Uluka is the only tool that verifies security claims match reality. It extracts 
 - **Flexible Output** — Terminal-friendly text with source badges, JSON with source breakdowns, or multi-run SARIF for security dashboards
 - **Configurable Rules** — Customize severity levels, disable specific rules, configure trusted sources, and control verification behavior via `.ulukarc`
 - **Input Validation Verifier** — Detects Zod, Joi, express-validator, and class-validator with route-to-validation linking
+- **Cross-File Data Flow Analysis** — Traces tainted user input (req.body, req.params, req.query) across module boundaries to security-sensitive sinks (db.query, eval, exec) with sanitizer-aware filtering
+- **Incremental Analysis** — Content-hash caching via `--incremental` flag for fast re-analysis of large codebases; only changed files are re-analyzed
+- **Claude Code Hooks** — Native hook integration for post-tool-use scanning and pre-commit blocking via `uluka hook scan` and `uluka hook pre-commit`
 
 ## Installation
 
@@ -105,6 +108,109 @@ uluka verify --import-only --import semgrep.sarif --format sarif
 
 Imported findings appear with source badges in terminal output (e.g., `[semgrep]`, `[codeql]`) and as separate runs in SARIF output.
 
+## Data Flow Analysis
+
+Uluka traces tainted user input through your codebase to detect unsanitized data reaching security-sensitive sinks.
+
+### What It Detects
+
+- **Taint sources**: `req.body`, `req.params`, `req.query`, `req.headers`
+- **Sinks**: `db.query`, `eval`, `exec`, `fs.readFile`, `res.send`, `innerHTML`
+- **Cross-file flows**: Tainted data passed to imported functions that contain sinks
+- **Sanitizer awareness**: Flows through Zod `.parse()`, Joi `.validate()`, express-validator are not flagged
+
+### Example
+
+```bash
+uluka verify src/
+```
+
+```
+✗ Unsanitized data flow detected
+  Source: req.body.id (handler.ts:5)
+  Sink: db.query (database.ts:12)
+  Severity: high
+  Remediation: Validate or sanitize user input before passing to db.query
+```
+
+## Incremental Analysis
+
+For large codebases, use the `--incremental` flag to cache results and only re-analyze changed files.
+
+```bash
+# First run: full analysis, results cached
+uluka verify src/ --incremental
+
+# Second run: only changed files re-analyzed
+uluka verify src/ --incremental
+
+# Clear the cache
+uluka cache clear
+
+# Check cache status
+uluka cache status
+```
+
+Cache uses SHA-256 content hashing (not timestamps) and validates integrity on read. Configure the cache directory in `.ulukarc`:
+
+```yaml
+cache:
+  directory: .uluka-cache  # default
+```
+
+## Claude Code Hooks
+
+Uluka integrates with Claude Code as a post-tool-use hook or pre-commit hook.
+
+### Post-Tool-Use Hook
+
+Add to `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uluka hook scan --files $FILEPATH"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Pre-Commit Hook
+
+```bash
+uluka hook pre-commit
+```
+
+Blocks commits with critical security findings. Use `--force` to report findings without blocking.
+
+### Output Format
+
+Hook output is structured JSON (no ANSI colors) for machine consumption:
+
+```json
+{
+  "summary": {
+    "filesScanned": 3,
+    "findingsCount": 1,
+    "criticalCount": 0,
+    "highCount": 1
+  },
+  "findings": [...],
+  "warnings": []
+}
+```
+
+See [docs/hooks.md](docs/hooks.md) for complete setup guide.
+
 ### Configure Trusted Sources
 
 In `.ulukarc`:
@@ -183,6 +289,8 @@ Verify security claims against code implementation.
 - `--min-confidence <level>` — Filter by confidence: `high`, `medium`, or `low`
 - `--verbose` — Show verification evidence and LLM insights
 - `--quiet` — Minimal output (errors only)
+- `--incremental` — Use cached results, only re-analyze changed files
+- `--cache-dir <path>` — Custom cache directory path
 
 **Examples:**
 
@@ -235,6 +343,54 @@ Checks for:
 - Required fields present
 - Correct data types
 - Valid enum values
+
+### `uluka cache clear`
+
+Clear the incremental analysis cache.
+
+**Example:**
+
+```bash
+uluka cache clear
+```
+
+### `uluka cache status`
+
+Show cache statistics (file count, total size, directory).
+
+**Example:**
+
+```bash
+uluka cache status
+```
+
+### `uluka hook scan [path]`
+
+Scan files and output structured JSON for hook consumption.
+
+**Options:**
+- `--files <paths...>` — Specific files to scan
+- `--incremental` — Use cached results for unchanged files
+- `--cache-dir <path>` — Custom cache directory path
+
+**Example:**
+
+```bash
+uluka hook scan src/ --files src/auth.ts src/db.ts
+```
+
+### `uluka hook pre-commit [path]`
+
+Pre-commit hook that blocks on critical findings.
+
+**Options:**
+- `--force` — Report findings but do not block commit
+
+**Example:**
+
+```bash
+uluka hook pre-commit
+```
 
 ## LLM-Powered Verification
 
