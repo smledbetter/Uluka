@@ -19,6 +19,7 @@ import { SarifImporter } from "../importers/sarif-importer.js";
 import { extractClaimsFromFunctionNames } from "../extractors/function-name-extractor.js";
 import { extractMiddlewareClaims } from "../extractors/middleware-extractor.js";
 import { findDataFlows } from "../analyzers/data-flow-finder.js";
+import { CacheManager } from "../cache/cache-manager.js";
 
 /**
  * Context object containing all pipeline data
@@ -35,6 +36,8 @@ export interface PipelineContext {
 export interface PipelineOptions {
   importPaths?: string[];
   importOnly?: boolean;
+  incremental?: boolean;
+  cacheDir?: string;
 }
 
 /**
@@ -70,12 +73,45 @@ export async function runPipeline(
     }
   }
 
+  // Stage 1.5: Incremental cache lookup
+  let cache: CacheManager | null = null;
+  const cachedClaims: Claim[] = [];
+  const cachedFindings: Finding[] = [];
+  const uncachedFiles = new Set<string>(sourceCode.keys());
+
+  if (options?.incremental) {
+    const cacheDirPath = options.cacheDir ?? join(absolutePath, ".uluka-cache");
+    cache = new CacheManager(cacheDirPath);
+
+    for (const [file, content] of sourceCode.entries()) {
+      const cached = cache.get(file, content);
+      if (cached !== null) {
+        cachedClaims.push(...cached.claims);
+        cachedFindings.push(...cached.findings);
+        uncachedFiles.delete(file);
+      }
+    }
+  }
+
+  // Build uncached sourceCode subset for rule engine
+  const uncachedSourceCode = new Map<string, string>();
+  for (const file of uncachedFiles) {
+    const content = sourceCode.get(file);
+    if (content !== undefined) {
+      uncachedSourceCode.set(file, content);
+    }
+  }
+
   // Stage 2: Extract Claims
   const claims: Claim[] = [];
 
   // Extract from comments (TypeScript/JavaScript files)
-  const tsJsFiles = files.filter((f) => /\.(ts|tsx|js|jsx)$/.test(f));
-  for (const file of tsJsFiles) {
+  // Only process uncached files when incremental; otherwise process all
+  const filesToExtract = options?.incremental
+    ? files.filter((f) => uncachedFiles.has(f) && /\.(ts|tsx|js|jsx)$/.test(f))
+    : files.filter((f) => /\.(ts|tsx|js|jsx)$/.test(f));
+
+  for (const file of filesToExtract) {
     try {
       const filePath = join(absolutePath, file);
       const commentClaims = await extractClaimsFromComments(filePath);
@@ -107,9 +143,14 @@ export async function runPipeline(
   // Auto-discovery extractors (can be disabled via config.discovery.enabled)
   const discoveryEnabled = config?.discovery?.enabled !== false;
 
+  // When incremental, only process uncached files; otherwise process all source files
+  const sourceCodeToExtract = options?.incremental
+    ? uncachedSourceCode
+    : sourceCode;
+
   // Extract implicit claims from all source files
   if (discoveryEnabled) {
-    for (const [file, content] of sourceCode.entries()) {
+    for (const [file, content] of sourceCodeToExtract.entries()) {
       try {
         const implicitClaims = await extractImplicitClaims(file, content);
         claims.push(...implicitClaims);
@@ -121,7 +162,7 @@ export async function runPipeline(
     }
 
     // Extract claims from function names (DISC-02)
-    for (const [file, content] of sourceCode.entries()) {
+    for (const [file, content] of sourceCodeToExtract.entries()) {
       try {
         const fnClaims = await extractClaimsFromFunctionNames(file, content);
         claims.push(...fnClaims);
@@ -133,7 +174,7 @@ export async function runPipeline(
     }
 
     // Extract claims from middleware patterns (DISC-03)
-    for (const [file, content] of sourceCode.entries()) {
+    for (const [file, content] of sourceCodeToExtract.entries()) {
       try {
         const mwClaims = await extractMiddlewareClaims(file, content);
         claims.push(...mwClaims);
@@ -179,12 +220,36 @@ export async function runPipeline(
       disabledRules: config?.disabledRules || [],
       disabledCategories: config?.disabledCategories || [],
     });
-    findings = ruleEngine.findAll(sourceCode);
+    // When incremental, only scan uncached files through the rule engine
+    findings = ruleEngine.findAll(
+      options?.incremental ? uncachedSourceCode : sourceCode,
+    );
   }
 
-  // Stage 3.5: Data Flow Analysis
+  // Stage 3.5: Data Flow Analysis - always pass full sourceCode for cross-file context
   const dataFlowFindings = findDataFlows(sourceCode);
   findings.push(...dataFlowFindings);
+
+  // Stage 3.6: Merge cache results and write fresh entries
+  if (options?.incremental && cache !== null) {
+    // Write cache entries for each newly-analyzed file
+    for (const [file, content] of uncachedSourceCode.entries()) {
+      // Collect claims extracted from this specific file
+      const fileClaims = claims.filter((c) => c.file === file);
+      // Collect findings detected in this specific file (exclude data flow findings which are cross-file)
+      const fileFindings = findings.filter(
+        (f) => f.file === file && !dataFlowFindings.includes(f),
+      );
+      cache.set(file, content, fileClaims, fileFindings);
+    }
+
+    // Merge cached results into the current run's arrays
+    claims.push(...cachedClaims);
+    findings.push(...cachedFindings);
+
+    // Prune cache entries for files that no longer exist
+    cache.pruneDeleted(new Set(sourceCode.keys()));
+  }
 
   // Merge native + imported findings for verification
   const allFindings: Finding[] = [...findings, ...importedFindings];
