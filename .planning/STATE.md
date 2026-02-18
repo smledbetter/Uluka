@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 18 (3 v1.0 + 7 v1.1 + 7 v1.2 + 1 planning)
-- Average duration: 204.2s (v1.1-v1.2)
+- Total plans completed: 30 (3 v1.0 + 7 v1.1 + 7 v1.2 + 1 planning + 12 v2.0)
+- Average duration: 204.2s (v1.1-v1.2), inline execution for v2.0
 - Total execution time: 2885s (v1.1-v1.2)
 
 **By Phase:**
@@ -42,15 +42,24 @@ See: .planning/PROJECT.md (updated 2026-02-17)
 | 5. Configuration System | 2/2 | 702s | 351.0s |
 | 6. LLM Verifier Integration | 3/3 | 532s | 177.3s |
 | 7. npm Distribution & Release | 2/2 | 462s | 231.0s |
+| 8. SARIF Import Infrastructure | 3/3 | - | inline |
+| 9. Automatic Claim Discovery | 2/2 | - | inline |
+| 10. Input Validation Verifier | 2/2 | - | inline |
+| 11. Unified Reporting & Configuration | 3/3 | - | inline |
+| 12. Hardening & Release | 2/2 | - | inline |
 
-*Updated after each plan completion*
+**v2.0 Token Metrics (26 sessions, Feb 16-17):**
 
-**Recent Plans:**
-| Plan | Duration | Tasks | Files |
-|------|----------|-------|-------|
-| Phase 06 P03 | 154s | 3 | 4 |
-| Phase 07 P01 | 211s | 4 | 3 |
-| Phase 07 P02 | 251s | 4 | 2 |
+| Metric | Value |
+|--------|-------|
+| API Calls | 1,883 |
+| Total Tokens | ~139M |
+| New Work Tokens | ~6.2M (4.5%) |
+| Cache Read Tokens | ~133M (95.5%) |
+| Output Tokens | 97,601 |
+| Model | 100% Opus 4.6 |
+
+*Note: v2.0 executed inline (not via subagents) due to MCP tool gaps. See .planning/gsd-efficiency-issues.md.*
 
 ---
 
