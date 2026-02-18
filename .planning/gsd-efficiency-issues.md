@@ -223,3 +223,78 @@ mkdir -p .planning/research/archive
 mv .planning/research/*.md .planning/research/archive/ 2>/dev/null
 ```
 This prevents context pollution while preserving old research for reference.
+
+---
+
+## Issue 5: Subagents Cannot Write Files (MCP Tool Gap in Practice)
+
+### Problem
+
+Despite Issue 1 being "fixed" (agent definitions now include `mcp__*` in tools frontmatter), subagents spawned via `Task()` still cannot write files using MCP tools. This was observed with three different agent types in the v2.1 milestone setup:
+
+1. **gsd-roadmapper (sonnet)** — Produced complete ROADMAP.md, STATE.md, and REQUIREMENTS.md content but couldn't write any of it. Returned full file contents in its output for the orchestrator to persist manually.
+
+2. **gsd-project-researcher (haiku) x4** — Phase research agents couldn't write their RESEARCH.md files. The milestone researchers appeared to write (files existed) but only because they overwrote stale files already in the directory.
+
+3. **gsd-phase-researcher (haiku)** — Phase 13 researcher produced correct research content but couldn't write `13-RESEARCH.md`. Orchestrator had to write the file.
+
+### Why It Happens
+
+The `tools` frontmatter in agent definitions lists available tools, but the actual tool availability depends on how the agent is spawned. When using `Task(subagent_type="gsd-roadmapper")`, the spawned agent may not have access to MCP tools regardless of what's in its frontmatter. The `general-purpose` subagent type may have different tool access than specialized types.
+
+### Impact
+
+- Every subagent that needs to write files requires the orchestrator to manually persist output
+- Adds orchestrator overhead: read subagent output → extract file content → write files → continue
+- Makes the "agents work autonomously" promise partially false
+- Increases orchestrator context usage (large file contents returned in agent output)
+
+### Workaround Used
+
+The orchestrator (opus) writes all files itself after subagents return content. This works but defeats the purpose of delegation.
+
+### Possible Solutions
+
+1. **Use `general-purpose` subagent_type with agent file prefix** — Instead of `subagent_type="gsd-roadmapper"`, use `subagent_type="general-purpose"` with prompt prefix `"First, read /path/to/gsd-roadmapper.md for your role..."`. This may give the agent access to all tools.
+
+2. **Add explicit Write tool instructions to agent prompts** — Include "Use the Write tool (or mcp__acp__Write if available) to create files directly" in agent prompts.
+
+3. **Accept orchestrator-writes pattern** — Document that subagents return content and orchestrators write. This is simpler but less efficient.
+
+### Recommendation
+
+Option 1 should be tested. The plan-phase workflow already uses this pattern for the researcher (`subagent_type="general-purpose"` with agent file prefix). If it works for writing, apply the same pattern to roadmapper and all other file-writing agents.
+
+---
+
+## Issue 6: `init` Command Returns Wrong Phase Data for New Milestones
+
+### Problem
+
+When running `gsd-tools.cjs init plan-phase "13"` for the first phase of a new milestone, the init command returns `phase_found: false` even though Phase 13 exists in ROADMAP.md. The `phase_dir`, `phase_name`, `phase_slug`, and `padded_phase` fields are all null.
+
+### Why It Happens
+
+The `init` command likely parses the ROADMAP.md looking for phase directories that already exist on disk. Since Phase 13's directory hasn't been created yet, it reports `phase_found: false`. The phase IS in the roadmap — the tool just can't find its directory.
+
+### Impact
+
+- Orchestrator must manually create the phase directory
+- Orchestrator must manually run `roadmap get-phase` to get phase metadata
+- Extra commands and error handling for what should be a single init call
+
+### Workaround Used
+
+```bash
+# Get phase info separately
+PHASE_INFO=$(node gsd-tools.cjs roadmap get-phase "13")
+# Create directory manually
+mkdir -p .planning/phases/13-python-ast-analysis
+```
+
+### Recommendation
+
+The `init plan-phase` command should:
+1. Check ROADMAP.md for the phase (not just the filesystem)
+2. If phase exists in roadmap but not on disk, create the directory and return the correct metadata
+3. Only return `phase_found: false` if the phase doesn't exist in ROADMAP.md at all
