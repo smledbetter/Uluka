@@ -87,41 +87,41 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FRMW-01 | TBD | Pending |
-| FRMW-02 | TBD | Pending |
-| FRMW-03 | TBD | Pending |
-| FRMW-04 | TBD | Pending |
-| FRMW-05 | TBD | Pending |
-| FRMW-06 | TBD | Pending |
-| WASM-01 | TBD | Pending |
-| WASM-02 | TBD | Pending |
-| WASM-03 | TBD | Pending |
-| WASM-04 | TBD | Pending |
-| WASM-05 | TBD | Pending |
-| WASM-06 | TBD | Pending |
-| SUGG-01 | TBD | Pending |
-| SUGG-02 | TBD | Pending |
-| SUGG-03 | TBD | Pending |
-| SUGG-04 | TBD | Pending |
-| GENR-01 | TBD | Pending |
-| GENR-02 | TBD | Pending |
-| GENR-03 | TBD | Pending |
-| GENR-04 | TBD | Pending |
-| IMPL-01 | TBD | Pending |
-| IMPL-02 | TBD | Pending |
-| IMPL-03 | TBD | Pending |
-| UX-01 | TBD | Pending |
-| UX-02 | TBD | Pending |
-| UX-03 | TBD | Pending |
-| HARD-01 | TBD | Pending |
-| HARD-02 | TBD | Pending |
-| HARD-03 | TBD | Pending |
-| HARD-04 | TBD | Pending |
+| FRMW-01 | Phase 19 | Pending |
+| FRMW-02 | Phase 19 | Pending |
+| FRMW-03 | Phase 19 | Pending |
+| FRMW-04 | Phase 19 | Pending |
+| FRMW-05 | Phase 19 | Pending |
+| FRMW-06 | Phase 19 | Pending |
+| WASM-01 | Phase 20 | Pending |
+| WASM-02 | Phase 20 | Pending |
+| WASM-03 | Phase 20 | Pending |
+| WASM-04 | Phase 20 | Pending |
+| WASM-05 | Phase 20 | Pending |
+| WASM-06 | Phase 20 | Pending |
+| SUGG-01 | Phase 21 | Pending |
+| SUGG-02 | Phase 21 | Pending |
+| SUGG-03 | Phase 21 | Pending |
+| SUGG-04 | Phase 21 | Pending |
+| GENR-01 | Phase 21 | Pending |
+| GENR-02 | Phase 21 | Pending |
+| GENR-03 | Phase 21 | Pending |
+| GENR-04 | Phase 21 | Pending |
+| IMPL-01 | Phase 22 | Pending |
+| IMPL-02 | Phase 22 | Pending |
+| IMPL-03 | Phase 22 | Pending |
+| UX-01 | Phase 22 | Pending |
+| UX-02 | Phase 22 | Pending |
+| UX-03 | Phase 22 | Pending |
+| HARD-01 | Phase 23 | Pending |
+| HARD-02 | Phase 23 | Pending |
+| HARD-03 | Phase 23 | Pending |
+| HARD-04 | Phase 23 | Pending |
 
 **Coverage:**
 - v2.2 requirements: 30 total
-- Mapped to phases: 0 (awaiting roadmap creation)
-- Unmapped: 30
+- Mapped to phases: 30/30
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-18*

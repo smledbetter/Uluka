@@ -7,9 +7,10 @@
 
 ## Current Position
 
-**Milestone:** v2.1 Deep Analysis + Ecosystem Integration — COMPLETE
-**Status:** Shipped v2.1.0 to npm. Planning v2.2.
-**Last activity:** 2026-02-18 — v2.1 milestone archived, preparing v2.2
+**Milestone:** v2.2 Real-World Claim Resolution
+**Phase:** 19 — Framework Adapter System
+**Status:** Roadmap defined, ready for `/gsd:plan-phase 19`
+**Last activity:** 2026-02-18 — v2.2 requirements and roadmap created (30 requirements, 5 phases)
 
 ---
 
@@ -18,7 +19,7 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Verify that code does what it claims to do — especially around security
-**Current focus:** Planning v2.2 — Real-World Claim Resolution
+**Current focus:** v2.2 — Real-World Claim Resolution (Phases 19-23)
 
 ---
 
