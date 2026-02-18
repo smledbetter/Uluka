@@ -13,7 +13,7 @@ const program = new Command();
 program
   .name("uluka")
   .description("Security claim verification and vulnerability scanner")
-  .version("0.1.0");
+  .version("2.0.0");
 
 // Collect repeatable options
 function collect(value: string, previous: string[]) {

@@ -191,7 +191,22 @@ export class SarifImporter {
    * 2. Resolve to absolute + verify within project root
    */
   private sanitizePath(uri: string): string {
+    // Detect double-encoding: if decoding twice yields a different result,
+    // someone is trying to bypass single-decode sanitization
     const decoded = decodeURIComponent(uri);
+    try {
+      const doubleDec = decodeURIComponent(decoded);
+      if (doubleDec !== decoded) {
+        throw new SarifImportError(
+          `Path traversal detected: ${uri} contains double-encoded sequences`,
+          "PATH_TRAVERSAL",
+        );
+      }
+    } catch (e) {
+      if (e instanceof SarifImportError) throw e;
+      // If second decode throws URIError, that's fine — no double-encoding
+    }
+
     const absolutePath = isAbsolute(decoded)
       ? normalize(decoded)
       : normalize(resolve(this.projectRoot, decoded));
