@@ -18,6 +18,7 @@ import { ClaimVerifier } from "../verifiers/claim-verifier.js";
 import { SarifImporter } from "../importers/sarif-importer.js";
 import { extractClaimsFromFunctionNames } from "../extractors/function-name-extractor.js";
 import { extractMiddlewareClaims } from "../extractors/middleware-extractor.js";
+import { findDataFlows } from "../analyzers/data-flow-finder.js";
 
 /**
  * Context object containing all pipeline data
@@ -180,6 +181,10 @@ export async function runPipeline(
     });
     findings = ruleEngine.findAll(sourceCode);
   }
+
+  // Stage 3.5: Data Flow Analysis
+  const dataFlowFindings = findDataFlows(sourceCode);
+  findings.push(...dataFlowFindings);
 
   // Merge native + imported findings for verification
   const allFindings: Finding[] = [...findings, ...importedFindings];
