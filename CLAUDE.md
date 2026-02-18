@@ -45,7 +45,7 @@ Read these files first:
 - Do NOT read full implementation files into orchestrator context — delegate to subagents
 - Run quality gates IN ORDER after all waves:
   1. `npx tsc --noEmit`
-  2. `npx tsc --noEmit --noUnusedLocals` (max 15 errors — pre-existing)
+  2. `npx tsc --noEmit --noUnusedLocals` (0 errors — no exceptions)
   3. `npx vitest --run`
   4. `npx vitest --run --coverage` (>= 65% statements, no regression)
 - Save gate output to `~/.flowstate/uluka/metrics/sprint-N-gates.log`
@@ -100,6 +100,6 @@ When all gates pass, say: "Ready for Phase 3: SHIP whenever you want to proceed.
 
 - Language: TypeScript (strict mode)
 - Test framework: vitest
-- 15 pre-existing lint errors (unused locals) — do not increase this count
+- 0 lint errors — any unused import or variable fails the gate
 - Coverage floor: 65% statements
 - `run tsc --noEmit --noUnusedLocals` before finishing subagent work to catch lint issues early
