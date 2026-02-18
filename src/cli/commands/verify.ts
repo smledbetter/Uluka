@@ -2,6 +2,7 @@
  * Verify command - Verify security claims against code implementation
  */
 
+import chalk from "chalk";
 import { resolve, join } from "path";
 import { existsSync } from "fs";
 import { runPipeline } from "../../core/pipeline.js";
@@ -9,6 +10,10 @@ import type { PipelineOptions } from "../../core/pipeline.js";
 import { DEFAULT_CONFIG } from "../../core/config.js";
 import { renderClaimVerification } from "../../reporters/terminal-reporter.js";
 import { generateVerificationReport } from "../../reporters/json-reporter.js";
+import {
+  generateSuggestions,
+  type Suggestion,
+} from "../../verifiers/coverage-suggester.js";
 import { findConfigFile } from "../config/discovery.js";
 import { loadConfigFile } from "../config/loader.js";
 import {
@@ -28,6 +33,64 @@ interface VerifyOptions {
   import?: string[];
   importOnly?: boolean;
   minConfidence?: string;
+  suggest?: boolean;
+}
+
+/**
+ * Render coverage suggestions to terminal output.
+ */
+function renderSuggestions(suggestions: Suggestion[]): void {
+  console.log("");
+  console.log(
+    chalk.bold.cyan(
+      "╔══════════════════════════════════════════════════════════╗",
+    ),
+  );
+  console.log(
+    chalk.bold.cyan("║") +
+      chalk.bold.white(
+        "      Coverage Suggestions                           ",
+      ) +
+      chalk.bold.cyan("║"),
+  );
+  console.log(
+    chalk.bold.cyan(
+      "╚══════════════════════════════════════════════════════════╝",
+    ),
+  );
+  console.log("");
+
+  if (suggestions.length === 0) {
+    console.log(chalk.green("No uncovered security patterns found"));
+    console.log("");
+    return;
+  }
+
+  console.log(
+    chalk.dim(
+      `Found ${suggestions.length} uncovered security area${suggestions.length === 1 ? "" : "s"}:`,
+    ),
+  );
+  console.log("");
+
+  const categoryColors: Record<string, (t: string) => string> = {
+    auth: chalk.yellow,
+    crypto: chalk.blue,
+    secrets: chalk.red,
+    injection: chalk.magenta,
+  };
+
+  for (const suggestion of suggestions) {
+    const colorFn = categoryColors[suggestion.category] ?? chalk.white;
+    console.log(
+      `${colorFn(`[${suggestion.category}]`)} ${chalk.gray(`${suggestion.file}:${suggestion.line}`)}`,
+    );
+    console.log(`  ${suggestion.description}`);
+    console.log(
+      `  ${chalk.dim("Suggested claim:")} ${chalk.italic(suggestion.suggestedClaim)}`,
+    );
+    console.log("");
+  }
 }
 
 export async function verifyCommand(
@@ -113,10 +176,23 @@ export async function verifyCommand(
     // Generate output based on format
     const format = options.format || "text";
 
+    // Compute coverage suggestions if requested
+    const suggestions = options.suggest
+      ? generateSuggestions(context.findings, filteredClaims)
+      : [];
+
     if (format === "json") {
       // Output JSON verification report
       const report = generateVerificationReport(filteredClaims, absolutePath);
-      console.log(JSON.stringify(report, null, 2));
+      if (options.suggest) {
+        const reportWithSuggestions = {
+          ...report,
+          suggestions,
+        };
+        console.log(JSON.stringify(reportWithSuggestions, null, 2));
+      } else {
+        console.log(JSON.stringify(report, null, 2));
+      }
     } else {
       // Default: terminal output with claim verification
       if (!options.quiet) {
@@ -124,6 +200,11 @@ export async function verifyCommand(
           verbose: options.verbose,
           quiet: options.quiet,
         });
+      }
+
+      // Render suggestions section if --suggest was passed
+      if (options.suggest) {
+        renderSuggestions(suggestions);
       }
     }
 

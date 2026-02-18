@@ -85,6 +85,10 @@ program
     "Minimum claim confidence (high|medium|low)",
     "low",
   )
+  .option(
+    "--suggest",
+    "Show coverage suggestions for uncovered security-relevant code",
+  )
   .action(verifyCommand);
 
 // Register init command
