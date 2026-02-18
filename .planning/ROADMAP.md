@@ -49,7 +49,7 @@
 ### v2.1 Deep Analysis + Ecosystem Integration (Phases 13-18)
 
 - [x] **Phase 13: Python AST Analysis** — Replace regex-only Python detection with AST-based analysis (completed 2026-02-18)
-- [ ] **Phase 14: Verifier & Discovery Expansion** — RBAC verifier, rate limiting verifier, OpenAPI extraction, coverage reporting
+- [x] **Phase 14: Verifier & Discovery Expansion** — RBAC verifier, rate limiting verifier, OpenAPI extraction, coverage reporting (completed 2026-02-18)
 - [ ] **Phase 15: Cross-File Data Flow Analysis** — Tainted input tracking across module boundaries
 - [ ] **Phase 16: Incremental Analysis with Caching** — Content-hash caching for large codebases
 - [ ] **Phase 17: Claude Code Hook Integration** — Post-tool-use, pre-commit, and on-demand hooks
@@ -79,7 +79,7 @@
 2. User sees rate limiting claims verified against express-rate-limit, bottleneck, custom limiters
 3. User points Uluka at an OpenAPI spec and sees security scheme requirements extracted as claims
 4. User runs `uluka verify --suggest` and sees uncovered security-relevant code areas
-**Plans:** TBD
+**Plans:** 1/0 plans complete
 
 ### Phase 15: Cross-File Data Flow Analysis
 **Goal:** Users can see whether tainted user input reaches security-sensitive sinks without sanitization, traced across file/module boundaries
@@ -143,7 +143,7 @@
 | 11. Unified Reporting & Configuration | v2.0 | 3/3 | Complete | 2026-02-17 |
 | 12. Hardening & Release | v2.0 | 2/2 | Complete | 2026-02-17 |
 | 13. Python AST Analysis | v2.1 | Complete    | 2026-02-18 | — |
-| 14. Verifier & Discovery Expansion | v2.1 | 0/TBD | Not started | — |
+| 14. Verifier & Discovery Expansion | v2.1 | Complete    | 2026-02-18 | — |
 | 15. Cross-File Data Flow Analysis | v2.1 | 0/TBD | Not started | — |
 | 16. Incremental Analysis with Caching | v2.1 | 0/TBD | Not started | — |
 | 17. Claude Code Hook Integration | v2.1 | 0/TBD | Not started | — |
