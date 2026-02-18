@@ -5,6 +5,7 @@ import { BaseVerifier, TypeSpecificEvidence } from "./base-verifier.js";
 import { EncryptionVerifier } from "./encryption-verifier.js";
 import { AuthVerifier } from "./auth-verifier.js";
 import { InputValidationVerifier } from "./input-validation-verifier.js";
+import { PythonASTVerifier } from "./python-ast-verifier.js";
 import { LLMVerifier } from "./llm-verifier.js";
 
 /**
@@ -19,7 +20,10 @@ export class VerifierRegistry {
 
   constructor(config?: UlukaConfig) {
     // Register type-specific verifiers
+    // Python AST verifier first — more specific (checks for .py files/Python frameworks)
+    // before generic verifiers that match on keywords alone
     this.verifiers = [
+      new PythonASTVerifier(),
       new EncryptionVerifier(),
       new AuthVerifier(),
       new InputValidationVerifier(),
