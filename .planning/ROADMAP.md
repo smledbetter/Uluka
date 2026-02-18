@@ -68,4 +68,6 @@
 | 8-12 | v2.0 | Complete | 2026-02-17 |
 | 13-18 | v2.1 | Complete | 2026-02-18 |
 
-All milestones shipped. See `.planning/milestones/` for archives.
+v1.0-v2.1 milestones shipped. See `.planning/milestones/` for archives.
+
+v2.2 requirements defined — awaiting roadmap creation via `/gsd:new-milestone`.
