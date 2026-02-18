@@ -1,18 +1,21 @@
 # Uluka
 
-**Security Evaluation CLI - Verify that code does what it claims to do**
+**Security Claim Verification CLI — Verify that code does what it claims to do**
 
-Uluka is a static analysis tool that extracts security-related claims from code comments and verifies them against the actual implementation. It helps developers ensure their security documentation stays accurate as code evolves.
+Uluka is the only tool that verifies security claims match reality. It extracts security claims from code comments, README files, JSDoc, and function signatures, then verifies them against the actual implementation. It complements tools like Semgrep and CodeQL by importing their findings and adding claim verification on top.
 
 ## Features
 
-- **Claim Detection** — Automatically discovers security claims in code comments across JavaScript, TypeScript, Python, Java, and more
-- **Evidence-Based Verification** — Validates claims using deterministic rule-based verifiers with concrete code evidence
+- **Claim Detection** — Discovers security claims in code comments, README, JSDoc, and function names across JavaScript, TypeScript, Python, Java, and more
+- **Automatic Claim Discovery** — Infers security claims from function names (`authenticate*`, `encrypt*`) and middleware patterns (`helmet`, `cors`, `rateLimit`)
+- **Evidence-Based Verification** — Validates claims using deterministic rule-based verifiers including encryption, authentication, input validation, and more
+- **SARIF Import** — Import findings from Semgrep, CodeQL, Gitleaks, and any SARIF 2.1.0 tool via `--import` or stdin piping
+- **Multi-Tool Correlation** — Cross-references findings across tools with confidence boosting when multiple tools agree
 - **LLM-Powered Analysis** — Optional Claude integration for nuanced claim reasoning and catch-all verification
 - **Multi-Language Support** — Works with JavaScript, TypeScript, Python, Java, Go, Ruby, PHP, C#, and more
-- **Flexible Output** — Terminal-friendly text, JSON for CI/CD integration, or SARIF for security dashboards
-- **Configurable Rules** — Customize severity levels, disable specific rules, and control verification behavior via `.ulukarc`
-- **Type-Safe API** — Full TypeScript support for programmatic usage
+- **Flexible Output** — Terminal-friendly text with source badges, JSON with source breakdowns, or multi-run SARIF for security dashboards
+- **Configurable Rules** — Customize severity levels, disable specific rules, configure trusted sources, and control verification behavior via `.ulukarc`
+- **Input Validation Verifier** — Detects Zod, Joi, express-validator, and class-validator with route-to-validation linking
 
 ## Installation
 
@@ -64,6 +67,69 @@ Verification Results:
   ✗ Authorization claim FAILED (no role check found before handler execution)
 ```
 
+## Ecosystem Integration
+
+Uluka works best alongside existing security tools, not as a replacement.
+
+### Import Semgrep Results
+
+```bash
+semgrep --sarif -o semgrep.sarif .
+uluka verify src/ --import semgrep.sarif
+```
+
+### Import CodeQL Results
+
+```bash
+codeql database analyze db --format=sarif-latest --output=codeql.sarif
+uluka verify src/ --import codeql.sarif
+```
+
+### Pipe via stdin
+
+```bash
+semgrep --sarif . | uluka verify src/ --import -
+```
+
+### Import Multiple Tools
+
+```bash
+uluka verify src/ --import semgrep.sarif --import codeql.sarif
+```
+
+### Import-Only Mode
+
+```bash
+uluka verify --import-only --import semgrep.sarif --format sarif
+```
+
+Imported findings appear with source badges in terminal output (e.g., `[semgrep]`, `[codeql]`) and as separate runs in SARIF output.
+
+### Configure Trusted Sources
+
+In `.ulukarc`:
+
+```yaml
+integrations:
+  trustedSources:
+    - semgrep
+    - codeql
+    - gitleaks
+  imports:
+    - path: ./reports/semgrep.sarif
+      tool: semgrep
+```
+
+### Confidence Filtering
+
+Filter findings by confidence level:
+
+```bash
+uluka verify src/ --min-confidence high
+```
+
+When multiple tools report the same finding, confidence is automatically boosted.
+
 ## CLI Commands
 
 ### `uluka scan [path]`
@@ -78,6 +144,8 @@ Scan project for security claims in code comments.
 - `--severity <level>` — Filter by severity: `error`, `warning`, or `info`
 - `--output <file>` — Write results to file instead of stdout
 - `--config <path>` — Path to custom config file
+- `--import <file>` — Import SARIF file (repeatable)
+- `--min-confidence <level>` — Filter by confidence: `high`, `medium`, or `low`
 - `--verbose` — Show detailed claim metadata and locations
 - `--quiet` — Minimal output (errors only)
 
@@ -110,6 +178,9 @@ Verify security claims against code implementation.
 - `--severity <level>` — Filter by severity: `error`, `warning`, or `info`
 - `--output <file>` — Write results to file instead of stdout
 - `--config <path>` — Path to custom config file
+- `--import <file>` — Import SARIF file (repeatable)
+- `--import-only` — Only process imported findings, skip native scanning
+- `--min-confidence <level>` — Filter by confidence: `high`, `medium`, or `low`
 - `--verbose` — Show verification evidence and LLM insights
 - `--quiet` — Minimal output (errors only)
 
@@ -243,6 +314,18 @@ rules:
 output:
   format: terminal                    # Default output format
   verbose: false                      # Show detailed evidence by default
+
+integrations:
+  trustedSources:                     # Tools whose findings are fully trusted
+    - semgrep
+    - codeql
+  imports:                            # Auto-import these SARIF files on every run
+    - path: ./reports/semgrep.sarif
+      tool: semgrep
+
+discovery:
+  enabled: true                       # Enable automatic claim discovery
+  minConfidence: medium               # Minimum confidence for discovered claims
 ```
 
 ### Example Configuration (JSON)
