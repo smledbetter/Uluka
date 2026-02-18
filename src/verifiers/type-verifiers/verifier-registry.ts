@@ -6,6 +6,7 @@ import { EncryptionVerifier } from "./encryption-verifier.js";
 import { AuthVerifier } from "./auth-verifier.js";
 import { InputValidationVerifier } from "./input-validation-verifier.js";
 import { PythonASTVerifier } from "./python-ast-verifier.js";
+import { RBACVerifier } from "./rbac-verifier.js";
 import { LLMVerifier } from "./llm-verifier.js";
 
 /**
@@ -24,6 +25,7 @@ export class VerifierRegistry {
     // before generic verifiers that match on keywords alone
     this.verifiers = [
       new PythonASTVerifier(),
+      new RBACVerifier(),
       new EncryptionVerifier(),
       new AuthVerifier(),
       new InputValidationVerifier(),
