@@ -18,8 +18,9 @@ import {
   FunctionExpression,
   VariableDeclaration,
   CallExpression,
+  TemplateExpression,
   SourceFile,
-} from 'ts-morph';
+} from "ts-morph";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -44,21 +45,21 @@ export interface TaintFlow {
 
 /** Prefixes that mark an expression as a taint source */
 const TAINT_SOURCE_PREFIXES: string[] = [
-  'req.body',
-  'req.params',
-  'req.query',
-  'req.headers',
-  'request.body',
-  'request.params',
-  'request.query',
-  'request.headers',
+  "req.body",
+  "req.params",
+  "req.query",
+  "req.headers",
+  "request.body",
+  "request.params",
+  "request.query",
+  "request.headers",
 ];
 
 /** Names of parameters that are tainted when the function is a route handler */
-const TAINTED_PARAM_NAMES: string[] = ['input', 'data', 'payload'];
+const TAINTED_PARAM_NAMES: string[] = ["input", "data", "payload"];
 
 /** First-parameter names that identify a function as a route handler */
-const ROUTE_HANDLER_PARAM_NAMES: Set<string> = new Set(['req', 'request']);
+const ROUTE_HANDLER_PARAM_NAMES: Set<string> = new Set(["req", "request"]);
 
 // ---------------------------------------------------------------------------
 // Taint sink patterns
@@ -70,22 +71,22 @@ const ROUTE_HANDLER_PARAM_NAMES: Set<string> = new Set(['req', 'request']);
  * and exact-name matches for identifier sinks.
  */
 const TAINT_SINK_PREFIXES: string[] = [
-  'db.query',
-  'db.raw',
-  'pool.query',
-  'eval',
-  'Function(',
-  'exec',
-  'execSync',
-  'child_process.exec',
-  'child_process.execSync',
-  'fs.readFile',
-  'fs.writeFile',
-  'fs.readFileSync',
-  'fs.writeFileSync',
-  'res.send',
-  'res.write',
-  'innerHTML',
+  "db.query",
+  "db.raw",
+  "pool.query",
+  "eval",
+  "Function(",
+  "exec",
+  "execSync",
+  "child_process.exec",
+  "child_process.execSync",
+  "fs.readFile",
+  "fs.writeFile",
+  "fs.readFileSync",
+  "fs.writeFileSync",
+  "res.send",
+  "res.write",
+  "innerHTML",
 ];
 
 // ---------------------------------------------------------------------------
@@ -104,19 +105,25 @@ function makePoint(file: string, node: Node, expression: string): TaintPoint {
  * E.g. "req.body.name" starts with "req.body".
  */
 function isTaintSourceExpression(text: string): boolean {
-  return TAINT_SOURCE_PREFIXES.some(prefix => text === prefix || text.startsWith(prefix + '.') || text.startsWith(prefix + '['));
+  return TAINT_SOURCE_PREFIXES.some(
+    (prefix) =>
+      text === prefix ||
+      text.startsWith(prefix + ".") ||
+      text.startsWith(prefix + "["),
+  );
 }
 
 /**
  * Returns true if the callee expression matches a known taint sink.
  */
 function isSinkCallee(calleeText: string): boolean {
-  return TAINT_SINK_PREFIXES.some(prefix => {
+  return TAINT_SINK_PREFIXES.some((prefix) => {
     if (calleeText === prefix) return true;
-    if (calleeText.startsWith(prefix + '.')) return true;
-    if (calleeText.startsWith(prefix + '(')) return true;
+    if (calleeText.startsWith(prefix + ".")) return true;
+    if (calleeText.startsWith(prefix + "(")) return true;
     // For bare identifiers like eval, exec, execSync
-    if (['eval', 'exec', 'execSync'].includes(prefix) && calleeText === prefix) return true;
+    if (["eval", "exec", "execSync"].includes(prefix) && calleeText === prefix)
+      return true;
     return false;
   });
 }
@@ -125,14 +132,18 @@ function isSinkCallee(calleeText: string): boolean {
  * Returns true if `text` matches any sink prefix (as a property assignment target, e.g., innerHTML).
  */
 function isSinkAssignment(text: string): boolean {
-  return text === 'innerHTML' || text.endsWith('.innerHTML');
+  return text === "innerHTML" || text.endsWith(".innerHTML");
 }
 
 // ---------------------------------------------------------------------------
 // Intra-procedural taint analysis
 // ---------------------------------------------------------------------------
 
-type FunctionLike = FunctionDeclaration | MethodDeclaration | ArrowFunction | FunctionExpression;
+type FunctionLike =
+  | FunctionDeclaration
+  | MethodDeclaration
+  | ArrowFunction
+  | FunctionExpression;
 
 /**
  * Determines whether the function is a route handler by checking if its
@@ -162,29 +173,21 @@ function getTaintedParams(fn: FunctionLike): Set<string> {
 }
 
 /**
- * Returns the text of a node, stripped of parentheses and type assertions,
- * for source-matching purposes.
- */
-function unwrapExpression(node: Node): string {
-  let text = node.getText().trim();
-  // Strip as-casts: `(foo as Bar)` → `foo`
-  // Simple: just return getText, caller normalises
-  return text;
-}
-
-/**
  * Analyse one function body for taint flows.
  */
 function analyseFunctionBody(
   fn: FunctionLike,
   file: string,
-  existingTainted: Set<string>
+  existingTainted: Set<string>,
 ): TaintFlow[] {
   const flows: TaintFlow[] = [];
 
   // taintedVars maps variable name → TaintPoint where it was first tainted
   const taintedVars = new Map<string, TaintPoint>(
-    [...existingTainted].map(name => [name, { file, line: 0, column: 0, expression: name }])
+    [...existingTainted].map((name) => [
+      name,
+      { file, line: 0, column: 0, expression: name },
+    ]),
   );
 
   // Seed tainted params
@@ -237,7 +240,9 @@ function analyseFunctionBody(
         // Destructuring: const { name } = req.body
         if (nameNode.getKind() === SyntaxKind.ObjectBindingPattern) {
           for (const element of (nameNode as any).getElements()) {
-            const boundName = element.getName ? element.getName() : element.getText();
+            const boundName = element.getName
+              ? element.getName()
+              : element.getText();
             if (boundName && !taintedVars.has(boundName)) {
               taintedVars.set(boundName, sourcePoint);
             }
@@ -272,11 +277,13 @@ function analyseFunctionBody(
 
       // Destructuring from a tainted variable: const { name } = taintedVar
       if (nameNode.getKind() === SyntaxKind.ObjectBindingPattern) {
-        const rootIdent = initText.split('.')[0].trim();
+        const rootIdent = initText.split(".")[0].trim();
         if (taintedVars.has(rootIdent)) {
           const sourcePoint = taintedVars.get(rootIdent)!;
           for (const element of (nameNode as any).getElements()) {
-            const boundName = element.getName ? element.getName() : element.getText();
+            const boundName = element.getName
+              ? element.getName()
+              : element.getText();
             if (boundName && !taintedVars.has(boundName)) {
               taintedVars.set(boundName, sourcePoint);
             }
@@ -306,10 +313,60 @@ function analyseFunctionBody(
             flows.push({
               source: taintSource,
               sink: sinkPoint,
-              path: taintSource.line !== argPoint.line || taintSource.expression !== argPoint.expression
-                ? [taintSource, argPoint]
-                : [taintSource],
+              path:
+                taintSource.line !== argPoint.line ||
+                taintSource.expression !== argPoint.expression
+                  ? [taintSource, argPoint]
+                  : [taintSource],
             });
+          }
+
+          // Handle template literal arguments: `SELECT ... ${taintedExpr} ...`
+          if (arg.getKind() === SyntaxKind.TemplateExpression) {
+            const tmpl = arg as TemplateExpression;
+            for (const span of tmpl.getTemplateSpans()) {
+              const spanExpr = span.getExpression();
+              const spanText = spanExpr.getText().trim();
+              // Check direct taint source in span (e.g. req.body.id inline in template)
+              if (isTaintSourceExpression(spanText)) {
+                const sourcePoint = makePoint(file, spanExpr, spanText);
+                const sinkPoint = makePoint(file, call, calleeText);
+                const alreadyAdded = flows.some(
+                  (f) =>
+                    f.source.expression === spanText &&
+                    f.sink.line === sinkPoint.line,
+                );
+                if (!alreadyAdded) {
+                  flows.push({
+                    source: sourcePoint,
+                    sink: sinkPoint,
+                    path: [sourcePoint],
+                  });
+                }
+              }
+              // Check tainted variable reference in span (e.g. id where id = req.body.id)
+              const spanTaintSource = findTaintedRoot(spanText, taintedVars);
+              if (spanTaintSource) {
+                const sinkPoint = makePoint(file, call, calleeText);
+                const spanPoint = makePoint(file, spanExpr, spanText);
+                const alreadyAdded = flows.some(
+                  (f) =>
+                    f.source.expression === spanTaintSource.expression &&
+                    f.sink.line === sinkPoint.line,
+                );
+                if (!alreadyAdded) {
+                  flows.push({
+                    source: spanTaintSource,
+                    sink: sinkPoint,
+                    path:
+                      spanTaintSource.line !== spanPoint.line ||
+                      spanTaintSource.expression !== spanPoint.expression
+                        ? [spanTaintSource, spanPoint]
+                        : [spanTaintSource],
+                  });
+                }
+              }
+            }
           }
         }
       }
@@ -324,7 +381,8 @@ function analyseFunctionBody(
           const sinkPoint = makePoint(file, call, calleeText);
           // Avoid duplicate if already added
           const alreadyAdded = flows.some(
-            f => f.source.expression === argText && f.sink.line === sinkPoint.line
+            (f) =>
+              f.source.expression === argText && f.sink.line === sinkPoint.line,
           );
           if (!alreadyAdded) {
             flows.push({
@@ -344,11 +402,11 @@ function analyseFunctionBody(
     // -----------------------------------------------------------------------
     if (node.getKind() === SyntaxKind.BinaryExpression) {
       const bin = node as any;
-      const left = bin.getLeft?.()?.getText?.()?.trim() ?? '';
-      const right = bin.getRight?.()?.getText?.()?.trim() ?? '';
-      const op = bin.getOperatorToken?.()?.getText?.()?.trim() ?? '';
+      const left = bin.getLeft?.()?.getText?.()?.trim() ?? "";
+      const right = bin.getRight?.()?.getText?.()?.trim() ?? "";
+      const op = bin.getOperatorToken?.()?.getText?.()?.trim() ?? "";
 
-      if (op === '=' && isSinkAssignment(left)) {
+      if (op === "=" && isSinkAssignment(left)) {
         const taintSource = findTaintedRoot(right, taintedVars);
         if (taintSource) {
           const sinkPoint = makePoint(file, node, left);
@@ -362,7 +420,8 @@ function analyseFunctionBody(
           const sourcePoint = makePoint(file, (node as any).getRight(), right);
           const sinkPoint = makePoint(file, node, left);
           const alreadyAdded = flows.some(
-            f => f.source.expression === right && f.sink.line === sinkPoint.line
+            (f) =>
+              f.source.expression === right && f.sink.line === sinkPoint.line,
           );
           if (!alreadyAdded) {
             flows.push({
@@ -375,11 +434,11 @@ function analyseFunctionBody(
       }
 
       // Also track: const x = req.body via assignment (let x; x = req.body)
-      if (op === '=' && !isSinkAssignment(left)) {
+      if (op === "=" && !isSinkAssignment(left)) {
         const taintSource = isTaintSourceExpression(right)
-          ? { file, line: 0, column: 0, expression: right } as TaintPoint
+          ? ({ file, line: 0, column: 0, expression: right } as TaintPoint)
           : null;
-        const varName = left.split('.')[0].trim();
+        const varName = left.split(".")[0].trim();
         if (taintSource && varName && !taintedVars.has(varName)) {
           // Use the actual node for position
           const rightNode = (node as any).getRight?.();
@@ -409,7 +468,7 @@ function analyseFunctionBody(
  */
 function findTaintedRoot(
   expressionText: string,
-  taintedVars: Map<string, TaintPoint>
+  taintedVars: Map<string, TaintPoint>,
 ): TaintPoint | null {
   // Direct match
   if (taintedVars.has(expressionText)) {
@@ -447,9 +506,11 @@ export function analyzeTaint(source: string, filePath: string): TaintFlow[] {
   // Collect all function-like nodes
   const functionLikes: FunctionLike[] = [
     ...sf.getFunctions(),
-    ...sf.getClasses().flatMap(cls => cls.getMethods()),
+    ...sf.getClasses().flatMap((cls) => cls.getMethods()),
     ...(sf.getDescendantsOfKind(SyntaxKind.ArrowFunction) as ArrowFunction[]),
-    ...(sf.getDescendantsOfKind(SyntaxKind.FunctionExpression) as FunctionExpression[]),
+    ...(sf.getDescendantsOfKind(
+      SyntaxKind.FunctionExpression,
+    ) as FunctionExpression[]),
   ];
 
   for (const fn of functionLikes) {

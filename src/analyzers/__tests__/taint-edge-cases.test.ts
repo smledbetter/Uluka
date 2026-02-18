@@ -28,11 +28,8 @@ function hasFlow(
 // ---------------------------------------------------------------------------
 
 describe("analyzeTaint – edge cases", () => {
-  // 1. Template literal sink (known limitation: intra-procedural analyzer does not descend into
-  //    template literal spans; the direct-injection variant returns 0 flows, while the
-  //    intermediate-variable variant also returns 0 because the TemplateExpression arg is not
-  //    matched by findTaintedRoot). The test documents this gap so future work can close it.
-  it("template literal sink with intermediate tainted variable – current behavior: 0 flows (known gap)", () => {
+  // 1. Template literal sink — now detected after implementing TemplateExpression span traversal.
+  it("template literal sink with intermediate tainted variable – detects flow", () => {
     const source = `
       function handler(req, res) {
         const id = req.body.id;
@@ -40,10 +37,32 @@ describe("analyzeTaint – edge cases", () => {
       }
     `;
     const flows = analyzeTaint(source, "handler.ts");
-    // NOTE: The analyzer does not traverse TemplateExpression arguments, so no flows are found.
-    // This assertion documents the current (limited) behavior; it should be updated once
-    // template-literal taint propagation is implemented.
-    expect(flows.length).toBe(0);
+    expect(flows.length).toBeGreaterThanOrEqual(1);
+    expect(hasFlow(flows, "req.body", "db.query")).toBe(true);
+  });
+
+  // 1b. Multiple tainted interpolations in one template literal.
+  it("template literal with multiple tainted interpolations – detects at least 1 flow", () => {
+    const source = `
+      function handler(req, res) {
+        db.query(\`SELECT \${req.body.col} FROM \${req.body.table}\`);
+      }
+    `;
+    const flows = analyzeTaint(source, "handler.ts");
+    expect(flows.length).toBeGreaterThanOrEqual(1);
+    expect(hasFlow(flows, "req.body", "db.query")).toBe(true);
+  });
+
+  // 1c. Mixed safe and tainted interpolations — only the tainted one triggers a flow.
+  it("template literal with mixed safe and tainted interpolations – detects flow for tainted part", () => {
+    const source = `
+      function handler(req, res) {
+        db.query(\`SELECT * FROM users WHERE name = '\${req.body.name}' AND active = \${true}\`);
+      }
+    `;
+    const flows = analyzeTaint(source, "handler.ts");
+    expect(flows.length).toBeGreaterThanOrEqual(1);
+    expect(hasFlow(flows, "req.body.name", "db.query")).toBe(true);
   });
 
   // 2. Chained property access
