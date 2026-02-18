@@ -8,10 +8,10 @@
 ## Current Position
 
 **Milestone:** v2.1 Deep Analysis + Ecosystem Integration
-**Phase:** 16 — Incremental Analysis with Caching
-**Plan:** Complete (Sprint 2)
+**Phase:** 17 — Claude Code Hook Integration
+**Plan:** Complete (Sprint 3)
 **Status:** Milestone complete
-**Last activity:** 2026-02-18 — Phase 16 executed (cache manager, pipeline integration, CLI commands, config extension, 28 new tests, 348 total)
+**Last activity:** 2026-02-18 — Phase 17 executed (hook runner, pre-commit, CLI commands, docs, 22 new tests, 370 total)
 
 ---
 

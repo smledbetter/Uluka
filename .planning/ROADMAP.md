@@ -52,7 +52,7 @@
 - [x] **Phase 14: Verifier & Discovery Expansion** — RBAC verifier, rate limiting verifier, OpenAPI extraction, coverage reporting (completed 2026-02-18)
 - [x] **Phase 15: Cross-File Data Flow Analysis** — Tainted input tracking across module boundaries (completed 2026-02-18)
 - [x] **Phase 16: Incremental Analysis with Caching** — Content-hash caching for large codebases (completed 2026-02-18)
-- [ ] **Phase 17: Claude Code Hook Integration** — Post-tool-use, pre-commit, and on-demand hooks
+- [x] **Phase 17: Claude Code Hook Integration** — Post-tool-use, pre-commit, and on-demand hooks (completed 2026-02-18)
 - [ ] **Phase 18: Hardening & v2.1 Release** — Security review, regression tests, npm publish
 
 ## Phase Details
@@ -113,7 +113,7 @@
 3. User triggers on-demand verification via Claude Code tool invocation
 4. Hook output is structured JSON (no ANSI color codes)
 5. Documentation includes complete hook setup examples
-**Plans:** TBD
+**Plans:** 1/0 plans complete
 
 ### Phase 18: Hardening & v2.1 Release
 **Goal:** Security review, regression tests, documentation update, npm v2.1.0 publish
@@ -146,7 +146,7 @@
 | 14. Verifier & Discovery Expansion | v2.1 | Complete    | 2026-02-18 | — |
 | 15. Cross-File Data Flow Analysis | v2.1 | Complete    | 2026-02-18 | 2026-02-18 |
 | 16. Incremental Analysis with Caching | v2.1 | Complete    | 2026-02-18 | 2026-02-18 |
-| 17. Claude Code Hook Integration | v2.1 | 0/TBD | Not started | — |
+| 17. Claude Code Hook Integration | v2.1 | Complete    | 2026-02-18 | 2026-02-18 |
 | 18. Hardening & v2.1 Release | v2.1 | 0/TBD | Not started | — |
 
 v1.0-v2.0 milestones shipped. See `.planning/milestones/` for archives.
