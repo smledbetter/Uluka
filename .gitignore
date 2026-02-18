@@ -10,3 +10,10 @@ yarn-error.log*
 coverage/
 .vscode/
 .idea/
+
+# Flowstate workflow files (live at ~/.flowstate/uluka/)
+SPRINT-*.md
+flowstate.config.md
+metrics/
+retrospectives/
+.claude/skills/
