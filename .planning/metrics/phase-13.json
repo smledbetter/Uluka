@@ -1,0 +1,16 @@
+{
+  "phase": "13",
+  "captured_at": "2026-02-18T01:51:28.593Z",
+  "api_calls": 0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "total_tokens": 0,
+  "new_work_tokens": 0,
+  "models": {},
+  "cache_ratio": "0%",
+  "new_work_pct": "0%",
+  "model_mix": {},
+  "session_count": 0
+}

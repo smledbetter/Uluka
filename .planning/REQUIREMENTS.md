@@ -17,11 +17,11 @@ Requirements for v2.1 — Deep Analysis + Ecosystem Integration. Each maps to ro
 
 ### Python AST Analysis
 
-- [ ] **PYTH-01**: User can verify Python security claims using AST-based analysis instead of regex-only
-- [ ] **PYTH-02**: Python AST detects authentication patterns (Flask-Login, Django auth, FastAPI dependencies)
-- [ ] **PYTH-03**: Python AST detects encryption patterns (cryptography, PyCryptodome, hashlib)
-- [ ] **PYTH-04**: Python AST detects input validation patterns (Pydantic, marshmallow, WTForms)
-- [ ] **PYTH-05**: Python detection rules are upgraded from regex to AST where AST provides higher accuracy
+- [x] **PYTH-01**: User can verify Python security claims using AST-based analysis instead of regex-only
+- [x] **PYTH-02**: Python AST detects authentication patterns (Flask-Login, Django auth, FastAPI dependencies)
+- [x] **PYTH-03**: Python AST detects encryption patterns (cryptography, PyCryptodome, hashlib)
+- [x] **PYTH-04**: Python AST detects input validation patterns (Pydantic, marshmallow, WTForms)
+- [x] **PYTH-05**: Python detection rules are upgraded from regex to AST where AST provides higher accuracy
 
 ### Cross-File Data Flow Analysis
 
@@ -75,11 +75,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PYTH-01 | Phase 13 | Pending |
-| PYTH-02 | Phase 13 | Pending |
-| PYTH-03 | Phase 13 | Pending |
-| PYTH-04 | Phase 13 | Pending |
-| PYTH-05 | Phase 13 | Pending |
+| PYTH-01 | Phase 13 | Complete |
+| PYTH-02 | Phase 13 | Complete |
+| PYTH-03 | Phase 13 | Complete |
+| PYTH-04 | Phase 13 | Complete |
+| PYTH-05 | Phase 13 | Complete |
 | VERF-03 | Phase 14 | Pending |
 | VERF-04 | Phase 14 | Pending |
 | DISC-06 | Phase 14 | Pending |
