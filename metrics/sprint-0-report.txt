@@ -1,35 +1,43 @@
 ========================================
-  Flowstate Sprint 0 - Metrics Report
+  Flowstate Sprint Metrics Report
 ========================================
+  (filtered: events after 2026-02-18T03:20:00Z)
 
 ## Wall Time
 
-  Session 0277a218...: 190m 0s
+  Parent session 0277a218...: 17m 29s
 
-  TOTAL: 190m 0s
+  Subagent sessions: 4
+    agent-a282e6b...: 2m 40s
+    agent-a939205...: 2m 31s
+    agent-a948456...: 3m 0s
+    agent-a9ffc74...: 3m 35s
+
+  WALL TIME: 17m 29s  (parent session duration)
 
 ## Token Usage
 
-  Input tokens:                   729
-  Output tokens:                3,286
-  Cache read tokens:       39,356,120
-  Cache creation tokens:    1,386,877
+  Input tokens:                   287
+  Output tokens:                2,223
+  Cache read tokens:       13,609,329
+  Cache creation tokens:      812,742
   -----------------------------------
-  Total tokens:            40,747,012
-  New-work tokens:          1,390,892  (input + output + cache_creation)
-  Cache hit rate:               96.6%
+  Total tokens:            14,424,581
+  New-work tokens:            815,252  (input + output + cache_creation)
+  Cache hit rate:               94.3%
 
 ## Model Mix
 
-  claude-opus-4-6:   40,747,012 tokens (100.0%)
+  claude-opus-4-6:    9,222,633 tokens (63.9%)
+  claude-sonnet-4-6:    5,201,948 tokens (36.1%)
 
 ## Agent Spawn Count
 
-  Subagents spawned: 10
+  Subagents spawned: 4
 
 ## API Calls
 
-  Total API calls: 621
+  Total API calls: 242
 
 ========================================
   Run these manually:
@@ -43,42 +51,4 @@
 
   # Coverage:
   npx vitest --coverage 2>&1 | tail -20
-
-
-## LOC Delta (640852a..HEAD)
-
- .claude/skills/architect.md                        |  57 ++
- .claude/skills/product-manager.md                  |  67 ++
- .claude/skills/production-engineer.md              |  63 ++
- .claude/skills/security-auditor.md                 |  62 ++
- .claude/skills/ux-designer.md                      |  60 ++
- SPRINT-0.md                                        | 203 +++++
- docs/milestones/M-v2.1/phase-14-acceptance.md      | 231 ++++++
- docs/milestones/M-v2.1/phase-14-implementation.md  | 162 ++++
- flowstate.config.md                                |  18 +
- metrics/baseline.md                                |  34 +
- metrics/collect.sh                                 | 191 +++++
- metrics/sprint-0-gates.log                         | 823 +++++++++++++++++++++
- retrospectives/sprint-0.md                         | 156 ++++
- src/cli/commands/verify.ts                         |  83 ++-
- src/cli/index.ts                                   |   4 +
- src/extractors/__tests__/openapi-extractor.test.ts | 209 ++++++
- src/extractors/index.ts                            |   7 +-
- src/extractors/openapi-extractor.ts                | 174 +++++
- src/types/claim.ts                                 |   7 +-
- src/verifiers/__tests__/coverage-suggester.test.ts | 311 ++++++++
- .../__tests__/rate-limiting-verifier.test.ts       | 322 ++++++++
- src/verifiers/__tests__/rbac-verifier.test.ts      | 239 ++++++
- src/verifiers/coverage-suggester.ts                | 129 ++++
- .../type-verifiers/rate-limiting-verifier.ts       | 307 ++++++++
- src/verifiers/type-verifiers/rbac-verifier.ts      | 403 ++++++++++
- src/verifiers/type-verifiers/verifier-registry.ts  |   4 +
- 26 files changed, 4321 insertions(+), 5 deletions(-)
-
-## Test Count
-
- Test Files  2 failed | 25 passed (27)
-      Tests  237 passed (237)
-   Start at  22:37:03
-   Duration  6.39s (transform 1.46s, setup 2ms, collect 6.26s, tests 6.45s, environment 6ms, prepare 4.86s)
 

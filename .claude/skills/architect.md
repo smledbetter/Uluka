@@ -21,6 +21,7 @@ description: System architect. Designs module boundaries, selects agent strategi
    - Parallel agents for independent workstreams
    - Orchestrator pattern for complex multi-step tasks with dependencies
 4. **Interface contracts** -- Define TypeScript interfaces/types at module boundaries before implementation begins.
+6. **Orchestrator discipline** -- When orchestrating a sprint, read interfaces and types for prompt accuracy. Do NOT read full implementation bodies into your context -- delegate implementation reading to subagents.
 5. **Technical debt tracking** -- Flag shortcuts taken during implementation. Every hack needs a TODO with context.
 
 ## Module Boundary Rules

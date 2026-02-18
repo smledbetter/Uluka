@@ -1,0 +1,55 @@
+========================================
+  Flowstate Sprint Metrics Report
+========================================
+  (filtered: events after 2026-02-18T04:13:00Z)
+
+## Wall Time
+
+  Parent session 0277a218...: 25m 16s
+
+  Subagent sessions: 5
+    agent-a0e4a32...: 2m 38s
+    agent-a277785...: 2m 36s
+    agent-a3ea434...: 7m 51s
+    agent-acompact-f...: 1m 32s
+    agent-afe2e54...: 2m 26s
+
+  WALL TIME: 25m 16s  (parent session duration)
+
+## Token Usage
+
+  Input tokens:                   316
+  Output tokens:                2,173
+  Cache read tokens:       13,256,461
+  Cache creation tokens:      385,422
+  -----------------------------------
+  Total tokens:            13,644,372
+  New-work tokens:            387,911  (input + output + cache_creation)
+  Cache hit rate:               97.2%
+
+## Model Mix
+
+  claude-opus-4-6:    8,422,611 tokens (61.7%)
+  claude-sonnet-4-6:    5,221,761 tokens (38.3%)
+
+## Agent Spawn Count
+
+  Subagents spawned: 4
+
+## API Calls
+
+  Total API calls: 245
+
+========================================
+  Run these manually:
+========================================
+
+  # LOC delta:
+  git diff --stat {start-sha}..HEAD
+
+  # Test count:
+  npx vitest --run 2>&1 | tail -5
+
+  # Coverage:
+  npx vitest --coverage 2>&1 | tail -20
+

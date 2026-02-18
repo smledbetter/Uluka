@@ -1,19 +1,34 @@
 #!/usr/bin/env bash
-# Flowstate Sprint 0 Metrics Collector
+# Flowstate Sprint Metrics Collector
 # Parses Claude Code JSONL session logs for sprint metrics.
 #
-# Usage: ./metrics/collect.sh <session-id> [session-id...]
+# Usage: ./metrics/collect.sh [--after <ISO-timestamp>] <session-id> [session-id...]
 #   Session IDs are the UUIDs from ~/.claude/projects/-Users-stevo-Sites-Uluka/
 #
-# Example:
-#   ./metrics/collect.sh abc123-def456 789abc-def012
+# Options:
+#   --after <timestamp>  Only count events after this ISO timestamp.
+#                        Use when a sprint started mid-session.
+#
+# Examples:
+#   ./metrics/collect.sh abc123-def456
+#   ./metrics/collect.sh --after 2026-02-18T03:20:00Z abc123-def456
 
 set -euo pipefail
 
 PROJECT_LOGS="$HOME/.claude/projects/-Users-stevo-Sites-Uluka"
+AFTER_TS=""
+
+# Parse --after flag
+if [ "${1:-}" = "--after" ]; then
+  AFTER_TS="$2"
+  shift 2
+fi
 
 if [ $# -eq 0 ]; then
-  echo "Usage: $0 <session-id> [session-id...]"
+  echo "Usage: $0 [--after <ISO-timestamp>] <session-id> [session-id...]"
+  echo ""
+  echo "Options:"
+  echo "  --after <timestamp>  Only count events after this ISO timestamp"
   echo ""
   echo "Available sessions (most recent first):"
   ls -t "$PROJECT_LOGS"/*.jsonl 2>/dev/null | while read -r f; do
@@ -28,11 +43,14 @@ fi
 SESSION_IDS=("$@")
 
 echo "========================================"
-echo "  Flowstate Sprint 0 - Metrics Report"
+echo "  Flowstate Sprint Metrics Report"
 echo "========================================"
+if [ -n "$AFTER_TS" ]; then
+  echo "  (filtered: events after $AFTER_TS)"
+fi
 echo ""
 
-# Collect all JSONL files
+# Collect all JSONL files (parent sessions + their subagents)
 LOGFILES=()
 for sid in "${SESSION_IDS[@]}"; do
   logfile="$PROJECT_LOGS/$sid.jsonl"
@@ -41,6 +59,13 @@ for sid in "${SESSION_IDS[@]}"; do
     continue
   fi
   LOGFILES+=("$logfile")
+  # Include subagent session logs
+  subdir="$PROJECT_LOGS/$sid/subagents"
+  if [ -d "$subdir" ]; then
+    for subfile in "$subdir"/*.jsonl; do
+      [ -f "$subfile" ] && LOGFILES+=("$subfile")
+    done
+  fi
 done
 
 if [ ${#LOGFILES[@]} -eq 0 ]; then
@@ -48,69 +73,69 @@ if [ ${#LOGFILES[@]} -eq 0 ]; then
   exit 1
 fi
 
-# --- WALL TIME ---
-echo "## Wall Time"
-echo ""
-total_seconds=0
-for logfile in "${LOGFILES[@]}"; do
-  sid=$(basename "$logfile" .jsonl)
-  duration=$(python3 -c "
-import json
-
-first_ts = None
-last_ts = None
-with open('$logfile') as f:
-    for line in f:
-        try:
-            d = json.loads(line)
-            ts = d.get('timestamp')
-            if ts:
-                if first_ts is None:
-                    first_ts = ts
-                last_ts = ts
-        except:
-            continue
-
-if first_ts and last_ts:
-    from datetime import datetime
-    t1 = datetime.fromisoformat(first_ts.replace('Z', '+00:00'))
-    t2 = datetime.fromisoformat(last_ts.replace('Z', '+00:00'))
-    delta = (t2 - t1).total_seconds()
-    print(f'{delta:.0f}')
-else:
-    print('0')
-")
-  mins=$((duration / 60))
-  secs=$((duration % 60))
-  echo "  Session ${sid:0:8}...: ${mins}m ${secs}s"
-  total_seconds=$((total_seconds + duration))
-done
-total_mins=$((total_seconds / 60))
-total_secs=$((total_seconds % 60))
-echo ""
-echo "  TOTAL: ${total_mins}m ${total_secs}s"
-echo ""
-
-# --- TOKEN USAGE ---
-echo "## Token Usage"
-echo ""
+# --- ALL METRICS via single Python pass ---
 python3 -c "
 import json, sys
 from collections import defaultdict
+from datetime import datetime
 
+after_ts = '$AFTER_TS' if '$AFTER_TS' else None
+after_dt = None
+if after_ts:
+    after_dt = datetime.fromisoformat(after_ts.replace('Z', '+00:00'))
+
+logfiles = sys.argv[1:]
+
+# Per-session wall time
+session_times = {}
+is_subagent = {}
+
+# Token counters
 input_tokens = 0
 output_tokens = 0
 cache_read = 0
 cache_creation = 0
 model_tokens = defaultdict(lambda: {'input': 0, 'output': 0, 'cache_read': 0, 'cache_creation': 0})
 
-for logfile in sys.argv[1:]:
+# Counts
+spawn_count = 0
+api_count = 0
+
+for logfile in logfiles:
+    sid = logfile.rsplit('/', 1)[-1].replace('.jsonl', '')
+    is_sub = '/subagents/' in logfile
+    is_subagent[sid] = is_sub
+    first_ts = None
+    last_ts = None
+
     with open(logfile) as f:
         for line in f:
             try:
                 d = json.loads(line)
-                if d.get('type') != 'assistant':
+            except:
+                continue
+
+            ts_str = d.get('timestamp')
+            if not ts_str:
+                continue
+
+            # Filter by --after
+            if after_dt:
+                try:
+                    event_dt = datetime.fromisoformat(ts_str.replace('Z', '+00:00'))
+                    if event_dt < after_dt:
+                        continue
+                except:
                     continue
+
+            # Track wall time
+            if first_ts is None:
+                first_ts = ts_str
+            last_ts = ts_str
+
+            # Token usage (assistant messages only)
+            if d.get('type') == 'assistant':
+                api_count += 1
                 msg = d.get('message', {})
                 usage = msg.get('usage', {})
                 model = msg.get('model', 'unknown')
@@ -129,9 +154,61 @@ for logfile in sys.argv[1:]:
                 model_tokens[model]['output'] += out
                 model_tokens[model]['cache_read'] += cr
                 model_tokens[model]['cache_creation'] += cc
-            except:
-                continue
 
+            # Agent spawn count - Task tool_use is nested in assistant message content blocks
+            if d.get('type') == 'assistant':
+                content_blocks = d.get('message', {}).get('content', [])
+                if isinstance(content_blocks, list):
+                    for block in content_blocks:
+                        if isinstance(block, dict) and block.get('type') == 'tool_use' and block.get('name') == 'Task':
+                            spawn_count += 1
+
+    if first_ts and last_ts:
+        t1 = datetime.fromisoformat(first_ts.replace('Z', '+00:00'))
+        t2 = datetime.fromisoformat(last_ts.replace('Z', '+00:00'))
+        session_times[sid] = (t2 - t1).total_seconds()
+    else:
+        session_times[sid] = 0
+
+# --- Output ---
+
+print('## Wall Time')
+print()
+parent_seconds = 0
+sub_seconds = 0
+parent_sessions = []
+sub_sessions = []
+for sid, secs in session_times.items():
+    if is_subagent.get(sid, False):
+        sub_sessions.append((sid, secs))
+        sub_seconds += secs
+    else:
+        parent_sessions.append((sid, secs))
+        parent_seconds += secs
+
+for sid, secs in parent_sessions:
+    mins = int(secs) // 60
+    s = int(secs) % 60
+    print(f'  Parent session {sid[:8]}...: {mins}m {s}s')
+print()
+
+active_subs = [(sid, secs) for sid, secs in sub_sessions if secs > 0]
+if active_subs:
+    print(f'  Subagent sessions: {len(active_subs)}')
+    for sid, secs in active_subs:
+        mins = int(secs) // 60
+        s = int(secs) % 60
+        print(f'    {sid[:16]}...: {mins}m {s}s')
+    print()
+
+# Wall time = parent session duration (subagents run in parallel within it)
+total_mins = int(parent_seconds) // 60
+total_secs = int(parent_seconds) % 60
+print(f'  WALL TIME: {total_mins}m {total_secs}s  (parent session duration)')
+print()
+
+print('## Token Usage')
+print()
 total = input_tokens + output_tokens + cache_read + cache_creation
 new_work = input_tokens + output_tokens + cache_creation
 cache_pct = (cache_read / total * 100) if total > 0 else 0
@@ -145,36 +222,25 @@ print(f'  Total tokens:          {total:>12,}')
 print(f'  New-work tokens:       {new_work:>12,}  (input + output + cache_creation)')
 print(f'  Cache hit rate:        {cache_pct:>11.1f}%')
 print()
+
 print('## Model Mix')
 print()
 for model, counts in sorted(model_tokens.items()):
     mtotal = counts['input'] + counts['output'] + counts['cache_read'] + counts['cache_creation']
     pct = (mtotal / total * 100) if total > 0 else 0
     print(f'  {model}: {mtotal:>12,} tokens ({pct:.1f}%)')
+print()
+
+print('## Agent Spawn Count')
+print()
+print(f'  Subagents spawned: {spawn_count}')
+print()
+
+print('## API Calls')
+print()
+print(f'  Total API calls: {api_count}')
+print()
 " "${LOGFILES[@]}"
-echo ""
-
-# --- AGENT SPAWN COUNT ---
-echo "## Agent Spawn Count"
-echo ""
-spawn_count=0
-for logfile in "${LOGFILES[@]}"; do
-  count=$(grep '"type":"tool_use"' "$logfile" 2>/dev/null | grep -c '"Task"' 2>/dev/null || echo 0)
-  spawn_count=$((spawn_count + count))
-done
-echo "  Subagents spawned: $spawn_count"
-echo ""
-
-# --- API CALL COUNT ---
-echo "## API Calls"
-echo ""
-api_count=0
-for logfile in "${LOGFILES[@]}"; do
-  count=$(grep -c '"type":"assistant"' "$logfile" 2>/dev/null || echo 0)
-  api_count=$((api_count + count))
-done
-echo "  Total API calls: $api_count"
-echo ""
 
 echo "========================================"
 echo "  Run these manually:"
