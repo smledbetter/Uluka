@@ -8,10 +8,10 @@
 ## Current Position
 
 **Milestone:** v2.1 Deep Analysis + Ecosystem Integration
-**Phase:** 17 — Claude Code Hook Integration
-**Plan:** Complete (Sprint 3)
-**Status:** Milestone complete
-**Last activity:** 2026-02-18 — Phase 17 executed (hook runner, pre-commit, CLI commands, docs, 22 new tests, 370 total)
+**Phase:** 18 — Hardening & v2.1 Release
+**Plan:** Complete (Sprint 4)
+**Status:** Milestone complete — all v2.1 phases (13-18) done
+**Last activity:** 2026-02-18 — Phase 18 executed (34 regression tests, README update, CHANGELOG, version 2.1.0, 404 total tests)
 
 ---
 
