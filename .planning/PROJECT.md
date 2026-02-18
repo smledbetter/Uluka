@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A security evaluation CLI that verifies the truth of security claims in code. Uluka cross-references what READMEs, comments, and docs claim about security against what the code actually does — producing real verified/unverified/contradicted statuses with code evidence. It catches hardcoded secrets, unprotected routes, OWASP vulnerability patterns, and claim-reality mismatches that pattern-matching linters miss. Optionally uses Claude LLM for deeper reasoning on nuanced claims. Named after the owl of Lakshmi — the symbol of blind spots in prosperity. Distributed as an open-source TypeScript CLI via npm.
+A security evaluation CLI that verifies the truth of security claims in code. Uluka cross-references what READMEs, comments, and docs claim about security against what the code actually does — producing real verified/unverified/contradicted statuses with code evidence. It catches hardcoded secrets, unprotected routes, OWASP vulnerability patterns, and claim-reality mismatches that pattern-matching linters miss. Tracks tainted data flows across module boundaries, caches results for incremental analysis, and integrates with Claude Code hooks for automated verification. Optionally uses Claude LLM for deeper reasoning on nuanced claims. Named after the owl of Lakshmi — the symbol of blind spots in prosperity. Distributed as an open-source TypeScript CLI via npm.
 
 ## Core Value
 
@@ -11,6 +11,9 @@ Verify that code does what it claims to do — especially around security. If a 
 ## Requirements
 
 ### Validated
+
+<details>
+<summary>v1.0-v2.0 requirements (46 validated)</summary>
 
 - ✓ Explicit claim verification — parse security claims from READMEs, comments, docs and check code backs them up — v1.0
 - ✓ Implicit expectation checking — infer expected security behavior from code patterns and verify implementation — v1.0
@@ -46,7 +49,6 @@ Verify that code does what it claims to do — especially around security. If a 
 - ✓ LLM timeout with graceful fallback to rule-only results — v1.2
 - ✓ npm distribution: global install, TypeScript declarations, programmatic API — v1.2
 - ✓ Comprehensive README with CLI commands, LLM setup, .ulukarc format — v1.2
-
 - ✓ SARIF 2.1.0 import with schema validation, path traversal protection, size limits, double-encoding detection — v2.0
 - ✓ Stdin SARIF piping for CI/CD pipeline integration — v2.0
 - ✓ LLM prompt sanitization — structured fields only from imported SARIF, no raw text — v2.0
@@ -59,30 +61,21 @@ Verify that code does what it claims to do — especially around security. If a 
 - ✓ Input validation verifier — Zod, Joi, express-validator pattern detection — v2.0
 - ✓ Source tool attribution in terminal ([semgrep], [uluka]) and JSON (sourceTool field) — v2.0
 - ✓ Multi-run SARIF output with separate runs per tool — v2.0
-- ✓ Confidence boosting when multiple tools report same finding (+0.15 per tool, capped at 1.0) — v2.0
-- ✓ Severity normalization from external tools to Uluka's scale — v2.0
-- ✓ Finding deduplication by (file, line, ruleId) with source tracking — v2.0
-- ✓ Zero-claims messaging guiding users to @uluka-claim tags or auto-discovery — v2.0
+
+</details>
+
+- ✓ Python AST analysis via tree-sitter — auth, encryption, validation detection for Flask, Django, FastAPI, Pydantic, marshmallow — v2.1
+- ✓ Cross-file data flow analysis — import resolver (ESM/CJS), taint analyzer, sanitizer registry — v2.1
+- ✓ Incremental analysis with SHA-256 content-hash caching and `uluka cache clear/status` — v2.1
+- ✓ RBAC/authorization verifier — role-based middleware pattern detection — v2.1
+- ✓ Rate limiting verifier — express-rate-limit, bottleneck, custom limiter detection — v2.1
+- ✓ OpenAPI security claim extraction from specs — v2.1
+- ✓ Coverage reporting with `uluka verify --suggest` — v2.1
+- ✓ Claude Code hook integration — post-tool-use, pre-commit, on-demand hooks — v2.1
 
 ### Active
 
-## Current Milestone: v2.1 Deep Analysis + Ecosystem Integration
-
-**Goal:** Expand Uluka's analysis depth (cross-file data flow, Python AST, incremental caching), add new verifiers (RBAC, rate limiting), and integrate with Claude Code hooks and OpenAPI specs.
-
-**Target features:**
-- Claude Code hook integration — post-tool-use, pre-commit, and on-demand triggers
-- Python AST-based analysis replacing regex-only detection
-- Cross-file data flow analysis for tracking tainted inputs across modules
-- Incremental analysis with caching for large codebases
-- Authorization/RBAC verifier for role-based access control claims
-- Rate limiting verifier for throttling/DDoS protection claims
-- OpenAPI spec extraction for API-level claim discovery
-- Coverage reporting with --suggest flag for uncovered code areas
-
-### Future
-
-(All items moved to v2.1 active scope)
+(v2.2 requirements to be defined — see REQUIREMENTS.md)
 
 ### Out of Scope
 
@@ -94,72 +87,72 @@ Verify that code does what it claims to do — especially around security. If a 
 - Dependency vulnerability scanning — partner with Snyk/npm audit
 - Auto-fix / code modification — too risky for security tool
 - ML confidence prediction — need real-world data first
-- Auto-generated claims — creates noise, only verify claims humans wrote
 
 ## Current State
 
-**Latest release:** v2.0 (shipped 2026-02-17)
-**Status:** v2.1 milestone started — defining requirements and roadmap
-**Next:** Research → Requirements → Roadmap → Execute
+**Latest release:** v2.1.0 (shipped 2026-02-18)
+**Status:** v2.1 complete — planning v2.2
+**Tests:** 406 passing, 0 lint errors
+**LOC:** 16,448 TypeScript, 103 source files
 
 ## Context
 
-- Shipped v2.0 with 8,423 LOC TypeScript, 157 tests passing.
-- Four milestones complete: v1.0 MVP → v1.1 Real Verification → v1.2 LLM + Distribution → v2.0 Ecosystem Complement.
+- Five milestones complete: v1.0 MVP → v1.1 Real Verification → v1.2 LLM + Distribution → v2.0 Ecosystem Complement → v2.1 Deep Analysis.
 - 5-stage pipeline: Parse → Extract → Detect → Verify → Report (+ Import stage for SARIF).
-- Type-specific verifiers: EncryptionVerifier (AST, 11 algorithms), AuthVerifier (middleware chain, 5 frameworks), InputValidationVerifier (Zod, Joi, express-validator), LLMVerifier (Claude API, structured outputs).
-- SARIF import: consume Semgrep/CodeQL/Gitleaks output with security hardening (path traversal, size limits, double-encoding detection).
-- Automatic claim discovery: function name patterns + middleware chain analysis, configurable via .ulukarc.
-- Unified reporting: source attribution, confidence boosting across tools, multi-run SARIF output.
-- Three output formats: terminal (confidence bars, source badges), JSON (flat schema, sourceTool field), SARIF 2.1.0 (multi-run).
-- .ulukarc configuration with YAML/JSON, Zod validation, precedence resolution.
-- --llm opt-in flag for Claude-powered reasoning alongside rule-based verification.
-- Tech stack: TypeScript, Node.js, ts-morph, Commander.js, Chalk, cli-table3, Zod, fast-glob, @anthropic-ai/sdk.
-- 28 hand-curated detection rules + LLM catch-all for unmatched claim types.
-- Claim-to-code verification is the primary differentiator — no competitor does this.
-- npm package published as v2.0.0.
+- 7 type-specific verifiers: EncryptionVerifier, AuthVerifier, InputValidationVerifier, RBACVerifier, RateLimitVerifier, PythonASTVerifier, LLMVerifier.
+- Cross-file data flow: import resolver, taint analyzer, sanitizer registry for source-to-sink tracking.
+- Incremental analysis: SHA-256 content-hash caching, per-file invalidation, --incremental flag.
+- Claude Code hooks: post-tool-use scanner, pre-commit gate, on-demand verification.
+- Real-world gap identified: Uluka verified 0/28 claims on Weaveto.do despite genuine security — exposed gaps in generic claim resolution, WASM crypto recognition, WebSocket patterns, and framework adapter coverage.
+- Tech stack: TypeScript, Node.js, ts-morph, tree-sitter, Commander.js, Chalk, cli-table3, Zod, fast-glob, @anthropic-ai/sdk.
+- npm package published as v2.1.0.
 
 ## Constraints
 
 - **Tech stack**: TypeScript (Node.js) — natural fit for CLI tooling and npm distribution
 - **Distribution**: npm package — must be installable via `npm install`
-- **LLM dependency**: Claude API for future LLM-powered evaluations; rule-based checks work standalone
+- **LLM dependency**: Claude API for LLM-powered evaluations; rule-based checks work standalone
 - **Hook system**: Must conform to Claude Code hook API specifications (v2)
 
 ## Key Decisions
 
+<details>
+<summary>v1.0-v2.0 decisions (29 decisions)</summary>
+
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| TypeScript over Rust/Python | npm ecosystem alignment, type safety for rule engine | ✓ Good — 4,452 LOC, fast development |
-| Hybrid rules + LLM over pure LLM | Cost control, speed for known patterns, LLM for nuanced reasoning only | ✓ Good — rules-only through v1.1 proves value without LLM cost |
-| Both JSON/SARIF + human reports | SARIF for CI gates, terminal reporter for developer understanding | ✓ Good — all three formats enhanced in v1.1 |
-| ts-morph for AST traversal | Standard TypeScript AST library, reliable JSDoc extraction | ✓ Good — extended to encryption algorithm detection in v1.1 |
-| Three-tier confidence system | high=JSDoc, medium=README, low=implicit; enables graded trust | ✓ Good — mapped to numeric 0.0-1.0 scores in v1.1 |
-| 28 conservative rules for MVP | Quality over quantity, minimize false positives | ✓ Good — focused coverage |
-| Regex-only Python for MVP | AST deferred to v2; regex provides 80% value with 20% complexity | ✓ Good — shipped fast |
-| 4-stage → 5-stage pipeline | Added Verify stage between Detect and Report in v1.1 | ✓ Good — clean separation of concerns |
-| Commander.js for CLI | Standard Node.js CLI framework | ✓ Good — fast to implement |
-| Conservative verification defaults | Default to inconclusive unless strong evidence; contradicted wins | ✓ Good — avoids false verification |
-| Semantic category mapping for claim matching | Explicit keyword-to-pattern maps instead of fuzzy matching | ✓ Good — deterministic and debuggable |
-| Pluggable VerifierRegistry architecture | BaseVerifier → type-specific verifiers via registry pattern | ✓ Good — easy to add new claim types |
-| Numeric confidence scores in JSON | 0.0-1.0 scale instead of string labels for programmatic filtering | ✓ Good — query-friendly |
-| Dual SARIF encoding (custom properties + relatedLocations) | Maximum CI tool compatibility | ✓ Good — works with GitHub Code Scanning and JetBrains Qodana |
-| Async BaseVerifier interface | LLM API calls need async; backward compatible with sync verifiers | ✓ Good — clean plugin architecture |
-| Promise.race() timeout over external libs | Native approach, no dependencies for timeout handling | ✓ Good — simple and reliable |
-| Zod validation for LLM responses | Safety-critical: catches schema violations from non-deterministic LLM output | ✓ Good — caught malformed responses |
-| Fail-fast API key validation | Check ANTHROPIC_API_KEY before config resolution when --llm passed | ✓ Good — clear error message |
-| LLM insights separate from rule evidence | Different provenance, different trust levels | ✓ Good — clean data model |
-| LLM insights in verbose mode only | Avoid cluttering default output with supplemental info | ✓ Good — progressive disclosure |
-| .npmignore over files array | More maintainable exclusion pattern, clearer intent | ✓ Good — 81.8KB package |
-| Programmatic API via src/index.ts | Enables `import { VerificationEngine } from 'uluka'` | ✓ Good — dual CLI/library |
-| Claude Code hooks deferred to v2.1 | CLI-first approach, hooks add integration complexity | — Pending |
-| Complement Semgrep/CodeQL, don't compete | Uluka's 28 rules overlap with mature tools (2000+ rules); claim verification is uncontested | ✓ Good — SARIF import works, unified reporting shipped |
-| Keep built-in rules as zero-config fallback | Users without Semgrep/CodeQL still get value; import when available | ✓ Good — zero-config still works, import is additive |
-| Automatic claim discovery over manual-only | Adoption bottleneck: nobody writes @uluka-claim tags without seeing value first | ✓ Good — function name + middleware pattern discovery ships in v2.0 |
-| Double-encoding detection in path sanitization | Decode twice; if result differs, reject as double-encoded traversal attack | ✓ Good — catches %252e%252e%252f patterns |
-| Confidence boost +0.15 per additional tool | Capped at 1.0; rewards corroboration across tools | ✓ Good — simple and effective |
-| Route-to-validation window: 5 lines before, 10 after | Balances precision vs recall for linking routes to validation code | ✓ Good — catches adjacent middleware |
-| Auto-discovery gated behind config.discovery.enabled | Defaults to enabled, but configurable for users who want explicit-only | ✓ Good — progressive disclosure |
+| TypeScript over Rust/Python | npm ecosystem alignment, type safety for rule engine | ✓ Good |
+| Hybrid rules + LLM over pure LLM | Cost control, speed for known patterns | ✓ Good |
+| Both JSON/SARIF + human reports | SARIF for CI gates, terminal for developers | ✓ Good |
+| ts-morph for AST traversal | Standard TypeScript AST library | ✓ Good |
+| Three-tier confidence system | high=JSDoc, medium=README, low=implicit | ✓ Good |
+| 28 conservative rules for MVP | Quality over quantity, minimize false positives | ✓ Good |
+| Regex-only Python for MVP | AST deferred; regex provides 80% value | ✓ Good — upgraded to AST in v2.1 |
+| 4-stage → 5-stage pipeline | Added Verify stage in v1.1 | ✓ Good |
+| Commander.js for CLI | Standard Node.js CLI framework | ✓ Good |
+| Conservative verification defaults | Default to inconclusive unless strong evidence | ✓ Good |
+| Pluggable VerifierRegistry architecture | BaseVerifier → type-specific verifiers | ✓ Good |
+| Numeric confidence scores in JSON | 0.0-1.0 scale for programmatic filtering | ✓ Good |
+| Async BaseVerifier interface | LLM API calls need async | ✓ Good |
+| Zod validation for LLM responses | Safety-critical schema validation | ✓ Good |
+| Fail-fast API key validation | Check before config resolution | ✓ Good |
+| LLM insights separate from rule evidence | Different provenance, different trust | ✓ Good |
+| .npmignore over files array | More maintainable exclusion pattern | ✓ Good |
+| Complement Semgrep/CodeQL, don't compete | Claim verification is uncontested | ✓ Good |
+| Automatic claim discovery over manual-only | Adoption bottleneck without it | ✓ Good |
+| Double-encoding detection in path sanitization | Catches %252e%252e%252f patterns | ✓ Good |
+| Confidence boost +0.15 per additional tool | Capped at 1.0; rewards corroboration | ✓ Good |
+| Auto-discovery gated behind config | Defaults enabled, configurable | ✓ Good |
+
+</details>
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| tree-sitter for Python AST | Cross-language AST support, WASM bindings | ✓ Good — Flask/Django/FastAPI patterns detected |
+| Intra-procedural taint analysis first | Full inter-procedural too complex for v2.1 | ✓ Good — covers common patterns |
+| SHA-256 content hashing over timestamps | Reliable cache invalidation regardless of filesystem | ✓ Good — deterministic |
+| Claude Code hooks as CLI subcommands | `uluka hook scan`, `uluka hook pre-commit` — composable with any hook system | ✓ Good — works with Claude Code and git hooks |
+| Template literal taint detection | TemplateExpression AST traversal for interpolated sink args | ✓ Good — closes real gap |
 
 ---
-*Last updated: 2026-02-17 after v2.1 milestone start*
+*Last updated: 2026-02-18 after v2.1 milestone completion*

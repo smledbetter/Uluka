@@ -15,6 +15,27 @@
 ---
 
 
+## v2.1 Deep Analysis + Ecosystem Integration (Shipped: 2026-02-18)
+
+**Phases completed:** 6 phases (13-18), 24/24 requirements satisfied
+**Git range:** feat(13) → ba27c55 | 79 files changed, 11,177 insertions, 318 deletions
+**LOC:** 16,448 TypeScript (up from 8,423)
+**Tests:** 157 → 406 (+249)
+
+**Key accomplishments:**
+- Python AST analysis via tree-sitter — replaced regex-only detection with AST-based auth, encryption, and validation pattern detection for Flask, Django, FastAPI, Pydantic, marshmallow
+- RBAC/authorization verifier — role-based middleware pattern detection across Express, Fastify, Django, Flask
+- Rate limiting verifier — express-rate-limit, bottleneck, and custom limiter pattern detection
+- Cross-file data flow analysis — import resolver (ESM/CJS), intra-procedural taint analyzer, sanitizer registry for source-to-sink tracking across module boundaries
+- Incremental analysis with caching — SHA-256 content hashing, per-file cache invalidation, `uluka cache clear/status` CLI commands, --incremental flag
+- Claude Code hook integration — post-tool-use hook runner, pre-commit hook with critical-finding gate, on-demand verification, structured JSON output
+- OpenAPI security claim extraction and `uluka verify --suggest` coverage reporting
+- Template literal taint detection, 15 lint errors resolved to 0, hook error message improvements
+- npm v2.1.0 published, CHANGELOG.md created
+
+---
+
+
 ## v1.1 Real Claim Verification (Shipped: 2026-02-17)
 
 **Phases completed:** 3 phases, 7 plans, ~21 tasks
