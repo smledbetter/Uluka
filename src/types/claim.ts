@@ -1,7 +1,12 @@
 import type { Finding } from "../detectors/types.js";
 import type { LLMVerificationResult } from "../verifiers/type-verifiers/llm-verifier.js";
 
-export type ClaimSource = "comment" | "readme" | "implicit" | "inferred";
+export type ClaimSource =
+  | "comment"
+  | "readme"
+  | "implicit"
+  | "inferred"
+  | "openapi";
 
 export type ClaimConfidence = "high" | "medium" | "low";
 
