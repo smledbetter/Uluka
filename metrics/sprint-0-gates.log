@@ -1,0 +1,823 @@
+=== Quality Gates: Sprint 0 ===
+
+--- Gate 1: Type Check ---
+Exit code: 0
+
+--- Gate 2: Tests ---
+
+ RUN  v1.6.1 /Users/stevo/Sites/Uluka
+
+ ✓ src/detectors/__tests__/rule-engine.test.ts  (13 tests) 9ms
+ ✓ src/detectors/__tests__/suppression.test.ts  (11 tests) 8ms
+ ✓ src/verifiers/__tests__/coverage-suggester.test.ts  (17 tests) 14ms
+ ✓ src/verifiers/__tests__/rate-limiting-verifier.test.ts  (19 tests) 15ms
+ ✓ src/extractors/__tests__/openapi-extractor.test.ts  (7 tests) 16ms
+ ✓ src/verifiers/__tests__/rbac-verifier.test.ts  (16 tests) 17ms
+ ✓ src/importers/__tests__/sarif-importer.test.ts  (22 tests) 36ms
+ ✓ src/reporters/__tests__/sarif-multirun.test.ts  (4 tests) 5ms
+ ✓ src/verifiers/__tests__/input-validation-routes.test.ts  (4 tests) 6ms
+ ✓ src/verifiers/__tests__/input-validation-verifier.test.ts  (7 tests) 24ms
+ ✓ src/extractors/__tests__/implicit-extractor.test.ts  (10 tests) 8ms
+ ✓ src/extractors/__tests__/function-name-extractor.test.ts  (8 tests) 34ms
+ ✓ src/extractors/__tests__/confidence-filter.test.ts  (8 tests) 13ms
+ ✓ src/detectors/__tests__/python-rules.test.ts  (7 tests) 7ms
+ ✓ src/detectors/__tests__/secrets.test.ts  (8 tests) 8ms
+ ✓ test/security/import-security.test.ts  (11 tests) 18ms
+ ✓ src/extractors/__tests__/middleware-extractor.test.ts  (9 tests) 8ms
+ ✓ src/extractors/__tests__/readme-extractor.test.ts  (5 tests) 9ms
+ ✓ src/cli/config/__tests__/integration-config.test.ts  (6 tests) 30ms
+ ✓ src/verifiers/__tests__/confidence-booster.test.ts  (6 tests) 4ms
+ ✓ src/verifiers/__tests__/python-ast-verifier.test.ts  (21 tests) 39ms
+Error: Unknown command: nonexistent-command
+TAP version 13
+ ❯ .claude/get-shit-done/bin/gsd-tools.test.js  (0 test)
+# Subtest: metrics
+    # Subtest: project slug derivation
+        # Subtest: should derive correct slug for this repo
+        not ok 1 - should derive correct slug for this repo
+          ---
+          duration_ms: 109.406375
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:35:5'
+          failureType: 'testCodeFailure'
+          error: |-
+            Expected values to be strictly equal:
+            + actual - expected
+            
+            + undefined
+            - '-Users-stevo-Sites-get-shit-done'
+          code: 'ERR_ASSERTION'
+          name: 'AssertionError'
+          expected: '-Users-stevo-Sites-get-shit-done'
+          operator: 'strictEqual'
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:37:14)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Test.start (node:internal/test_runner/test:702:17)
+            node:internal/test_runner/test:1133:71
+            node:internal/per_context/primordials:482:82
+            new Promise (<anonymous>)
+            new SafePromise (node:internal/per_context/primordials:450:29)
+            node:internal/per_context/primordials:482:9
+            Array.map (<anonymous>)
+          ...
+        1..1
+    not ok 1 - project slug derivation
+      ---
+      duration_ms: 113.098458
+      type: 'suite'
+      location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:34:3'
+      failureType: 'subtestsFailed'
+      error: '1 subtest failed'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        async Promise.all (index 0)
+      ...
+    # Subtest: metrics project
+        # Subtest: should return totals with token breakdown
+        not ok 1 - should return totals with token breakdown
+          ---
+          duration_ms: 71.95675
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:42:5'
+          failureType: 'testCodeFailure'
+          error: 'should have totals'
+          code: 'ERR_ASSERTION'
+          name: 'AssertionError'
+          expected: true
+          operator: '=='
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:44:14)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Test.start (node:internal/test_runner/test:702:17)
+            node:internal/test_runner/test:1133:71
+            node:internal/per_context/primordials:482:82
+            new Promise (<anonymous>)
+            new SafePromise (node:internal/per_context/primordials:450:29)
+            node:internal/per_context/primordials:482:9
+            Array.map (<anonymous>)
+          ...
+        # Subtest: should include efficiency metrics
+        not ok 2 - should include efficiency metrics
+          ---
+          duration_ms: 68.168084
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:52:5'
+          failureType: 'testCodeFailure'
+          error: "Cannot read properties of undefined (reading 'efficiency')"
+          code: 'ERR_TEST_FAILURE'
+          name: 'TypeError'
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:54:31)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+            Test.postRun (node:internal/test_runner/test:889:19)
+            Test.run (node:internal/test_runner/test:835:12)
+            async Promise.all (index 0)
+            Suite.run (node:internal/test_runner/test:1135:7)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+          ...
+        # Subtest: should include model breakdown
+        not ok 3 - should include model breakdown
+          ---
+          duration_ms: 81.117583
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:63:5'
+          failureType: 'testCodeFailure'
+          error: "Cannot read properties of undefined (reading 'models')"
+          code: 'ERR_TEST_FAILURE'
+          name: 'TypeError'
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:65:31)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+            Test.postRun (node:internal/test_runner/test:889:19)
+            Test.run (node:internal/test_runner/test:835:12)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+          ...
+        # Subtest: should report session log directory
+        not ok 4 - should report session log directory
+          ---
+          duration_ms: 71.550584
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:82:5'
+          failureType: 'testCodeFailure'
+          error: 'should have session_log_dir'
+          code: 'ERR_ASSERTION'
+          name: 'AssertionError'
+          expected: true
+          operator: '=='
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:84:14)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+            Test.postRun (node:internal/test_runner/test:889:19)
+            Test.run (node:internal/test_runner/test:835:12)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+          ...
+        # Subtest: new_work should equal input + output + cache_create
+        not ok 5 - new_work should equal input + output + cache_create
+          ---
+          duration_ms: 69.61325
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:88:5'
+          failureType: 'testCodeFailure'
+          error: "Cannot read properties of undefined (reading 'tokens')"
+          code: 'ERR_TEST_FAILURE'
+          name: 'TypeError'
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:90:31)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+            Test.postRun (node:internal/test_runner/test:889:19)
+            Test.run (node:internal/test_runner/test:835:12)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+          ...
+        # Subtest: total should equal input + output + cache_read + cache_create
+        not ok 6 - total should equal input + output + cache_read + cache_create
+          ---
+          duration_ms: 119.049208
+          location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:98:5'
+          failureType: 'testCodeFailure'
+          error: "Cannot read properties of undefined (reading 'tokens')"
+          code: 'ERR_TEST_FAILURE'
+          name: 'TypeError'
+          stack: |-
+            TestContext.<anonymous> (/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:100:31)
+            Test.runInAsyncScope (node:async_hooks:206:9)
+            Test.run (node:internal/test_runner/test:796:25)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+            Test.postRun (node:internal/test_runner/test:889:19)
+            Test.run (node:internal/test_runner/test:835:12)
+            Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+          ...
+        1..6
+    not ok 2 - metrics project
+      ---
+      duration_ms: 482.711625
+      type: 'suite'
+      location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:41:3'
+      failureType: 'subtestsFailed'
+      error: '6 subtests failed'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: metrics milestone
+        # Subtest: should return error or data depending on repo state
+        ok 1 - should return error or data depending on repo state
+          ---
+          duration_ms: 77.448334
+          ...
+        1..1
+    ok 3 - metrics milestone
+      ---
+      duration_ms: 77.822333
+      type: 'suite'
+      ...
+    # Subtest: metrics phase
+        # Subtest: should return zero results for non-existent phase
+        ok 1 - should return zero results for non-existent phase
+          ---
+          duration_ms: 64.085833
+          ...
+        1..1
+    ok 4 - metrics phase
+      ---
+      duration_ms: 64.258666
+      type: 'suite'
+      ...
+    1..4
+not ok 1 - metrics
+  ---
+  duration_ms: 739.258833
+  type: 'suite'
+  location: '/Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js:33:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: smoke tests
+    # Subtest: generate-slug should work
+    ok 1 - generate-slug should work
+      ---
+      duration_ms: 68.570792
+      ...
+    # Subtest: current-timestamp should return ISO date
+    ok 2 - current-timestamp should return ISO date
+      ---
+      duration_ms: 78.440417
+      ...
+    # Subtest: unknown command should error
+    ok 3 - unknown command should error
+      ---
+      duration_ms: 67.401083
+      ...
+    1..3
+ok 2 - smoke tests
+  ---
+  duration_ms: 214.766833
+  type: 'suite'
+  ...
+ ✓ src/core/__tests__/config.test.ts  (5 tests) 14ms
+ ✓ src/extractors/__tests__/comment-extractor.test.ts  (4 tests) 33ms
+ ✓ test/integration/backward-compat.test.ts  (5 tests) 1992ms
+TAP version 13
+ ❯ .claude/get-shit-done/bin/gsd-tools.test.cjs  (0 test)
+# Subtest: history-digest command
+    # Subtest: empty phases directory returns valid schema
+    ok 1 - empty phases directory returns valid schema
+      ---
+      duration_ms: 63.393625
+      ...
+    # Subtest: nested frontmatter fields extracted correctly
+    ok 2 - nested frontmatter fields extracted correctly
+      ---
+      duration_ms: 73.383208
+      ...
+    # Subtest: multiple phases merged into single digest
+    ok 3 - multiple phases merged into single digest
+      ---
+      duration_ms: 95.753875
+      ...
+    # Subtest: malformed SUMMARY.md skipped gracefully
+    ok 4 - malformed SUMMARY.md skipped gracefully
+      ---
+      duration_ms: 100.405292
+      ...
+    # Subtest: flat provides field still works (backward compatibility)
+    ok 5 - flat provides field still works (backward compatibility)
+      ---
+      duration_ms: 72.41925
+      ...
+    # Subtest: inline array syntax supported
+    ok 6 - inline array syntax supported
+      ---
+      duration_ms: 69.179209
+      ...
+    1..6
+ok 1 - history-digest command
+  ---
+  duration_ms: 475.777333
+  type: 'suite'
+  ...
+# Subtest: phases list command
+    # Subtest: empty phases directory returns empty array
+    ok 1 - empty phases directory returns empty array
+      ---
+      duration_ms: 76.405125
+      ...
+    # Subtest: lists phase directories sorted numerically
+    ok 2 - lists phase directories sorted numerically
+      ---
+      duration_ms: 84.657792
+      ...
+    # Subtest: handles decimal phases in sort order
+    ok 3 - handles decimal phases in sort order
+      ---
+      duration_ms: 70.428458
+      ...
+    # Subtest: --type plans lists only PLAN.md files
+    ok 4 - --type plans lists only PLAN.md files
+      ---
+      duration_ms: 69.312584
+      ...
+    # Subtest: --type summaries lists only SUMMARY.md files
+    ok 5 - --type summaries lists only SUMMARY.md files
+      ---
+      duration_ms: 83.876166
+      ...
+    # Subtest: --phase filters to specific phase directory
+    ok 6 - --phase filters to specific phase directory
+      ---
+      duration_ms: 74.63125
+      ...
+    1..6
+ok 2 - phases list command
+  ---
+  duration_ms: 460.422042
+  type: 'suite'
+  ...
+# Subtest: roadmap get-phase command
+    # Subtest: extracts phase section from ROADMAP.md
+    ok 1 - extracts phase section from ROADMAP.md
+      ---
+      duration_ms: 80.251875
+      ...
+    # Subtest: returns not found for missing phase
+    ok 2 - returns not found for missing phase
+      ---
+      duration_ms: 127.212167
+      ...
+    # Subtest: handles decimal phase numbers
+    ok 3 - handles decimal phase numbers
+      ---
+      duration_ms: 72.915834
+      ...
+    # Subtest: extracts full section content
+    ok 4 - extracts full section content
+      ---
+      duration_ms: 74.472
+      ...
+    # Subtest: handles missing ROADMAP.md gracefully
+    ok 5 - handles missing ROADMAP.md gracefully
+      ---
+      duration_ms: 75.256209
+      ...
+    # Subtest: accepts \#\# phase headers (two hashes)
+    ok 6 - accepts \#\# phase headers (two hashes)
+      ---
+      duration_ms: 80.359792
+      ...
+    # Subtest: detects malformed ROADMAP with summary list but no detail sections
+    ok 7 - detects malformed ROADMAP with summary list but no detail sections
+      ---
+      duration_ms: 72.145834
+      ...
+    1..7
+ok 3 - roadmap get-phase command
+  ---
+  duration_ms: 583.337875
+  type: 'suite'
+  ...
+# Subtest: phase next-decimal command
+    # Subtest: returns X.1 when no decimal phases exist
+    ok 1 - returns X.1 when no decimal phases exist
+      ---
+      duration_ms: 70.679375
+      ...
+    # Subtest: increments from existing decimal phases
+    ok 2 - increments from existing decimal phases
+      ---
+      duration_ms: 82.656875
+      ...
+    # Subtest: handles gaps in decimal sequence
+    ok 3 - handles gaps in decimal sequence
+      ---
+      duration_ms: 67.870584
+      ...
+    # Subtest: handles single-digit phase input
+    ok 4 - handles single-digit phase input
+      ---
+      duration_ms: 62.972125
+      ...
+    # Subtest: returns error if base phase does not exist
+    ok 5 - returns error if base phase does not exist
+      ---
+      duration_ms: 62.582208
+      ...
+    1..5
+ok 4 - phase next-decimal command
+  ---
+  duration_ms: 347.181667
+  type: 'suite'
+  ...
+# Subtest: phase-plan-index command
+    # Subtest: empty phase directory returns empty plans array
+    ok 1 - empty phase directory returns empty plans array
+      ---
+      duration_ms: 63.168292
+      ...
+    # Subtest: extracts single plan with frontmatter
+    ok 2 - extracts single plan with frontmatter
+      ---
+      duration_ms: 62.073875
+      ...
+    # Subtest: groups multiple plans by wave
+    ok 3 - groups multiple plans by wave
+      ---
+      duration_ms: 61.94375
+      ...
+    # Subtest: detects incomplete plans (no matching summary)
+    ok 4 - detects incomplete plans (no matching summary)
+      ---
+      duration_ms: 60.790458
+      ...
+    # Subtest: detects checkpoints (autonomous: false)
+    ok 5 - detects checkpoints (autonomous: false)
+      ---
+      duration_ms: 65.094625
+      ...
+    # Subtest: phase not found returns error
+    ok 6 - phase not found returns error
+      ---
+      duration_ms: 67.077083
+      ...
+    1..6
+ok 5 - phase-plan-index command
+  ---
+  duration_ms: 380.53125
+  type: 'suite'
+  ...
+# Subtest: state-snapshot command
+    # Subtest: missing STATE.md returns error
+    ok 1 - missing STATE.md returns error
+      ---
+      duration_ms: 86.153291
+      ...
+    # Subtest: extracts basic fields from STATE.md
+    ok 2 - extracts basic fields from STATE.md
+      ---
+      duration_ms: 74.40375
+      ...
+    # Subtest: extracts decisions table
+    ok 3 - extracts decisions table
+      ---
+      duration_ms: 67.273541
+      ...
+    # Subtest: extracts blockers list
+    ok 4 - extracts blockers list
+      ---
+      duration_ms: 65.055416
+      ...
+    # Subtest: extracts session continuity info
+    ok 5 - extracts session continuity info
+      ---
+      duration_ms: 63.75075
+      ...
+    # Subtest: handles paused_at field
+    ok 6 - handles paused_at field
+      ---
+      duration_ms: 64.883708
+      ...
+    1..6
+ok 6 - state-snapshot command
+  ---
+  duration_ms: 421.965584
+  type: 'suite'
+  ...
+# Subtest: summary-extract command
+    # Subtest: missing file returns error
+    ok 1 - missing file returns error
+      ---
+      duration_ms: 65.087833
+      ...
+    # Subtest: extracts all fields from SUMMARY.md
+    ok 2 - extracts all fields from SUMMARY.md
+      ---
+      duration_ms: 69.093083
+      ...
+    # Subtest: selective extraction with --fields
+    ok 3 - selective extraction with --fields
+      ---
+      duration_ms: 68.690084
+      ...
+    # Subtest: handles missing frontmatter fields gracefully
+    ok 4 - handles missing frontmatter fields gracefully
+      ---
+      duration_ms: 66.406333
+      ...
+    # Subtest: parses key-decisions with rationale
+    ok 5 - parses key-decisions with rationale
+      ---
+      duration_ms: 62.948458
+      ...
+    1..5
+ok 7 - summary-extract command
+  ---
+  duration_ms: 332.561292
+  type: 'suite'
+  ...
+# Subtest: init commands with --include flag
+    # Subtest: init execute-phase includes state and config content
+    ok 1 - init execute-phase includes state and config content
+      ---
+      duration_ms: 62.035625
+      ...
+    # Subtest: init execute-phase without --include omits content
+    ok 2 - init execute-phase without --include omits content
+      ---
+      duration_ms: 53.348875
+      ...
+    # Subtest: init plan-phase includes multiple file contents
+    ok 3 - init plan-phase includes multiple file contents
+      ---
+      duration_ms: 52.655291
+      ...
+    # Subtest: init plan-phase includes verification and uat content
+    ok 4 - init plan-phase includes verification and uat content
+      ---
+      duration_ms: 52.982375
+      ...
+    # Subtest: init progress includes state, roadmap, project, config
+    ok 5 - init progress includes state, roadmap, project, config
+      ---
+      duration_ms: 58.926083
+      ...
+    # Subtest: missing files return null in content fields
+    ok 6 - missing files return null in content fields
+      ---
+      duration_ms: 59.875834
+      ...
+    # Subtest: partial includes work correctly
+    ok 7 - partial includes work correctly
+      ---
+      duration_ms: 66.98975
+      ...
+    1..7
+ok 8 - init commands with --include flag
+  ---
+  duration_ms: 407.171417
+  type: 'suite'
+  ...
+# Subtest: roadmap analyze command
+    # Subtest: missing ROADMAP.md returns error
+    ok 1 - missing ROADMAP.md returns error
+      ---
+      duration_ms: 64.76825
+      ...
+    # Subtest: parses phases with goals and disk status
+    ok 2 - parses phases with goals and disk status
+      ---
+      duration_ms: 69.143459
+      ...
+    # Subtest: extracts goals and dependencies
+    ok 3 - extracts goals and dependencies
+      ---
+      duration_ms: 65.530917
+      ...
+    1..3
+ok 9 - roadmap analyze command
+  ---
+  duration_ms: 199.659208
+  type: 'suite'
+  ...
+# Subtest: phase add command
+    # Subtest: adds phase after highest existing
+    ok 1 - adds phase after highest existing
+      ---
+      duration_ms: 68.2665
+      ...
+    # Subtest: handles empty roadmap
+    ok 2 - handles empty roadmap
+      ---
+      duration_ms: 64.101834
+      ...
+    1..2
+ok 10 - phase add command
+  ---
+  duration_ms: 132.544875
+  type: 'suite'
+  ...
+# Subtest: phase insert command
+    # Subtest: inserts decimal phase after target
+    ok 1 - inserts decimal phase after target
+      ---
+      duration_ms: 65.449917
+      ...
+    # Subtest: increments decimal when siblings exist
+    ok 2 - increments decimal when siblings exist
+      ---
+      duration_ms: 65.188291
+      ...
+    # Subtest: rejects missing phase
+    ok 3 - rejects missing phase
+      ---
+      duration_ms: 61.984041
+      ...
+    # Subtest: handles padding mismatch between input and roadmap
+    ok 4 - handles padding mismatch between input and roadmap
+      ---
+      duration_ms: 63.516292
+      ...
+    # Subtest: handles \#\#\#\# heading depth from multi-milestone roadmaps
+    ok 5 - handles \#\#\#\# heading depth from multi-milestone roadmaps
+      ---
+      duration_ms: 63.097792
+      ...
+    1..5
+ok 11 - phase insert command
+  ---
+  duration_ms: 319.547583
+  type: 'suite'
+  ...
+# Subtest: phase remove command
+    # Subtest: removes phase directory and renumbers subsequent
+    ok 1 - removes phase directory and renumbers subsequent
+      ---
+      duration_ms: 77.981584
+      ...
+    # Subtest: rejects removal of phase with summaries unless --force
+    ok 2 - rejects removal of phase with summaries unless --force
+      ---
+      duration_ms: 111.698292
+      ...
+    # Subtest: removes decimal phase and renumbers siblings
+    ok 3 - removes decimal phase and renumbers siblings
+      ---
+      duration_ms: 45.390709
+      ...
+    # Subtest: updates STATE.md phase count
+    ok 4 - updates STATE.md phase count
+      ---
+      duration_ms: 58.946916
+      ...
+    1..4
+ok 12 - phase remove command
+  ---
+  duration_ms: 294.204208
+  type: 'suite'
+  ...
+# Subtest: phase complete command
+    # Subtest: marks phase complete and transitions to next
+    ok 1 - marks phase complete and transitions to next
+      ---
+      duration_ms: 46.674208
+      ...
+    # Subtest: detects last phase in milestone
+    ok 2 - detects last phase in milestone
+      ---
+      duration_ms: 46.149083
+      ...
+    # Subtest: updates REQUIREMENTS.md traceability when phase completes
+    ok 3 - updates REQUIREMENTS.md traceability when phase completes
+      ---
+      duration_ms: 47.195
+      ...
+    # Subtest: handles requirements with bracket format [REQ-01, REQ-02]
+    ok 4 - handles requirements with bracket format [REQ-01, REQ-02]
+      ---
+      duration_ms: 52.93875
+      ...
+    # Subtest: handles phase with no requirements mapping
+    ok 5 - handles phase with no requirements mapping
+      ---
+      duration_ms: 55.468584
+      ...
+    # Subtest: handles missing REQUIREMENTS.md gracefully
+    ok 6 - handles missing REQUIREMENTS.md gracefully
+      ---
+      duration_ms: 60.256625
+      ...
+    1..6
+ok 13 - phase complete command
+  ---
+  duration_ms: 309.079083
+  type: 'suite'
+  ...
+# Subtest: milestone complete command
+    # Subtest: archives roadmap, requirements, creates MILESTONES.md
+    ok 1 - archives roadmap, requirements, creates MILESTONES.md
+      ---
+      duration_ms: 56.130959
+      ...
+    # Subtest: appends to existing MILESTONES.md
+    ok 2 - appends to existing MILESTONES.md
+      ---
+      duration_ms: 51.870917
+      ...
+    1..2
+ok 14 - milestone complete command
+  ---
+  duration_ms: 108.147667
+  type: 'suite'
+  ...
+# Subtest: validate consistency command
+    # Subtest: passes for consistent project
+    ok 1 - passes for consistent project
+      ---
+      duration_ms: 50.58975
+      ...
+    # Subtest: warns about phase on disk but not in roadmap
+    ok 2 - warns about phase on disk but not in roadmap
+      ---
+      duration_ms: 45.127458
+      ...
+    # Subtest: warns about gaps in phase numbering
+    ok 3 - warns about gaps in phase numbering
+      ---
+      duration_ms: 43.609375
+      ...
+    1..3
+ok 15 - validate consistency command
+  ---
+  duration_ms: 139.464916
+  type: 'suite'
+  ...
+# Subtest: progress command
+    # Subtest: renders JSON progress
+    ok 1 - renders JSON progress
+      ---
+      duration_ms: 43.866958
+      ...
+    # Subtest: renders bar format
+    ok 2 - renders bar format
+      ---
+      duration_ms: 42.91725
+      ...
+    # Subtest: renders table format
+    ok 3 - renders table format
+      ---
+      duration_ms: 43.469375
+      ...
+    1..3
+ok 16 - progress command
+  ---
+  duration_ms: 130.369833
+  type: 'suite'
+  ...
+# Subtest: todo complete command
+    # Subtest: moves todo from pending to completed
+    ok 1 - moves todo from pending to completed
+      ---
+      duration_ms: 45.322083
+      ...
+    # Subtest: fails for nonexistent todo
+    ok 2 - fails for nonexistent todo
+      ---
+      duration_ms: 42.54175
+      ...
+    1..2
+ok 17 - todo complete command
+  ---
+  duration_ms: 87.959583
+  type: 'suite'
+  ...
+# Subtest: scaffold command
+    # Subtest: scaffolds context file
+    ok 1 - scaffolds context file
+      ---
+      duration_ms: 46.646333
+      ...
+    # Subtest: scaffolds UAT file
+    ok 2 - scaffolds UAT file
+      ---
+      duration_ms: 45.961042
+      ...
+    # Subtest: scaffolds verification file
+    ok 3 - scaffolds verification file
+      ---
+      duration_ms: 44.858875
+      ...
+    # Subtest: scaffolds phase directory
+    ok 4 - scaffolds phase directory
+      ---
+      duration_ms: 44.850792
+      ...
+    # Subtest: does not overwrite existing files
+    ok 5 - does not overwrite existing files
+      ---
+      duration_ms: 47.646875
+      ...
+    1..5
+ok 18 - scaffold command
+  ---
+  duration_ms: 230.167792
+  type: 'suite'
+  ...
+ ✓ src/importers/__tests__/pipeline-integration.test.ts  (4 tests) 3821ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  .claude/get-shit-done/bin/gsd-tools.test.cjs [ .claude/get-shit-done/bin/gsd-tools.test.cjs ]
+Error: No test suite found in file /Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.cjs
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  .claude/get-shit-done/bin/gsd-tools.test.js [ .claude/get-shit-done/bin/gsd-tools.test.js ]
+Error: No test suite found in file /Users/stevo/Sites/Uluka/.claude/get-shit-done/bin/gsd-tools.test.js
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  2 failed | 25 passed (27)
+      Tests  237 passed (237)
+   Start at  22:33:38
+   Duration  6.18s (transform 1.19s, setup 1ms, collect 5.96s, tests 6.19s, environment 6ms, prepare 4.43s)
+
+Exit code: 1
