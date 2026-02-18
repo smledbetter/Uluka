@@ -8,6 +8,7 @@ import { verifyCommand } from "./commands/verify.js";
 import { initCommand } from "./commands/init.js";
 import { configCommand } from "./commands/config.js";
 import { cacheCommand } from "./commands/cache.js";
+import { hookCommand } from "./commands/hook.js";
 
 const program = new Command();
 
@@ -110,6 +111,9 @@ program.addCommand(configCommand());
 
 // Register cache command with subcommands
 program.addCommand(cacheCommand());
+
+// Register hook command with subcommands
+program.addCommand(hookCommand());
 
 // Parse CLI arguments
 program.parse(process.argv);
