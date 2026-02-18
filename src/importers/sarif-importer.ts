@@ -13,7 +13,6 @@ import { resolve, isAbsolute, relative, normalize } from "path";
 import { createHash } from "crypto";
 import {
   SarifLogSchema,
-  type SarifLog,
   type SarifResult,
   type SarifRun,
 } from "./sarif-schema.js";

@@ -3,7 +3,7 @@
  */
 
 import chalk from "chalk";
-import { resolve, join } from "path";
+import { resolve } from "path";
 import { existsSync } from "fs";
 import { runPipeline } from "../../core/pipeline.js";
 import type { PipelineOptions } from "../../core/pipeline.js";

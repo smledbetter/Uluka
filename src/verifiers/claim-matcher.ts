@@ -1,4 +1,4 @@
-import type { Claim, CodeLocation } from '../types/claim.js';
+import type { Claim, CodeLocation } from "../types/claim.js";
 
 /**
  * ClaimMatcher finds code locations related to a claim using semantic keyword mapping.
@@ -8,24 +8,22 @@ import type { Claim, CodeLocation } from '../types/claim.js';
  */
 export class ClaimMatcher {
   private sourceCode: Map<string, string>;
-  private projectPath: string;
 
   // Semantic keyword mapping from claim keywords to code patterns
   private static readonly PATTERN_MAP: Record<string, RegExp> = {
-    'authentic': /authenticate|auth|middleware/i,
-    'encrypt': /encrypt|cipher|crypto/i,
-    'validat': /validate|sanitize|check/i,
-    'hash': /bcrypt|argon2|scrypt/i,
-    'session': /session|cookie|jwt/i,
-    'password': /password|passwd|credential/i,
-    'route': /route|endpoint|app\.(get|post|put|delete)/i,
-    'database': /database|query|sql|postgres|mysql/i,
-    'input': /input|request|body|params/i,
+    authentic: /authenticate|auth|middleware/i,
+    encrypt: /encrypt|cipher|crypto/i,
+    validat: /validate|sanitize|check/i,
+    hash: /bcrypt|argon2|scrypt/i,
+    session: /session|cookie|jwt/i,
+    password: /password|passwd|credential/i,
+    route: /route|endpoint|app\.(get|post|put|delete)/i,
+    database: /database|query|sql|postgres|mysql/i,
+    input: /input|request|body|params/i,
   };
 
-  constructor(sourceCode: Map<string, string>, projectPath: string) {
+  constructor(sourceCode: Map<string, string>, _projectPath: string) {
     this.sourceCode = sourceCode;
-    this.projectPath = projectPath;
   }
 
   /**
@@ -57,7 +55,7 @@ export class ClaimMatcher {
       return null;
     }
 
-    const lines = fileContent.split('\n');
+    const lines = fileContent.split("\n");
     if (claim.line < 1 || claim.line > lines.length) {
       return null;
     }
@@ -66,7 +64,7 @@ export class ClaimMatcher {
     const startLine = Math.max(0, claim.line - 3);
     const endLine = Math.min(lines.length, claim.line + 2);
     const contextLines = lines.slice(startLine, endLine);
-    const context = contextLines.join('\n');
+    const context = contextLines.join("\n");
 
     // Determine location type based on code patterns
     const claimLineContent = lines[claim.line - 1];
@@ -98,7 +96,7 @@ export class ClaimMatcher {
         continue;
       }
 
-      const lines = content.split('\n');
+      const lines = content.split("\n");
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -110,7 +108,7 @@ export class ClaimMatcher {
             const startLine = Math.max(0, i - 2);
             const endLine = Math.min(lines.length, i + 3);
             const contextLines = lines.slice(startLine, endLine);
-            const context = contextLines.join('\n');
+            const context = contextLines.join("\n");
 
             locations.push({
               file,
@@ -125,7 +123,7 @@ export class ClaimMatcher {
           }
         }
 
-        if (locations.some(loc => loc.file === file)) {
+        if (locations.some((loc) => loc.file === file)) {
           break;
         }
       }
@@ -152,23 +150,36 @@ export class ClaimMatcher {
   /**
    * Infer the type of code location based on content and file path.
    */
-  private inferLocationType(lineContent: string, file: string): CodeLocation['type'] {
+  private inferLocationType(
+    lineContent: string,
+    file: string,
+  ): CodeLocation["type"] {
     // Check for route definitions
-    if (/app\.(get|post|put|delete|patch)|router\.(get|post|put|delete|patch)|@(Get|Post|Put|Delete|Patch)/i.test(lineContent)) {
-      return 'route';
+    if (
+      /app\.(get|post|put|delete|patch)|router\.(get|post|put|delete|patch)|@(Get|Post|Put|Delete|Patch)/i.test(
+        lineContent,
+      )
+    ) {
+      return "route";
     }
 
     // Check for function definitions
-    if (/function\s+\w+|const\s+\w+\s*=\s*(\(|async|\([^)]*\)\s*=>)|export\s+(async\s+)?function/i.test(lineContent)) {
-      return 'function';
+    if (
+      /function\s+\w+|const\s+\w+\s*=\s*(\(|async|\([^)]*\)\s*=>)|export\s+(async\s+)?function/i.test(
+        lineContent,
+      )
+    ) {
+      return "function";
     }
 
     // Check for module-level code
-    if (/^(import|export|module\.exports|exports\.)/i.test(lineContent.trim())) {
-      return 'module';
+    if (
+      /^(import|export|module\.exports|exports\.)/i.test(lineContent.trim())
+    ) {
+      return "module";
     }
 
     // Default to expression
-    return 'expression';
+    return "expression";
   }
 }

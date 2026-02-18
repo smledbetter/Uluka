@@ -16,7 +16,7 @@
  */
 
 import { resolveImports, ImportGraph } from "./import-resolver.js";
-import { analyzeTaint, TaintFlow, TaintPoint } from "./taint-analyzer.js";
+import { analyzeTaint, TaintFlow } from "./taint-analyzer.js";
 import {
   KNOWN_SANITIZER_CALLS,
   isSanitizerCall,
@@ -155,29 +155,6 @@ function sourceRangeHasSanitizer(
   const endIdx = Math.min(lines.length - 1, sinkLine - 1);
   const rangeText = lines.slice(startIdx, endIdx + 1).join("\n");
   return rangeTextHasSanitizerCall(rangeText);
-}
-
-/**
- * Checks whether the file importing graph shows the file imports from any
- * known sanitizer library, AND the source code in the range references one
- * of those imported names.
- */
-function fileImportsSanitizerLibrary(
-  importGraph: ImportGraph,
-  filePath: string,
-): boolean {
-  const fileGraph = importGraph.get(filePath);
-  if (!fileGraph) return false;
-
-  // isSanitizerImport works with the raw module specifier.
-  // The import graph stores fromFile as the resolved path; we need the original specifier.
-  // Since the import graph resolves relative paths, bare specifiers are SKIPPED in resolveImports.
-  // We must re-extract the raw import specifier from the source.
-  // As a simpler approach: if any import's fromFile is empty (unresolvable = bare specifier),
-  // we need to check the source directly.
-  // But the import graph doesn't store the raw specifier for bare imports (they are skipped).
-  // Instead, we scan the source for bare import specifiers.
-  return false; // handled separately via source scan below
 }
 
 /**

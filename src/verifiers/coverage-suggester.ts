@@ -54,7 +54,10 @@ function isCovered(finding: Finding, verifiedClaims: VerifiedClaim[]): boolean {
 /**
  * Generate a human-readable suggested claim based on finding category.
  */
-function buildSuggestedClaim(category: RuleCategory, description: string): string {
+function buildSuggestedClaim(
+  category: RuleCategory,
+  description: string,
+): string {
   switch (category) {
     case "auth":
       return `Authentication controls are enforced: ${description}`;
@@ -67,6 +70,7 @@ function buildSuggestedClaim(category: RuleCategory, description: string): strin
     default: {
       // Exhaustive check — RuleCategory is a closed union
       const _exhaustive: never = category;
+      void _exhaustive;
       return `Security property verified: ${description}`;
     }
   }

@@ -6,7 +6,6 @@ import chalk from "chalk";
 import Table from "cli-table3";
 import type { Claim, VerifiedClaim } from "../types/claim.js";
 import type { Finding, RuleSeverity } from "../detectors/types.js";
-import { isTestFile } from "../utils/file-utils.js";
 
 /**
  * Get color function for severity

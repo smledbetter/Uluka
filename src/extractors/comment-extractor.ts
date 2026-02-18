@@ -1,6 +1,6 @@
-import { Project, SyntaxKind } from 'ts-morph';
-import type { Claim } from '../types/claim.js';
-import { createHash } from 'crypto';
+import { Project } from "ts-morph";
+import type { Claim } from "../types/claim.js";
+import { createHash } from "crypto";
 
 /**
  * Extract security claims from JSDoc-style @uluka-claim tags in source files.
@@ -8,7 +8,9 @@ import { createHash } from 'crypto';
  * @param filePath - Absolute or relative path to source file
  * @returns Array of extracted claims with high confidence
  */
-export async function extractClaimsFromComments(filePath: string): Promise<Claim[]> {
+export async function extractClaimsFromComments(
+  filePath: string,
+): Promise<Claim[]> {
   const claims: Claim[] = [];
 
   try {
@@ -27,28 +29,31 @@ export async function extractClaimsFromComments(filePath: string): Promise<Claim
 
       for (const jsDoc of jsDocs) {
         const docText = jsDoc.getFullText();
-        const lines = docText.split('\n');
+        const lines = docText.split("\n");
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
           const match = line.match(/@uluka-claim\s+(.+)/);
 
           if (match) {
-            const claimText = match[1].trim().replace(/\*\/\s*$/, '').trim();
+            const claimText = match[1]
+              .trim()
+              .replace(/\*\/\s*$/, "")
+              .trim();
             const lineNumber = jsDoc.getStartLineNumber() + i;
 
-            const id = createHash('md5')
+            const id = createHash("md5")
               .update(`${filePath}-${lineNumber}-${claimText}`)
-              .digest('hex')
+              .digest("hex")
               .substring(0, 12);
 
             claims.push({
               id,
               text: claimText,
-              source: 'comment',
+              source: "comment",
               file: filePath,
               line: lineNumber,
-              confidence: 'high',
+              confidence: "high",
               context: node.getText().substring(0, 200),
             });
           }
@@ -58,29 +63,34 @@ export async function extractClaimsFromComments(filePath: string): Promise<Claim
 
     // Strategy 2: Also scan raw text for standalone @uluka-claim comments
     // (catches comments not attached to any node)
-    const fileLines = fullText.split('\n');
+    const fileLines = fullText.split("\n");
     for (let i = 0; i < fileLines.length; i++) {
       const line = fileLines[i];
       const match = line.match(/@uluka-claim\s+(.+)/);
       if (match) {
-        const claimText = match[1].trim().replace(/\*\/\s*$/, '').trim();
+        const claimText = match[1]
+          .trim()
+          .replace(/\*\/\s*$/, "")
+          .trim();
         const lineNumber = i + 1;
 
         // Check if this claim was already found via JSDoc traversal
-        const alreadyFound = claims.some(c => c.line === lineNumber && c.file === filePath);
+        const alreadyFound = claims.some(
+          (c) => c.line === lineNumber && c.file === filePath,
+        );
         if (!alreadyFound) {
-          const id = createHash('md5')
+          const id = createHash("md5")
             .update(`${filePath}-${lineNumber}-${claimText}`)
-            .digest('hex')
+            .digest("hex")
             .substring(0, 12);
 
           claims.push({
             id,
             text: claimText,
-            source: 'comment',
+            source: "comment",
             file: filePath,
             line: lineNumber,
-            confidence: 'high',
+            confidence: "high",
             context: line.trim().substring(0, 200),
           });
         }

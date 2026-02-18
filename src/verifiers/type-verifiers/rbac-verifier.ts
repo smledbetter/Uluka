@@ -120,7 +120,8 @@ export class RBACVerifier extends BaseVerifier {
       /\b(requireRole|authorize|checkRole|hasRole|isRole)\b/g;
     const importPattern =
       /\b(requireRole|authorize|checkRole|hasRole|isRole)\b/;
-    const fastifyPreHandlerPattern = /preHandler\s*:\s*\[([^\]]*)\]/g;
+    const _fastifyPreHandlerPattern = /preHandler\s*:\s*\[([^\]]*)\]/g;
+    void _fastifyPreHandlerPattern;
 
     for (const [filePath, content] of files) {
       const lines = content.split("\n");

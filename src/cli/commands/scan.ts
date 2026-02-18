@@ -15,7 +15,6 @@ import {
   generateSarif,
   writeSarifReport,
 } from "../../reporters/sarif-reporter.js";
-import type { VerifiedClaim } from "../../types/claim.js";
 import { findConfigFile } from "../config/discovery.js";
 import { loadConfigFile } from "../config/loader.js";
 import {
