@@ -10,8 +10,8 @@
 **Milestone:** v2.1 Deep Analysis + Ecosystem Integration
 **Phase:** 18 — Hardening & v2.1 Release
 **Plan:** Complete (Sprint 4)
-**Status:** Milestone complete — all v2.1 phases (13-18) done
-**Last activity:** 2026-02-18 — Phase 18 executed (34 regression tests, README update, CHANGELOG, version 2.1.0, 404 total tests)
+**Status:** Milestone complete — v2.1.0 published to npm
+**Last activity:** 2026-02-18 — Sprint 5 tech debt cleanup (template literal taint detection, 15 lint errors → 0, hook error messages). 406 tests, 0 lint errors.
 
 ---
 
