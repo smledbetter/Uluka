@@ -18,6 +18,8 @@ export type ClaimType =
   | "authentication"
   | "input-validation"
   | "secrets"
+  | "rbac"
+  | "rate-limiting"
   | "generic";
 
 export interface Claim {
@@ -87,7 +89,10 @@ export interface VerifiedClaim {
 }
 
 /**
- * Classify claim by keywords to route to type-specific verifier
+ * Classify claim by keywords to route to type-specific verifier.
+ *
+ * Expanded keyword matching covers auth sub-types, RBAC, rate-limiting.
+ * For scoring-based fuzzy routing, use the ClaimNormalizer directly.
  */
 export function classifyClaimType(claimText: string): ClaimType {
   const text = claimText.toLowerCase();
@@ -101,15 +106,48 @@ export function classifyClaimType(claimText: string): ClaimType {
     text.includes("crypto") ||
     text.includes("hash") ||
     text.includes("bcrypt") ||
-    text.includes("argon")
+    text.includes("argon") ||
+    text.includes("scrypt") ||
+    text.includes("pbkdf")
   ) {
     return "encryption";
   }
 
-  // Authentication claims
+  // RBAC claims (check before auth to avoid "authorize" matching "auth")
+  if (
+    text.includes("rbac") ||
+    text.includes("role-based") ||
+    text.includes("access control") ||
+    (text.includes("role") && (text.includes("require") || text.includes("check") || text.includes("permission"))) ||
+    (text.includes("permission") && !text.includes("file permission"))
+  ) {
+    return "rbac";
+  }
+
+  // Rate limiting claims
+  if (
+    text.includes("rate limit") ||
+    text.includes("rate-limit") ||
+    text.includes("throttl") ||
+    text.includes("request limit") ||
+    (text.includes("429") && text.includes("status"))
+  ) {
+    return "rate-limiting";
+  }
+
+  // Authentication claims (JWT, OAuth, session, MFA, general)
   if (
     text.includes("auth") ||
+    text.includes("jwt") ||
+    text.includes("oauth") ||
     text.includes("login") ||
+    text.includes("sign in") ||
+    text.includes("session") ||
+    text.includes("mfa") ||
+    text.includes("2fa") ||
+    text.includes("totp") ||
+    text.includes("multi-factor") ||
+    text.includes("bearer") ||
     (text.includes("route") &&
       (text.includes("protect") || text.includes("require"))) ||
     (text.includes("middleware") && text.includes("require"))
@@ -123,7 +161,9 @@ export function classifyClaimType(claimText: string): ClaimType {
     text.includes("sanitiz") ||
     text.includes("escape") ||
     text.includes("xss") ||
-    text.includes("injection")
+    text.includes("injection") ||
+    text.includes("zod") ||
+    text.includes("joi")
   ) {
     return "input-validation";
   }

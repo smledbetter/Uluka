@@ -8,6 +8,7 @@ import { VerifierRegistry } from './type-verifiers/verifier-registry.js';
 import type { TypeSpecificEvidence } from './type-verifiers/base-verifier.js';
 import type { LLMVerificationResult } from './type-verifiers/llm-verifier.js';
 import { isTestFile } from '../utils/file-utils.js';
+import { normalizeClaim } from './claim-normalizer.js';
 
 /**
  * ClaimVerifier orchestrates the verification pipeline.
@@ -98,6 +99,13 @@ export class ClaimVerifier {
       contradicting
     );
 
+    // Enrich explanation with normalizer interpretation
+    const normalized = normalizeClaim(claim);
+    let explanation = result.explanation;
+    if (normalized.category !== 'generic' && normalized.score > 0) {
+      explanation += ` [${normalized.interpretation}]`;
+    }
+
     // Calculate test file context
     const sourceIsTestFile = isTestFile(claim.file);
     const testCodeLocationCount = claimLocations.filter(loc => isTestFile(loc.file)).length;
@@ -123,7 +131,7 @@ export class ClaimVerifier {
       supportingFindings: supporting,
       contradictingFindings: contradicting,
       relatedCodeLocations: claimLocations,
-      explanation: result.explanation,
+      explanation,
       sourceIsTestFile,
       testCodeLocationCount,
       testContradictionCount,

@@ -23,6 +23,10 @@ export { ConfigSchema, UlukaConfigSchema } from './types/config.js';
 export { VerificationEngine } from './verifiers/verification-engine.js';
 export { ClaimVerifier } from './verifiers/claim-verifier.js';
 
+// Export claim normalizer for fuzzy claim routing
+export { normalizeClaim, categoryToClaimType, getAuthSubCategory } from './verifiers/claim-normalizer.js';
+export type { NormalizedClaim, ClaimCategory, CategoryScore } from './verifiers/claim-normalizer.js';
+
 // Export Finding type for evidence handling
 export type { Finding } from './detectors/types.js';
 

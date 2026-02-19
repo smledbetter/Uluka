@@ -8,21 +8,124 @@
 - **v1.0**: Initial release — claim detection, rule-based verification, SARIF output
 - **v2.0**: SARIF import, auto-discovery, input validation verifier, LLM verification, .ulukarc config
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
-- **v2.1.1** (current): All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
-- 406 tests, 70.29% coverage, 0 lint errors
-- All v2.1 phases (13-18) + tech debt (19) complete
+- **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
+- **v2.2** (current): Real-world claim resolution
+- 478 tests, 73.14% coverage, 0 lint errors
+- Phase 20 (claim normalizer + auth expansion) complete
 
 ---
 
-## v2.2: Tech Debt & Polish
+## v2.1.1: Tech Debt & Polish — DONE
 
 ### ~~Phase 19: Tech Debt Cleanup (Sprint 5)~~ — DONE
 - ~~Template literal taint detection~~ — fixed
 - ~~Fix all 15 lint errors~~ — resolved, gate tightened to 0
 - ~~Hook CLI actionable error messages~~ — fixed
 
-### Phase 20: TBD
-- Scope to be determined
+---
+
+## v2.2: Real-World Claim Resolution
+
+**Goal**: Make Uluka useful on real codebases. Motivated by the Weaveto.do case study where 0/28 claims verified on a genuine security-rich codebase. Each phase is one sprint.
+
+### ~~Phase 20: Generic Claim Resolution + Auth Expansion (Sprint 6)~~ — DONE
+**Problem**: Claims using natural language don't route to verifiers. AuthVerifier only handles "all routes require auth" — JWT, OAuth, session, MFA claims all return low confidence with no analysis.
+
+- **Claim normalizer** — Map natural-language claims to canonical claim types (e.g., "all data is encrypted" → `encryption`, "we authenticate users" → `authentication`)
+- **Keyword taxonomy** — Build a keyword-to-claim-type mapping covering common phrasings across README, JSDoc, and inline comments
+- **Fuzzy claim routing** — When exact type match fails, score claims against all verifiers and route to best match with confidence
+- **Unresolved claim diagnostics** — When a claim can't be routed, explain why and suggest how to rephrase it
+- **JWT verification** — Detect `jwt.verify()`, `jose.jwtVerify()`, signature algorithm checks, token expiry validation
+- **OAuth flow detection** — Detect authorization code flow, token exchange, PKCE challenge/verifier patterns
+- **Session security checks** — Detect `express-session` config flags (`secure`, `httpOnly`, `sameSite`), session regeneration after auth
+- **MFA/TOTP detection** — Detect TOTP library usage (speakeasy, otplib, pyotp) as evidence for multi-factor claims
+
+**Acceptance**: Natural-language claims route to the correct verifier ≥80% of the time. Auth claims beyond "all routes" (JWT, OAuth, session, MFA) produce meaningful verification results.
+
+### Phase 21: Crypto Library Knowledge Base + Evidence Quality (Sprint 7)
+**Problem**: Verifiers only recognize Node.js `crypto` and a few libraries. WASM crypto (vodozemac, libsodium), modern JS crypto (noble-curves, webcrypto), and Python crypto libraries are invisible. Evidence quality is low — unused imports count, weak algorithms pass, test mocks are treated as real code.
+
+- **Library registry** — Structured data mapping library names → import patterns → algorithms → security properties (e.g., `vodozemac` → `import { OlmMachine }` → `Curve25519 + Megolm` → `end-to-end encryption`)
+- **Import-based detection** — Detect crypto library usage from `import`/`require` statements without needing to find specific API calls
+- **Algorithm property mapping** — Map detected algorithms to verifiable security properties (e.g., "AES-256-GCM" → confidentiality + integrity + authenticated encryption)
+- **Extend EncryptionVerifier** — Use the registry to verify claims against detected libraries, not just `crypto.createCipheriv` patterns
+- **Weak algorithm warnings** — Flag MD5, SHA-1, DES, RC4 as insecure even when encryption claims technically verify; add `weakAlgorithm` finding category
+- **Test file exclusion** — Evidence from test files (`*.test.ts`, `*.spec.ts`, `__tests__/`, `test/`) should not count toward verification confidence
+- **Import-usage validation** — Verify that imported crypto libraries are actually called, not just imported; downgrade confidence for import-only evidence
+
+**Acceptance**: EncryptionVerifier recognizes vodozemac, libsodium-wrappers, noble-curves, tweetnacl, webcrypto, and PyCryptodome. Weak algorithms produce warnings. Test file evidence is excluded from confidence scoring.
+
+### Phase 22: Framework Security Adapters + HTTP Security (Sprint 8)
+**Problem**: Middleware-based auth in SvelteKit, Next.js, and tRPC isn't detected. CORS, CSRF, and security header claims are extracted but never verified — no verifier checks whether configurations are actually secure.
+
+- **Adapter interface** — Define a `FrameworkAdapter` that maps framework-specific patterns to Uluka's generic security concepts (auth middleware, route protection, CSRF, etc.)
+- **SvelteKit adapter** — Detect `hooks.server.ts` handle function, `locals` auth propagation, form actions with validation
+- **Next.js adapter** — Detect `middleware.ts` auth checks, `getServerSideProps` auth gates, API route handlers with auth
+- **tRPC adapter** — Detect `.middleware()` chains, `protectedProcedure`, context-based auth
+- **Adapter auto-detection** — Identify project framework from `package.json` dependencies and activate the correct adapter automatically
+- **CORS verifier** — Check `cors()` configuration: flag `origin: '*'`, detect credentials + wildcard origin combination, verify allowed methods/headers scope
+- **CSRF verifier** — Detect `csrf()`/`csurf` middleware + form token injection, SameSite cookie attribute, double-submit cookie pattern
+- **HTTP headers verifier** — Verify Helmet configuration, detect CSP/X-Frame-Options/X-Content-Type-Options/Referrer-Policy presence, flag missing security headers against claims
+
+**Acceptance**: Auth claims verify on SvelteKit and Next.js projects. CORS/CSRF/headers claims produce meaningful verification with configuration quality assessment.
+
+### Phase 23: Claim Suggestion Engine (Sprint 9)
+**Problem**: Uluka requires users to write claims before it can verify anything. Users who haven't written `@uluka-claim` tags get zero value on first run.
+
+- **`uluka suggest` command** — Analyze a codebase and output ready-to-paste `@uluka-claim` tags based on detected security patterns
+- **Pattern-to-claim templates** — Map each detected pattern (crypto imports, auth middleware, validation schemas) to a human-readable claim suggestion
+- **Placement hints** — Suggest where to place each claim (which file, which function/class)
+- **Confidence tiers** — High-confidence suggestions (clear crypto usage) vs low-confidence (ambiguous patterns) with distinct presentation
+- **`--apply` flag** — Optionally insert suggested claims as comments directly into source files
+
+**Acceptance**: Running `uluka suggest` on a codebase with no `@uluka-claim` tags produces ≥3 actionable suggestions based on detected patterns.
+
+### Phase 24: Verification Diagnostics & UX (Sprint 10)
+**Problem**: When claims fail verification, the output says "unverified" with no guidance. Users can't tell if their code is wrong or if Uluka just doesn't understand it.
+
+- **Failure reasons** — Categorize unverified claims: "no matching pattern" vs "pattern found but insufficient evidence" vs "contradicting evidence found"
+- **Near-miss reporting** — When a claim almost matches (e.g., found `crypto` import but wrong algorithm), show what was found and what's missing
+- **Verification trace (`--verbose`)** — Show the verifier's decision path: which verifiers were tried, what patterns were searched, what was found
+- **Summary statistics** — Show verified/unverified/error counts with a progress-bar style summary at the end of output
+- **Zero-result guidance** — When 0 claims verify, suggest running `uluka suggest` and show what security patterns were detected
+
+**Acceptance**: Every unverified claim includes a reason category and actionable guidance. Zero-result output includes detected patterns and a path forward.
+
+---
+
+## v2.3: Security Posture Verification
+
+**Goal**: Expand beyond code-level claim verification to cover operational security concerns — secrets management, transport security, audit trails, and error handling.
+
+### Phase 25: Secrets Management & HTTPS/TLS Verifiers (Sprint 11)
+**Problem**: No dedicated verifier for secrets management. Claims like "secrets are stored securely" hit the EvidenceLinker fallback which can only find contradictions, never supporting evidence. HTTPS/TLS claims are extracted but never verified.
+
+- **Secrets management verifier** — Detect `process.env` usage for secrets vs hardcoded strings, vault/KMS integration (AWS KMS, HashiCorp Vault, Azure Key Vault SDK imports), `.gitignore` containing `.env`, secret rotation patterns
+- **HTTPS/TLS verifier** — Verify TLS configuration (cipher suites, minimum version TLSv1.2+), HSTS header presence and max-age, HTTP→HTTPS redirect middleware, certificate pinning configuration
+- **Environment variable audit** — Flag secrets that appear as string literals rather than env vars, detect `.env` files committed to git
+
+**Acceptance**: Secrets claims produce verification with evidence from env var usage and vault integration. TLS claims verify against actual configuration.
+
+### Phase 26: Audit Logging & Error Handling Verifiers (Sprint 12)
+**Problem**: Claims about security event logging and safe error handling are common but entirely invisible to Uluka. No extractor or verifier exists for either domain.
+
+- **Audit logging verifier** — Detect structured logging libraries (winston, pino, bunyan, Python logging) near auth failure paths, privilege escalation, and data access; flag auth handlers with no log calls
+- **Logging extractor** — Generate claims from detected logging patterns (security event levels, structured audit fields)
+- **Error handling verifier** — Detect `NODE_ENV` guards around stack traces, generic error responses in catch blocks, Express/Koa custom error middleware vs default error handler
+- **Information disclosure detection** — Flag raw error objects sent to `res.json()`/`res.send()` in catch blocks
+
+**Acceptance**: Audit logging claims verify against detected logger calls near security-critical code paths. Error handling claims check for production-safe error responses.
+
+### Phase 27: Cross-Cutting Evidence Quality (Sprint 13)
+**Problem**: All verifiers share systemic blind spots — dead imports count as evidence, wrapper functions break evidence chains, and configuration files with security settings are ignored.
+
+- **Dead import detection** — Verify that imported libraries are actually called in the module, not just imported; downgrade or exclude unused imports from evidence
+- **Cross-file evidence linking** — Follow wrapper functions to underlying library calls (e.g., `hashPassword()` → `bcrypt.hash()` in another file) using the existing ImportResolver
+- **Configuration file awareness** — Check `.env`, `nginx.conf`, `docker-compose.yml`, Kubernetes manifests for security settings (TLS, secrets, headers) and use as evidence
+- **RBAC library expansion** — Add CASL (`can()`, `ability`), node-casbin, NestJS `@Roles()`/`@UseGuards()` to RBACVerifier; add inline role checks (`if (user.role !== 'admin')`)
+- **RateLimitingVerifier expansion** — Add Python support (Flask-Limiter, Django REST throttles, SlowAPI), @fastify/rate-limit, rate-limiter-flexible; add route-level analysis
+
+**Acceptance**: Unused imports don't inflate confidence. Wrapper functions trace to underlying libraries. Config files contribute to verification evidence.
 
 ---
 
@@ -30,7 +133,10 @@
 
 Items identified in retros but not yet scoped into phases:
 
-- **Broader template literal support**: Beyond taint — other analyzers may also miss template expressions
 - **Python data flow**: Extend cross-file taint analysis to Python (currently JS/TS only)
 - **Performance benchmarks**: Establish baseline scan times for incremental vs full analysis
 - **Plugin system**: Allow custom verifiers/extractors without forking
+- **WebSocket security patterns**: Centralized dispatch with type validation as a valid security pattern
+- **Behavioral property verification**: Map library → protocol → security properties (e.g., vodozemac → Olm/Megolm → forward secrecy)
+- **Dependency security**: Lock file presence, known-vulnerable package detection, engine constraints
+- **API key authentication**: Detect header/query extraction + validation patterns for API key auth claims
