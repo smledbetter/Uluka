@@ -10,8 +10,8 @@
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
 - **v2.2** (current): Real-world claim resolution
-- 520 tests, 73.91% coverage, 0 lint errors
-- Phase 21 (crypto library knowledge base + evidence quality) complete
+- 557 tests, 75.05% coverage, 0 lint errors
+- Phase 22 (claim extraction quality) complete
 
 ---
 
@@ -55,7 +55,29 @@
 
 **Acceptance**: EncryptionVerifier recognizes vodozemac, libsodium-wrappers, noble-curves, tweetnacl, webcrypto, and PyCryptodome. Weak algorithms produce warnings. Test file evidence is excluded from confidence scoring.
 
-### Phase 22: Framework Security Adapters + HTTP Security (Sprint 8)
+### ~~Phase 22: Claim Extraction Quality (Sprint 9)~~ — DONE
+**Problem**: The README extractor only scans heading lines — body prose like "We encrypt all data at rest using AES-256" is silently ignored. The claim normalizer's 12-category taxonomy doesn't drive verifier routing (routing uses flat keyword checks in each verifier's `canVerify`). Auto-discovered claims emit fixed strings regardless of what was actually detected. These extraction-side gaps likely explain most of the Weaveto.do 0/28 result.
+
+- **Full-body document extraction** — Scan prose paragraphs in README.md, SECURITY.md, and docs/, not just headings. Use sentence-level keyword matching against the existing taxonomy. Extract one claim per security-relevant sentence or paragraph.
+- **Normalizer-driven routing** — Wire the normalizer's weighted category output into `findVerifier` as the primary routing mechanism, replacing per-verifier `canVerify` keyword checks. Verifiers declare which `ClaimCategory` values they handle; the normalizer's top-scoring category selects the verifier.
+- **Rich auto-discovery claims** — Embed matched code context (algorithm name, library, config values) into the claim text so verifiers receive specificity. "Sensitive data is encrypted" becomes "Sensitive data is encrypted (AES-256-GCM via crypto.createCipheriv)".
+- **Multi-document scanning** — Extend document extractor to SECURITY.md, CONTRIBUTING.md, docs/*.md, and package.json `description`/`keywords` fields.
+- **Extraction diagnostics** — Log which sentences were evaluated and why they were accepted/rejected, visible via `--verbose`.
+
+**Acceptance**: Body prose in README.md produces claims (not just headings). The normalizer's category output drives verifier selection. Auto-discovered claims include matched specifics. Re-running the Weaveto.do case study extracts ≥50% more claims than current.
+
+### Phase 23: LLM Claim Detection (Sprint 10)
+**Problem**: Even with improved keyword extraction, natural language is unbounded — users describe security properties in ways no keyword list can anticipate. "We never store credit card numbers" and "PII is redacted before logging" are valid security claims that won't match any taxonomy entry.
+
+- **LLM extraction fallback** — After deterministic extractors run, pass remaining (unclaimed) document sections to Claude to identify security-relevant statements the keyword scanner missed. Uses the existing `--llm` flag and Anthropic SDK — no new dependencies.
+- **Structured LLM output** — LLM returns `{ claim: string, category: ClaimCategory, confidence: float }` matching the normalizer's taxonomy, so results slot directly into existing routing.
+- **Cost control** — Only sends document sections that produced zero deterministic claims. Deterministic extraction handles the common cases; LLM handles the long tail.
+- **Claim deduplication** — Merge LLM-detected claims with deterministic ones when they describe the same security property (fuzzy match on claim text + category).
+- **Confidence tiering** — LLM-detected claims start at `medium` confidence; deterministic claims retain their current confidence levels. Users can filter with `--min-confidence high` to exclude LLM-only claims.
+
+**Acceptance**: Running `uluka verify README.md --llm` on a README with natural-language security prose (no `@uluka-claim` tags) extracts ≥3 additional claims beyond what deterministic extraction finds. LLM-detected claims route to the correct verifier and produce verification results.
+
+### Phase 24: Framework Security Adapters + HTTP Security (Sprint 11)
 **Problem**: Middleware-based auth in SvelteKit, Next.js, and tRPC isn't detected. CORS, CSRF, and security header claims are extracted but never verified — no verifier checks whether configurations are actually secure.
 
 - **Adapter interface** — Define a `FrameworkAdapter` that maps framework-specific patterns to Uluka's generic security concepts (auth middleware, route protection, CSRF, etc.)
@@ -69,7 +91,7 @@
 
 **Acceptance**: Auth claims verify on SvelteKit and Next.js projects. CORS/CSRF/headers claims produce meaningful verification with configuration quality assessment.
 
-### Phase 23: Claim Suggestion Engine (Sprint 9)
+### Phase 25: Claim Suggestion Engine (Sprint 12)
 **Problem**: Uluka requires users to write claims before it can verify anything. Users who haven't written `@uluka-claim` tags get zero value on first run.
 
 - **`uluka suggest` command** — Analyze a codebase and output ready-to-paste `@uluka-claim` tags based on detected security patterns
@@ -80,7 +102,7 @@
 
 **Acceptance**: Running `uluka suggest` on a codebase with no `@uluka-claim` tags produces ≥3 actionable suggestions based on detected patterns.
 
-### Phase 24: Verification Diagnostics & UX (Sprint 10)
+### Phase 26: Verification Diagnostics & UX (Sprint 13)
 **Problem**: When claims fail verification, the output says "unverified" with no guidance. Users can't tell if their code is wrong or if Uluka just doesn't understand it.
 
 - **Failure reasons** — Categorize unverified claims: "no matching pattern" vs "pattern found but insufficient evidence" vs "contradicting evidence found"
@@ -97,7 +119,7 @@
 
 **Goal**: Expand beyond code-level claim verification to cover operational security concerns — secrets management, transport security, audit trails, and error handling.
 
-### Phase 25: Secrets Management & HTTPS/TLS Verifiers (Sprint 11)
+### Phase 27: Secrets Management & HTTPS/TLS Verifiers (Sprint 14)
 **Problem**: No dedicated verifier for secrets management. Claims like "secrets are stored securely" hit the EvidenceLinker fallback which can only find contradictions, never supporting evidence. HTTPS/TLS claims are extracted but never verified.
 
 - **Secrets management verifier** — Detect `process.env` usage for secrets vs hardcoded strings, vault/KMS integration (AWS KMS, HashiCorp Vault, Azure Key Vault SDK imports), `.gitignore` containing `.env`, secret rotation patterns
@@ -106,7 +128,7 @@
 
 **Acceptance**: Secrets claims produce verification with evidence from env var usage and vault integration. TLS claims verify against actual configuration.
 
-### Phase 26: Audit Logging & Error Handling Verifiers (Sprint 12)
+### Phase 28: Audit Logging & Error Handling Verifiers (Sprint 15)
 **Problem**: Claims about security event logging and safe error handling are common but entirely invisible to Uluka. No extractor or verifier exists for either domain.
 
 - **Audit logging verifier** — Detect structured logging libraries (winston, pino, bunyan, Python logging) near auth failure paths, privilege escalation, and data access; flag auth handlers with no log calls
@@ -116,7 +138,7 @@
 
 **Acceptance**: Audit logging claims verify against detected logger calls near security-critical code paths. Error handling claims check for production-safe error responses.
 
-### Phase 27: Cross-Cutting Evidence Quality (Sprint 13)
+### Phase 29: Cross-Cutting Evidence Quality (Sprint 16)
 **Problem**: All verifiers share systemic blind spots — dead imports count as evidence, wrapper functions break evidence chains, and configuration files with security settings are ignored.
 
 - **Dead import detection** — Verify that imported libraries are actually called in the module, not just imported; downgrade or exclude unused imports from evidence
@@ -140,3 +162,5 @@ Items identified in retros but not yet scoped into phases:
 - **Behavioral property verification**: Map library → protocol → security properties (e.g., vodozemac → Olm/Megolm → forward secrecy)
 - **Dependency security**: Lock file presence, known-vulnerable package detection, engine constraints
 - **API key authentication**: Detect header/query extraction + validation patterns for API key auth claims
+- **GitHub Action**: Run Uluka in CI via a GitHub Action that wraps the CLI (simpler/safer than a GitHub App)
+- **LLM-powered fix suggestions**: When claims are unsupported, generate fix snippets — separate from core verification, requires its own correctness bar
