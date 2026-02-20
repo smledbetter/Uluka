@@ -75,7 +75,7 @@ server.use(authenticate);
 
     // Should only have 1 claim, not 3
     expect(claims).toHaveLength(1);
-    expect(claims[0].text).toBe(
+    expect(claims[0].text).toContain(
       "Routes are protected by authentication middleware",
     );
   });

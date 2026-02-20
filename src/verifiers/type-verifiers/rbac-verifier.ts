@@ -18,11 +18,10 @@ import { PythonASTParser } from "../../analyzers/python-ast-parser.js";
  *   - low: no RBAC patterns detected or claim too vague
  */
 export class RBACVerifier extends BaseVerifier {
+  readonly supportedCategories = ["rbac" as const];
+
   private parser = new PythonASTParser();
 
-  /**
-   * Keywords that indicate an RBAC/authorization claim
-   */
   canVerify(claim: Claim): boolean {
     const text = claim.text.toLowerCase();
     return (

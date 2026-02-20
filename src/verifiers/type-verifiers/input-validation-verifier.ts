@@ -15,6 +15,8 @@ interface RouteInfo {
  * and links routes to validation checks.
  */
 export class InputValidationVerifier extends BaseVerifier {
+  readonly supportedCategories = ["input-validation" as const];
+
   private zodPattern = /z\.\w+\(|\.parse\(|\.safeParse\(/;
   private joiPattern = /Joi\.\w+\(|\.validate\(/;
   private expressValidatorPattern =

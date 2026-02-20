@@ -30,6 +30,9 @@ export type LLMVerificationResult = z.infer<typeof LLMVerificationResultSchema>;
  * on code locations and rule-based findings.
  */
 export class LLMVerifier extends BaseVerifier {
+  // LLM verifier handles all claims as catch-all
+  readonly supportedCategories = [] as const;
+
   private client: Anthropic;
   private timeoutMs: number;
 

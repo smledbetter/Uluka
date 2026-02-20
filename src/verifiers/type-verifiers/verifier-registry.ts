@@ -9,12 +9,14 @@ import { PythonASTVerifier } from "./python-ast-verifier.js";
 import { RBACVerifier } from "./rbac-verifier.js";
 import { RateLimitingVerifier } from "./rate-limiting-verifier.js";
 import { LLMVerifier } from "./llm-verifier.js";
+import { normalizeClaim } from "../claim-normalizer.js";
 
 /**
  * Registry for type-specific verifiers
  *
- * Routes claims to appropriate domain-specific verifiers.
- * Falls back to generic Phase 2 logic if no type-specific verifier matches.
+ * Routes claims to appropriate domain-specific verifiers using the
+ * normalizer's category scoring as the primary routing mechanism.
+ * Falls back to per-verifier canVerify for special cases (e.g., Python file detection).
  */
 export class VerifierRegistry {
   private verifiers: BaseVerifier[];
@@ -43,15 +45,57 @@ export class VerifierRegistry {
   }
 
   /**
-   * Find type-specific verifier for claim
-   * Returns null if no type-specific verifier matches (use generic)
+   * Find type-specific verifier for claim using normalizer-driven routing.
+   *
+   * Routing strategy:
+   * 1. Run the normalizer to score the claim against the keyword taxonomy
+   * 2. Match the normalizer's top category against verifiers' supportedCategories
+   * 3. For sub-categories (e.g., "authentication:jwt"), also match the parent ("authentication")
+   * 4. Fall back to canVerify() for verifiers with empty supportedCategories
+   *    (PythonASTVerifier checks file extension, LLMVerifier is catch-all)
+   *
+   * Returns null if no type-specific verifier matches (use generic).
    */
   findVerifier(claim: Claim): BaseVerifier | null {
+    // Step 1: Check file-type-specific verifiers first (PythonASTVerifier)
+    // These have empty supportedCategories but use canVerify with file extension
+    // checks that are more specific than keyword matching. Skip LLM (catch-all).
     for (const verifier of this.verifiers) {
-      if (verifier.canVerify(claim)) {
+      if (
+        verifier.supportedCategories.length === 0 &&
+        verifier !== this.llmVerifier &&
+        verifier.canVerify(claim)
+      ) {
         return verifier;
       }
     }
+
+    // Step 2: Normalizer-driven category matching (primary routing)
+    const normalized = normalizeClaim(claim);
+
+    if (normalized.category !== "generic" && normalized.score > 0) {
+      const category = normalized.category;
+      const parentCategory = category.includes(":")
+        ? category.split(":")[0]
+        : null;
+
+      for (const verifier of this.verifiers) {
+        if (verifier.supportedCategories.length === 0) continue;
+
+        const matches = verifier.supportedCategories.some(
+          (c) => c === category || c === parentCategory,
+        );
+        if (matches) {
+          return verifier;
+        }
+      }
+    }
+
+    // Step 3: LLM catch-all (if registered)
+    if (this.llmVerifier?.canVerify(claim)) {
+      return this.llmVerifier;
+    }
+
     return null;
   }
 

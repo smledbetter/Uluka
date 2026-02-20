@@ -92,8 +92,28 @@ export async function scanCommand(
     if (options.cacheDir) {
       pipelineOptions.cacheDir = options.cacheDir;
     }
+    if (options.verbose) {
+      pipelineOptions.verbose = true;
+    }
 
     const context = await runPipeline(absolutePath, config, pipelineOptions);
+
+    // Show extraction diagnostics when verbose
+    if (options.verbose && context.extractionDiagnostics?.length) {
+      console.error(
+        `\n[Extraction Diagnostics] Evaluated ${context.extractionDiagnostics.length} sentences from documentation:`,
+      );
+      for (const ev of context.extractionDiagnostics) {
+        const status = ev.accepted ? "ACCEPT" : "REJECT";
+        const keywords =
+          ev.matchedKeywords.length > 0
+            ? ` [${ev.matchedKeywords.join(", ")}]`
+            : "";
+        console.error(
+          `  ${status} (score=${ev.score.toFixed(2)})${keywords}: ${ev.sentence.substring(0, 100)}`,
+        );
+      }
+    }
 
     // Generate output based on format
     const format = options.format || "text";

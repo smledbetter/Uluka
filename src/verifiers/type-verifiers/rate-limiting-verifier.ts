@@ -20,9 +20,8 @@ import { BaseVerifier, TypeSpecificEvidence } from "./base-verifier.js";
  * a JS/Node ecosystem concern in this tool.
  */
 export class RateLimitingVerifier extends BaseVerifier {
-  /**
-   * Match claims that mention rate limiting, throttling, 429, or abuse prevention.
-   */
+  readonly supportedCategories = ["rate-limiting" as const];
+
   canVerify(claim: Claim): boolean {
     const text = claim.text.toLowerCase();
     return (

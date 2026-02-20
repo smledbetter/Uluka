@@ -10,8 +10,9 @@ import type { Finding, ImportedFinding } from "../detectors/types.js";
 import type { UlukaConfig } from "../types/config.js";
 import { discoverFiles, readFile } from "../utils/file-utils.js";
 import { extractClaimsFromComments } from "../extractors/comment-extractor.js";
-import { extractClaimsFromReadme } from "../extractors/readme-extractor.js";
 import { extractImplicitClaims } from "../extractors/implicit-extractor.js";
+import { extractClaimsFromAllDocuments } from "../extractors/document-extractor.js";
+import type { SentenceEvaluation } from "../extractors/document-extractor.js";
 import { RuleEngine } from "../detectors/rule-engine.js";
 import { DEFAULT_RULES } from "../config/default-rules.js";
 import { ClaimVerifier } from "../verifiers/claim-verifier.js";
@@ -31,6 +32,8 @@ export interface PipelineContext {
   findings: Finding[];
   importedFindings: ImportedFinding[];
   verifiedClaims: VerifiedClaim[];
+  /** Extraction diagnostics: sentence evaluations from document extraction (only when verbose) */
+  extractionDiagnostics?: SentenceEvaluation[];
 }
 
 export interface PipelineOptions {
@@ -38,6 +41,8 @@ export interface PipelineOptions {
   importOnly?: boolean;
   incremental?: boolean;
   cacheDir?: string;
+  /** Enable extraction diagnostics (sentence accept/reject logging) */
+  verbose?: boolean;
 }
 
 /**
@@ -123,21 +128,21 @@ export async function runPipeline(
     }
   }
 
-  // Extract from README if it exists (README.md is not in source file globs, check directly)
-  const readmeCandidates = ["README.md", "readme.md", "Readme.md"];
-  for (const readme of readmeCandidates) {
-    const readmePath = join(absolutePath, readme);
-    if (existsSync(readmePath)) {
-      try {
-        const readmeClaims = await extractClaimsFromReadme(readmePath);
-        claims.push(...readmeClaims);
-      } catch (error) {
-        console.error(
-          `Warning: Could not extract claims from README: ${(error as Error).message}`,
-        );
-      }
-      break;
+  // Extract from all documentation files (README.md, SECURITY.md, docs/*.md, package.json)
+  // Uses full-body prose scanning, not just headings
+  let extractionDiagnostics: SentenceEvaluation[] | undefined;
+  try {
+    const docResult = extractClaimsFromAllDocuments(absolutePath, {
+      verbose: options?.verbose,
+    });
+    claims.push(...docResult.claims);
+    if (options?.verbose && docResult.evaluations.length > 0) {
+      extractionDiagnostics = docResult.evaluations;
     }
+  } catch (error) {
+    console.error(
+      `Warning: Could not extract claims from documents: ${(error as Error).message}`,
+    );
   }
 
   // Auto-discovery extractors (can be disabled via config.discovery.enabled)
@@ -266,6 +271,7 @@ export async function runPipeline(
     findings: allFindings,
     importedFindings,
     verifiedClaims,
+    extractionDiagnostics,
   };
 }
 

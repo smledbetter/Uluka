@@ -17,6 +17,9 @@ import {
  * than regex, providing higher-confidence verification.
  */
 export class PythonASTVerifier extends BaseVerifier {
+  // PythonASTVerifier uses file extension check, not category-based routing
+  readonly supportedCategories = [] as const;
+
   private parser = new PythonASTParser();
 
   canVerify(claim: Claim): boolean {

@@ -27,6 +27,15 @@ interface AuthEvidence {
  * - MFA/TOTP detection (speakeasy, otplib, pyotp)
  */
 export class AuthVerifier extends BaseVerifier {
+  readonly supportedCategories = [
+    "authentication" as const,
+    "authentication:jwt" as const,
+    "authentication:oauth" as const,
+    "authentication:session" as const,
+    "authentication:mfa" as const,
+    "authentication:routes" as const,
+  ];
+
   canVerify(claim: Claim): boolean {
     const text = claim.text.toLowerCase();
     return (

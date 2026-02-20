@@ -33,6 +33,8 @@ interface DetectedUsage {
  * 6. Import-usage validation — import-only evidence is downgraded
  */
 export class EncryptionVerifier extends BaseVerifier {
+  readonly supportedCategories = ["encryption" as const];
+
   private algorithmLibraryMap: Record<string, string[]> = {
     aes: ["crypto", "node:crypto", "tweetnacl", "jose", "crypto-js"],
     rsa: ["crypto", "node:crypto", "tweetnacl", "jose"],

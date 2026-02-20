@@ -1,5 +1,6 @@
 import type { Claim, CodeLocation } from '../../types/claim.js';
 import type { Finding } from '../../detectors/types.js';
+import type { ClaimCategory } from '../claim-normalizer.js';
 
 /**
  * Evidence result from type-specific verifier
@@ -19,7 +20,16 @@ export interface TypeSpecificEvidence {
  */
 export abstract class BaseVerifier {
   /**
-   * Returns true if this verifier can handle the given claim
+   * Claim categories this verifier handles.
+   * Used by the normalizer-driven routing in VerifierRegistry.
+   * Verifiers that handle all claims (e.g., LLM) return an empty array.
+   */
+  abstract readonly supportedCategories: readonly ClaimCategory[];
+
+  /**
+   * Returns true if this verifier can handle the given claim.
+   * Used as fallback when normalizer routing doesn't match (e.g., PythonASTVerifier
+   * checks file extension, not keywords).
    */
   abstract canVerify(claim: Claim): boolean;
 
