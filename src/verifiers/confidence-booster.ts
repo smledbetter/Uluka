@@ -36,7 +36,7 @@ export function boostConfidence(
   const baseScore = CONFIDENCE_SCORES[baseConfidence] || 0.3;
   const boostedScore = Math.min(1.0, baseScore + additionalTools * BOOST_PER_TOOL);
 
-  if (boostedScore > 0.9) return 'high';
+  if (boostedScore >= 0.8) return 'high';
   if (boostedScore >= 0.5) return 'medium';
   return 'low';
 }
