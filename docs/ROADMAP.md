@@ -10,8 +10,8 @@
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
 - **v2.2** (current): Real-world claim resolution
-- 478 tests, 73.14% coverage, 0 lint errors
-- Phase 20 (claim normalizer + auth expansion) complete
+- 520 tests, 73.91% coverage, 0 lint errors
+- Phase 21 (crypto library knowledge base + evidence quality) complete
 
 ---
 
@@ -42,7 +42,7 @@
 
 **Acceptance**: Natural-language claims route to the correct verifier ≥80% of the time. Auth claims beyond "all routes" (JWT, OAuth, session, MFA) produce meaningful verification results.
 
-### Phase 21: Crypto Library Knowledge Base + Evidence Quality (Sprint 7)
+### ~~Phase 21: Crypto Library Knowledge Base + Evidence Quality (Sprint 7/8)~~ — DONE
 **Problem**: Verifiers only recognize Node.js `crypto` and a few libraries. WASM crypto (vodozemac, libsodium), modern JS crypto (noble-curves, webcrypto), and Python crypto libraries are invisible. Evidence quality is low — unused imports count, weak algorithms pass, test mocks are treated as real code.
 
 - **Library registry** — Structured data mapping library names → import patterns → algorithms → security properties (e.g., `vodozemac` → `import { OlmMachine }` → `Curve25519 + Megolm` → `end-to-end encryption`)
