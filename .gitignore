@@ -17,6 +17,7 @@ flowstate.config.md
 metrics/
 retrospectives/
 .claude/skills/
+.claude/commands/
 
 # GSD (removed)
 .planning/
