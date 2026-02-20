@@ -68,7 +68,7 @@ export class VerificationEngine {
    * Check if findings contain any critical or high severity issues.
    */
   private hasHighSeverityFindings(findings: Finding[]): boolean {
-    return findings.some(f => f.severity === 'critical' || f.severity === 'high');
+    return findings.find(f => f.severity === 'critical' || f.severity === 'high');
   }
 
   /**

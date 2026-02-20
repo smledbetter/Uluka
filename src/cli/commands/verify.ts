@@ -4,6 +4,7 @@
 
 import chalk from "chalk";
 import { resolve } from "path";
+import { strict as assert } from "assert";
 import { existsSync } from "fs";
 import { runPipeline } from "../../core/pipeline.js";
 import type { PipelineOptions } from "../../core/pipeline.js";
