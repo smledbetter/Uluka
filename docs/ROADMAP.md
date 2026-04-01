@@ -10,8 +10,8 @@
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
 - **v2.2** (current): Real-world claim resolution
-- 557 tests, 75.05% coverage, 0 lint errors
-- Phase 22 (claim extraction quality) complete
+- 577 tests, 75.70% coverage, 0 lint errors
+- Phase 23 (LLM claim detection) complete
 
 ---
 
@@ -66,7 +66,7 @@
 
 **Acceptance**: Body prose in README.md produces claims (not just headings). The normalizer's category output drives verifier selection. Auto-discovered claims include matched specifics. Re-running the Weaveto.do case study extracts ≥50% more claims than current.
 
-### Phase 23: LLM Claim Detection (Sprint 10)
+### ~~Phase 23: LLM Claim Detection (Sprint 10)~~ — DONE
 **Problem**: Even with improved keyword extraction, natural language is unbounded — users describe security properties in ways no keyword list can anticipate. "We never store credit card numbers" and "PII is redacted before logging" are valid security claims that won't match any taxonomy entry.
 
 - **LLM extraction fallback** — After deterministic extractors run, pass remaining (unclaimed) document sections to Claude to identify security-relevant statements the keyword scanner missed. Uses the existing `--llm` flag and Anthropic SDK — no new dependencies.
