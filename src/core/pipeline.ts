@@ -19,6 +19,12 @@ import { ClaimVerifier } from "../verifiers/claim-verifier.js";
 import { SarifImporter } from "../importers/sarif-importer.js";
 import { extractClaimsFromFunctionNames } from "../extractors/function-name-extractor.js";
 import { extractMiddlewareClaims } from "../extractors/middleware-extractor.js";
+import {
+  getDocumentSections,
+  findUnclaimedSections,
+  extractClaimsWithLLM,
+  deduplicateClaims,
+} from "../extractors/llm-extractor.js";
 import { findDataFlows } from "../analyzers/data-flow-finder.js";
 import { CacheManager } from "../cache/cache-manager.js";
 
@@ -191,7 +197,32 @@ export async function runPipeline(
     }
   }
 
-  // Stage 2.5: Import external SARIF findings
+  // Stage 2.5: LLM claim extraction fallback (only when --llm is enabled)
+  if (config?.llm?.enabled) {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (apiKey) {
+      try {
+        const sections = getDocumentSections(absolutePath);
+        const unclaimedSections = findUnclaimedSections(sections, claims);
+        if (unclaimedSections.length > 0) {
+          const llmTimeout = config.llm.timeout ?? 30000;
+          const rawLLMClaims = await extractClaimsWithLLM(
+            unclaimedSections,
+            apiKey,
+            llmTimeout,
+          );
+          const novelClaims = deduplicateClaims(claims, rawLLMClaims);
+          claims.push(...novelClaims);
+        }
+      } catch (error) {
+        console.warn(
+          `LLM claim extraction failed: ${(error as Error).message}`,
+        );
+      }
+    }
+  }
+
+  // Stage 2.6: Import external SARIF findings
   const importedFindings: ImportedFinding[] = [];
 
   // Combine CLI --import paths with config.integrations.imports

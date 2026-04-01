@@ -6,7 +6,8 @@ export type ClaimSource =
   | "readme"
   | "implicit"
   | "inferred"
-  | "openapi";
+  | "openapi"
+  | "llm";
 
 export type ClaimConfidence = "high" | "medium" | "low";
 
