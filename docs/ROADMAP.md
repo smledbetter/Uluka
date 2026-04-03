@@ -9,9 +9,9 @@
 - **v2.0**: SARIF import, auto-discovery, input validation verifier, LLM verification, .ulukarc config
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
-- **v2.2** (current): Real-world claim resolution
-- 577 tests, 75.70% coverage, 0 lint errors
-- Phase 23 (LLM claim detection) complete
+- **v2.2** (current): Efficacy study in progress
+- 591 tests, 76.46% coverage, 0 lint errors
+- Phase 24 (Synthetic Canaries) complete — 100% P/R/F1
 
 ---
 
@@ -83,7 +83,7 @@
 
 **Goal**: Produce publishable precision/recall/F1 numbers against a human-validated ground-truth corpus. Also builds the first labeled dataset of security-claim-to-code-verification pairs. Full study design: [docs/efficacy-study.md](efficacy-study.md).
 
-### Phase 24: Synthetic Canaries (Sprint 11)
+### ~~Phase 24: Synthetic Canaries (Sprint 11)~~ — DONE
 **Problem**: Uluka has 577 tests proving internals work, but no end-to-end validation that the pipeline catches real documentation-code drift on known inputs.
 
 - **Synthetic test repo** — 20 claim/code pairs: 10 mismatched (drift), 10 accurate (no drift), covering encryption, auth, input validation, rate limiting, CSRF, secrets
