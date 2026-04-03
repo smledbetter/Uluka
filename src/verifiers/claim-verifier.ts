@@ -140,7 +140,10 @@ export class ClaimVerifier {
   }
 
   /**
-   * Determine verification status from type-specific evidence
+   * Determine verification status from type-specific evidence.
+   *
+   * Uses regex patterns (case-insensitive) to handle the variety of explanation
+   * formats across different type-specific verifiers.
    */
   private determineStatusFromTypeSpecific(
     evidence: TypeSpecificEvidence
@@ -151,17 +154,29 @@ export class ClaimVerifier {
     if (evidence.supporting.length > 0) {
       return 'verified';
     }
-    // Type-specific verifier determined status via explanation
-    if (evidence.explanation.includes('not detected') || evidence.explanation.includes('unprotected')) {
-      return 'unverified';
-    }
-    if (evidence.explanation.includes('too vague') || evidence.explanation.includes('not specific')) {
-      return 'inconclusive';
-    }
-    // Algorithm found or all routes protected
-    if (evidence.explanation.includes('Found') || evidence.explanation.includes('All')) {
+
+    const exp = evidence.explanation;
+
+    // Positive: verifier found evidence (reported in explanation, no Finding objects)
+    if (/^Found |detected with|All \d+/i.test(exp)) {
       return 'verified';
     }
+
+    // Negative: verifier looked but found nothing matching the claim
+    if (/not detected|^No\b|unprotected|Missing:/i.test(exp)) {
+      return 'unverified';
+    }
+
+    // Vague: claim too generic to verify
+    if (/too vague|not specific/i.test(exp)) {
+      return 'inconclusive';
+    }
+
+    // Low confidence with no evidence = verifier checked and found nothing
+    if (evidence.confidence === 'low') {
+      return 'unverified';
+    }
+
     return 'inconclusive';
   }
 

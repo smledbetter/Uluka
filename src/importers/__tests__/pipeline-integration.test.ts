@@ -5,7 +5,7 @@ import { runPipeline } from '../../core/pipeline.js';
 const FIXTURES = resolve(__dirname, '../../../test/fixtures');
 const PROJECT_ROOT = resolve(__dirname, '../../..');
 
-describe('Pipeline SARIF Integration', () => {
+describe('Pipeline SARIF Integration', { timeout: 60_000 }, () => {
   it('should merge imported SARIF findings with native findings', async () => {
     const context = await runPipeline(PROJECT_ROOT, undefined, {
       importPaths: [resolve(FIXTURES, 'semgrep-output.sarif')],

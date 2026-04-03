@@ -80,6 +80,13 @@ const SECURITY_SENTENCE_KEYWORDS: [string, number][] = [
   ["https", 0.6],
   ["hsts", 1.0],
 
+  // Session security
+  ["httponly", 0.9],
+  ["samesite", 0.9],
+  ["express-session", 1.0],
+  ["session.*cookie", 0.8],
+  ["cookie.*secure", 0.8],
+
   // Headers / CORS / CSRF
   ["cors", 0.8],
   ["csrf", 1.0],

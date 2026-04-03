@@ -8,16 +8,19 @@ import type { Finding } from '../detectors/types.js';
  * Weighs findings more heavily if they are colocated with the claim (same file, nearby lines).
  */
 export class EvidenceLinker {
-  // Maps claim keywords to rule IDs that contradict those claims
+  // Maps claim keywords to rule IDs that contradict those claims.
+  // Rule IDs must match actual rules from src/detectors/rules/*.ts.
   private static readonly CONTRADICTION_MAP: Record<string, string[]> = {
-    'authentic': ['DETC-08', 'DETC-09'], // unprotected-route
-    'encrypt': ['DETC-06', 'DETC-07'],   // hardcoded-secret
-    'https': ['DETC-10'],                // missing-https
-    'hash': ['DETC-04', 'DETC-05'],      // plaintext-password
-    'password': ['DETC-04', 'DETC-05'],  // plaintext-password
-    'secret': ['DETC-06', 'DETC-07'],    // hardcoded-secret
-    'validat': ['DETC-11', 'DETC-12'],   // injection vulnerabilities
-    'sanitiz': ['DETC-11', 'DETC-12'],   // injection vulnerabilities
+    'authentic': ['AUTH-001', 'AUTH-002', 'AUTH-004'], // hardcoded-password, missing-auth, default-creds
+    'encrypt': ['SEC-004', 'SEC-007'],   // hardcoded secrets undermine encryption claims
+    'https': ['AUTH-003'],               // weak-session-secret
+    'hash': ['AUTH-001'],                // hardcoded-password (should be hashed)
+    'password': ['AUTH-001', 'AUTH-004'], // hardcoded-password, default-credentials
+    'secret': ['SEC-001', 'SEC-002', 'SEC-003', 'SEC-004', 'SEC-005', 'SEC-006', 'SEC-007'], // all secret rules
+    'validat': ['INJ-001', 'INJ-002', 'INJ-003', 'INJ-004', 'INJ-005'], // injection vulnerabilities
+    'sanitiz': ['INJ-001', 'INJ-002', 'INJ-003', 'INJ-004', 'INJ-005'], // injection vulnerabilities
+    'inject': ['INJ-001', 'INJ-002', 'INJ-003', 'INJ-004', 'INJ-005'], // injection vulnerabilities
+    'parameteriz': ['INJ-001'],          // SQL injection contradicts parameterized query claims
   };
 
   // Line proximity threshold for colocation detection
