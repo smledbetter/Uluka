@@ -27,3 +27,6 @@ retrospectives/
 .claude/get-shit-done/
 .claude/gsd-file-manifest.json
 .claude/package.json
+
+# Corpus pilot results (generated from API calls)
+tests/efficacy/corpus/results/

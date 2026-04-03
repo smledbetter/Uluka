@@ -8,7 +8,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: ['dist', 'node_modules', '**/*.test.ts', '.claude/**', 'bin/**', 'tests/efficacy/fixtures/**', 'tests/efficacy/synthetic/**']
+      exclude: ['dist', 'node_modules', '**/*.test.ts', '.claude/**', 'bin/**', 'tests/efficacy/fixtures/**', 'tests/efficacy/synthetic/**', 'tests/efficacy/corpus/results/**']
     }
   }
 });
