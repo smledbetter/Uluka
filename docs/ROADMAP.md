@@ -10,8 +10,9 @@
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
 - **v2.2** (current): Efficacy study in progress
-- 591 tests, 76.46% coverage, 0 lint errors
+- 629 tests, 76.83% coverage, 0 lint errors
 - Phase 24 (Synthetic Canaries) complete — 100% P/R/F1
+- Phase 25 (Corpus Pilot) complete — 72% yield (36/50 packages), PROCEED
 
 ---
 
@@ -93,7 +94,7 @@
 
 **Acceptance**: 100% detection on synthetic drift, 0% false positives. Baselines measured for comparison.
 
-### Phase 25: Corpus Pilot — 50 Packages (Sprint 12)
+### ~~Phase 25: Corpus Pilot — 50 Packages (Sprint 12)~~ — DONE
 **Problem**: The CVE time-travel methodology is untested. We don't know what % of npm packages with CVEs have README security claims the CVE contradicts.
 
 - **GHSA harvest script** — Queries API, clones repos, checks out vulnerable commits, extracts READMEs
