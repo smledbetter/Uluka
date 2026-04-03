@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+.env.local
+coverage/
+.vscode/
+.idea/
+
+# Flowstate workflow files (live at ~/.flowstate/uluka/)
+SPRINT-*.md
+flowstate.config.md
+metrics/
+retrospectives/
+.claude/skills/
+.claude/commands/
+
+# GSD (removed)
+.planning/
+
+.claude/agents/
+.claude/commands/gsd/
+.claude/get-shit-done/
+.claude/gsd-file-manifest.json
+.claude/package.json

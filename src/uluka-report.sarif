@@ -1,0 +1,2041 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Uluka",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/uluka/uluka",
+          "rules": [
+            {
+              "id": "PY-SEC-001",
+              "name": "django-secret-key",
+              "shortDescription": {
+                "text": "Django SECRET_KEY hardcoded in settings"
+              },
+              "fullDescription": {
+                "text": "Django SECRET_KEY hardcoded in settings"
+              },
+              "help": {
+                "text": "Use environment variables: SECRET_KEY = os.environ.get(\"DJANGO_SECRET_KEY\"). Never commit SECRET_KEY."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "PY-SEC-002",
+              "name": "flask-secret-key",
+              "shortDescription": {
+                "text": "Flask secret_key hardcoded in application"
+              },
+              "fullDescription": {
+                "text": "Flask secret_key hardcoded in application"
+              },
+              "help": {
+                "text": "Use environment variables: app.secret_key = os.environ.get(\"FLASK_SECRET_KEY\")."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "SEC-004",
+              "name": "generic-api-key",
+              "shortDescription": {
+                "text": "Generic API key assignment detected"
+              },
+              "fullDescription": {
+                "text": "Generic API key assignment detected"
+              },
+              "help": {
+                "text": "Use environment variables (process.env.API_KEY) or secret management service. Never hardcode API keys."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "PY-SEC-003",
+              "name": "python-password-string",
+              "shortDescription": {
+                "text": "Hardcoded password in Python code"
+              },
+              "fullDescription": {
+                "text": "Hardcoded password in Python code"
+              },
+              "help": {
+                "text": "Use environment variables or secret management. Hash passwords with bcrypt or Argon2."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "SEC-001",
+              "name": "hardcoded-aws-access-key",
+              "shortDescription": {
+                "text": "AWS Access Key ID detected in code"
+              },
+              "fullDescription": {
+                "text": "AWS Access Key ID detected in code"
+              },
+              "help": {
+                "text": "Use AWS IAM roles or environment variables via AWS SDK credential chain. Never commit access keys."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "SEC-002",
+              "name": "hardcoded-aws-secret-key",
+              "shortDescription": {
+                "text": "AWS Secret Access Key detected in code"
+              },
+              "fullDescription": {
+                "text": "AWS Secret Access Key detected in code"
+              },
+              "help": {
+                "text": "Use AWS Secrets Manager or environment variables. Rotate compromised keys immediately."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "SEC-003",
+              "name": "private-key-detected",
+              "shortDescription": {
+                "text": "Private key header detected in code"
+              },
+              "fullDescription": {
+                "text": "Private key header detected in code"
+              },
+              "help": {
+                "text": "Store private keys in secure key management systems (AWS KMS, HashiCorp Vault). Use certificate managers."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "SEC-005",
+              "name": "slack-token",
+              "shortDescription": {
+                "text": "Slack API token detected"
+              },
+              "fullDescription": {
+                "text": "Slack API token detected"
+              },
+              "help": {
+                "text": "Revoke token immediately at api.slack.com. Use OAuth flow or environment variables."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "SEC-006",
+              "name": "github-token",
+              "shortDescription": {
+                "text": "GitHub personal access token detected"
+              },
+              "fullDescription": {
+                "text": "GitHub personal access token detected"
+              },
+              "help": {
+                "text": "Revoke token at github.com/settings/tokens. Use GitHub Actions secrets or credential helpers."
+              },
+              "properties": {
+                "category": "secrets",
+                "tags": [
+                  "high",
+                  "secrets"
+                ]
+              }
+            },
+            {
+              "id": "PY-INJ-001",
+              "name": "python-sql-injection",
+              "shortDescription": {
+                "text": "Potential SQL injection via string formatting in cursor.execute"
+              },
+              "fullDescription": {
+                "text": "Potential SQL injection via string formatting in cursor.execute"
+              },
+              "help": {
+                "text": "Use parameterized queries: cursor.execute(\"SELECT * FROM users WHERE id = %s\", (user_id,))"
+              },
+              "properties": {
+                "category": "injection",
+                "tags": [
+                  "high",
+                  "injection"
+                ]
+              }
+            },
+            {
+              "id": "PY-INJ-003",
+              "name": "python-eval-exec",
+              "shortDescription": {
+                "text": "Code injection via eval() or exec() with user input"
+              },
+              "fullDescription": {
+                "text": "Code injection via eval() or exec() with user input"
+              },
+              "help": {
+                "text": "Never use eval() or exec() with user input. Use ast.literal_eval() for safe evaluation of literals."
+              },
+              "properties": {
+                "category": "injection",
+                "tags": [
+                  "high",
+                  "injection"
+                ]
+              }
+            },
+            {
+              "id": "AUTH-002",
+              "name": "missing-auth-middleware",
+              "shortDescription": {
+                "text": "Route defined without apparent authentication middleware"
+              },
+              "fullDescription": {
+                "text": "Route defined without apparent authentication middleware"
+              },
+              "help": {
+                "text": "Add authentication middleware (passport.authenticate, requireAuth) to protected routes."
+              },
+              "properties": {
+                "category": "auth",
+                "tags": [
+                  "high",
+                  "auth"
+                ]
+              }
+            },
+            {
+              "id": "PY-INJ-002",
+              "name": "python-command-injection",
+              "shortDescription": {
+                "text": "Potential command injection via os.system or subprocess with shell=True"
+              },
+              "fullDescription": {
+                "text": "Potential command injection via os.system or subprocess with shell=True"
+              },
+              "help": {
+                "text": "Use subprocess with argument list and shell=False. Validate and sanitize all inputs."
+              },
+              "properties": {
+                "category": "injection",
+                "tags": [
+                  "medium",
+                  "injection"
+                ]
+              }
+            },
+            {
+              "id": "PY-INJ-004",
+              "name": "python-pickle-deserialization",
+              "shortDescription": {
+                "text": "Unsafe deserialization with pickle or yaml.load without safe Loader"
+              },
+              "fullDescription": {
+                "text": "Unsafe deserialization with pickle or yaml.load without safe Loader"
+              },
+              "help": {
+                "text": "Use yaml.safe_load() or json instead of pickle/yaml.load. Never deserialize untrusted data."
+              },
+              "properties": {
+                "category": "injection",
+                "tags": [
+                  "medium",
+                  "injection"
+                ]
+              }
+            },
+            {
+              "id": "AUTH-001",
+              "name": "hardcoded-password",
+              "shortDescription": {
+                "text": "Hardcoded password detected in code"
+              },
+              "fullDescription": {
+                "text": "Hardcoded password detected in code"
+              },
+              "help": {
+                "text": "Use environment variables (process.env.PASSWORD) or secure credential storage. Hash passwords with bcrypt/Argon2."
+              },
+              "properties": {
+                "category": "auth",
+                "tags": [
+                  "medium",
+                  "auth"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "PY-SEC-001",
+          "level": "error",
+          "message": {
+            "text": "Django SECRET_KEY hardcoded in settings"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/python-rules.test.ts"
+                },
+                "region": {
+                  "startLine": 11,
+                  "startColumn": 23
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-002",
+          "level": "error",
+          "message": {
+            "text": "Flask secret_key hardcoded in application"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/python-rules.test.ts"
+                },
+                "region": {
+                  "startLine": 25,
+                  "startColumn": 18
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-004",
+          "level": "error",
+          "message": {
+            "text": "Generic API key assignment detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 43,
+                  "startColumn": 58
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-004",
+          "level": "error",
+          "message": {
+            "text": "Generic API key assignment detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 94,
+                  "startColumn": 48
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-004",
+          "level": "error",
+          "message": {
+            "text": "Generic API key assignment detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 132,
+                  "startColumn": 58
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-004",
+          "level": "error",
+          "message": {
+            "text": "Generic API key assignment detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 183,
+                  "startColumn": 58
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 29,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 37,
+                  "startColumn": 42
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 43,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 67,
+                  "startColumn": 42
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 94,
+                  "startColumn": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 132,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 144,
+                  "startColumn": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 157,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 183,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-001",
+          "level": "error",
+          "message": {
+            "text": "AWS Access Key ID detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/secrets.test.ts"
+                },
+                "region": {
+                  "startLine": 10,
+                  "startColumn": 44
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-002",
+          "level": "error",
+          "message": {
+            "text": "AWS Secret Access Key detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/secrets.test.ts"
+                },
+                "region": {
+                  "startLine": 23,
+                  "startColumn": 41
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Private key header detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/secrets.test.ts"
+                },
+                "region": {
+                  "startLine": 36,
+                  "startColumn": 23
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-004",
+          "level": "error",
+          "message": {
+            "text": "Generic API key assignment detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/secrets.test.ts"
+                },
+                "region": {
+                  "startLine": 49,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-005",
+          "level": "error",
+          "message": {
+            "text": "Slack API token detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/secrets.test.ts"
+                },
+                "region": {
+                  "startLine": 62,
+                  "startColumn": 39
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "SEC-006",
+          "level": "error",
+          "message": {
+            "text": "GitHub personal access token detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/secrets.test.ts"
+                },
+                "region": {
+                  "startLine": 75,
+                  "startColumn": 40
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 60,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 85,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 97,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 119,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-SEC-003",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded password in Python code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 143,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-001",
+          "level": "error",
+          "message": {
+            "text": "Potential SQL injection via string formatting in cursor.execute"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/rules/python-injection.ts"
+                },
+                "region": {
+                  "startLine": 14,
+                  "startColumn": 45
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-003",
+          "level": "error",
+          "message": {
+            "text": "Code injection via eval() or exec() with user input"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/rules/python-injection.ts"
+                },
+                "region": {
+                  "startLine": 31,
+                  "startColumn": 37
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-003",
+          "level": "error",
+          "message": {
+            "text": "Code injection via eval() or exec() with user input"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/rules/python-injection.ts"
+                },
+                "region": {
+                  "startLine": 32,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-002",
+          "level": "error",
+          "message": {
+            "text": "Route defined without apparent authentication middleware"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "verifiers/type-verifiers/auth-verifier.ts"
+                },
+                "region": {
+                  "startLine": 100,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-002",
+          "level": "error",
+          "message": {
+            "text": "Route defined without apparent authentication middleware"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "verifiers/type-verifiers/auth-verifier.ts"
+                },
+                "region": {
+                  "startLine": 115,
+                  "startColumn": 42
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-002",
+          "level": "error",
+          "message": {
+            "text": "Route defined without apparent authentication middleware"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "verifiers/type-verifiers/auth-verifier.ts"
+                },
+                "region": {
+                  "startLine": 128,
+                  "startColumn": 21
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-002",
+          "level": "error",
+          "message": {
+            "text": "Route defined without apparent authentication middleware"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "verifiers/type-verifiers/auth-verifier.ts"
+                },
+                "region": {
+                  "startLine": 167,
+                  "startColumn": 18
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-001",
+          "level": "warning",
+          "message": {
+            "text": "Potential SQL injection via string formatting in cursor.execute"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/python-rules.test.ts"
+                },
+                "region": {
+                  "startLine": 77,
+                  "startColumn": 17
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-002",
+          "level": "warning",
+          "message": {
+            "text": "Potential command injection via os.system or subprocess with shell=True"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/python-rules.test.ts"
+                },
+                "region": {
+                  "startLine": 38,
+                  "startColumn": 21
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-003",
+          "level": "warning",
+          "message": {
+            "text": "Code injection via eval() or exec() with user input"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/python-rules.test.ts"
+                },
+                "region": {
+                  "startLine": 65,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PY-INJ-004",
+          "level": "warning",
+          "message": {
+            "text": "Unsafe deserialization with pickle or yaml.load without safe Loader"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/python-rules.test.ts"
+                },
+                "region": {
+                  "startLine": 52,
+                  "startColumn": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 29,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 37,
+                  "startColumn": 42
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 43,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 67,
+                  "startColumn": 42
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 94,
+                  "startColumn": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 132,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 144,
+                  "startColumn": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 157,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/rule-engine.test.ts"
+                },
+                "region": {
+                  "startLine": 183,
+                  "startColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 60,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 85,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 97,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 119,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AUTH-001",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded password detected in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/__tests__/suppression.test.ts"
+                },
+                "region": {
+                  "startLine": 143,
+                  "startColumn": 27
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: tags in comments or security sections in README'));"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/reporters/terminal-reporter.ts"
+                },
+                "region": {
+                  "startLine": 168
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "54b5d23175d9",
+            "explanation": "Cannot verify claim: no code locations or evidence found. Claim may be too vague, incomplete, or not yet implemented.",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: tags in source files."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/comment-extractor.ts"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "0d95ae3972ab",
+            "explanation": "Cannot verify claim: no code locations or evidence found. Claim may be too vague, incomplete, or not yet implemented.",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: in JSDoc comments attached to nodes"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/comment-extractor.ts"
+                },
+                "region": {
+                  "startLine": 24
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "6402e6ea1395",
+            "explanation": "Cannot verify claim: no code locations or evidence found. Claim may be too vague, incomplete, or not yet implemented.",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: comments"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/comment-extractor.ts"
+                },
+                "region": {
+                  "startLine": 59
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "2dbc517d3f2a",
+            "explanation": "Cannot verify claim: no code locations or evidence found. Claim may be too vague, incomplete, or not yet implemented.",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: tag with high confidence', async () => {"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/__tests__/comment-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "d3235a13eb71",
+            "explanation": "Cannot verify claim: no code locations or evidence found. Claim may be too vague, incomplete, or not yet implemented.",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: All API endpoints require JWT authentication"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/__tests__/comment-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "1889e1cea740",
+            "explanation": "Claim not specific enough for route verification. Specify which routes.",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "note",
+          "message": {
+            "text": "Claim: Passwords are hashed with bcrypt"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/__tests__/comment-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 62
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "verified",
+            "verificationConfidence": 1,
+            "claimId": "a0e24289439f",
+            "explanation": "Found algorithm usage: bcrypt",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated before processing"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/__tests__/comment-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 69
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "001e83321b8f",
+            "explanation": "Claim found in code at 20 locations but no evidence found to confirm or contradict. Locations: extractors/comment-extractor.ts:69 (expression), extractors/implicit-extractor.ts:23 (expression).",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: This claim is on line 5"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/Users/stevo/Sites/Uluka/src/extractors/__tests__/comment-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 92
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "3cd93e672db6",
+            "explanation": "Cannot verify claim: no code locations or evidence found. Claim may be too vague, incomplete, or not yet implemented.",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Sensitive data is encrypted"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/implicit-extractor.ts"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "faf967ed1ea7",
+            "explanation": "No specific algorithm mentioned in claim.",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/implicit-extractor.ts"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "711eb3f69eef",
+            "explanation": "Claim found in code at 20 locations but no evidence found to confirm or contradict. Locations: extractors/implicit-extractor.ts:23 (expression), extractors/comment-extractor.ts:69 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: CORS is configured"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/implicit-extractor.ts"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "08da0bb0e8bc",
+            "explanation": "Claim found in code at 1 location but no evidence found to confirm or contradict. Locations: extractors/implicit-extractor.ts:27 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: TLS/HTTPS is enforced"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/implicit-extractor.ts"
+                },
+                "region": {
+                  "startLine": 35
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "62ba040c27e7",
+            "explanation": "Claim found in code at 1 location but no evidence found to confirm or contradict. Locations: extractors/implicit-extractor.ts:35 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: TLS/HTTPS is enforced"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/readme-extractor.ts"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "9e21c4b04717",
+            "explanation": "Claim found in code at 1 location but no evidence found to confirm or contradict. Locations: extractors/readme-extractor.ts:12 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "types/config.ts"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "fade2abbcd27",
+            "explanation": "Claim found in code at 20 locations but no evidence found to confirm or contradict. Locations: types/config.ts:10 (module), extractors/comment-extractor.ts:69 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "verifiers/claim-matcher.ts"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "491776461166",
+            "explanation": "Claim found in code at 20 locations but no evidence found to confirm or contradict. Locations: verifiers/claim-matcher.ts:17 (expression), extractors/comment-extractor.ts:69 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Routes are protected by authentication middleware"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "14a68a85cb4e",
+            "explanation": "Claim not specific enough for route verification. Specify which routes.",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Passwords are hashed before storage"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 26
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "4003286aeb04",
+            "explanation": "No specific algorithm mentioned in claim.",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 56
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "9a1d18671952",
+            "explanation": "Claim found in code at 21 locations but no evidence found to confirm or contradict. Locations: .../__tests__/implicit-extractor.test.ts:56 (expression), extractors/comment-extractor.ts:69 (expression).",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Sensitive data is encrypted"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 82
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "2a2a59754e03",
+            "explanation": "No specific algorithm mentioned in claim.",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: CORS is configured"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 93
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "2bee1662e532",
+            "explanation": "Claim found in code at 1 location but no evidence found to confirm or contradict. Locations: .../__tests__/implicit-extractor.test.ts:93 (expression).",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Rate limiting is applied"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 104
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "785b5042bb35",
+            "explanation": "Claim found in code at 1 location but no evidence found to confirm or contradict. Locations: .../__tests__/implicit-extractor.test.ts:104 (expression).",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: TLS/HTTPS is enforced"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "extractors/__tests__/implicit-extractor.test.ts"
+                },
+                "region": {
+                  "startLine": 113
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "70780bfbbd79",
+            "explanation": "Claim found in code at 1 location but no evidence found to confirm or contradict. Locations: .../__tests__/implicit-extractor.test.ts:113 (expression).",
+            "sourceIsTestFile": true
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Sensitive data is encrypted"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/rules/crypto.ts"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "b48e71bc9b3a",
+            "explanation": "No specific algorithm mentioned in claim.",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/rules/injection.ts"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "6f1c7e74eaad",
+            "explanation": "Claim found in code at 20 locations but no evidence found to confirm or contradict. Locations: .../rules/injection.ts:28 (expression), extractors/comment-extractor.ts:69 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: User input is validated"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "detectors/rules/python-injection.ts"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "unverified",
+            "verificationConfidence": 0.6,
+            "claimId": "636388246273",
+            "explanation": "Claim found in code at 20 locations but no evidence found to confirm or contradict. Locations: .../rules/python-injection.ts:23 (expression), extractors/comment-extractor.ts:69 (expression).",
+            "sourceIsTestFile": false
+          }
+        },
+        {
+          "ruleId": "verification-claim",
+          "level": "warning",
+          "message": {
+            "text": "Claim: Passwords are hashed before storage"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "verifiers/type-verifiers/encryption-verifier.ts"
+                },
+                "region": {
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "properties": {
+            "verificationStatus": "inconclusive",
+            "verificationConfidence": 0.3,
+            "claimId": "cde5ad6040cd",
+            "explanation": "No specific algorithm mentioned in claim.",
+            "sourceIsTestFile": false
+          }
+        }
+      ]
+    }
+  ]
+}

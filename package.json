@@ -1,0 +1,52 @@
+{
+  "name": "uluka",
+  "version": "2.1.0",
+  "description": "Security Evaluation CLI - Verify that code does what it claims to do",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "uluka": "./bin/uluka.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest",
+    "dev": "tsc --watch",
+    "cli": "node bin/uluka.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "security",
+    "linter",
+    "static-analysis",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.75.0",
+    "chalk": "^5.3.0",
+    "cli-table3": "^0.6.3",
+    "commander": "^11.1.0",
+    "comment-parser": "^1.4.1",
+    "fast-fuzzy": "^1.12.0",
+    "fast-glob": "^3.3.2",
+    "inquirer": "^13.2.5",
+    "js-yaml": "^4.1.0",
+    "tree-sitter": "^0.25.0",
+    "tree-sitter-python": "^0.25.0",
+    "ts-morph": "^22.0.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^9.0.9",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.11.0",
+    "@vitest/coverage-v8": "^1.6.1",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  }
+}
