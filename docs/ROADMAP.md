@@ -10,9 +10,10 @@
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
 - **v2.2** (current): Efficacy study in progress
-- 629 tests, 76.83% coverage, 0 lint errors
+- 673 tests, 78.88% coverage, 0 lint errors
 - Phase 24 (Synthetic Canaries) complete — 100% P/R/F1
 - Phase 25 (Corpus Pilot) complete — 72% yield (36/50 packages), PROCEED
+- Phase 26 (Full Evaluation) complete — evaluation pipeline with CIs, baselines, ablation
 
 ---
 
@@ -104,7 +105,7 @@
 
 **Acceptance**: Yield ≥20% (≥10 usable pairs from 50 packages). If <20%, document why and propose alternative corpus strategy. Decision gate: proceed/redesign/kill.
 
-### Phase 26: Full Evaluation (Sprint 13)
+### ~~Phase 26: Full Evaluation (Sprint 13)~~ — DONE
 **Problem**: Need publishable metrics on a real corpus with confidence intervals and baseline comparisons.
 
 - **Scale harvest** to 500+ packages
