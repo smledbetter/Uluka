@@ -30,3 +30,7 @@ retrospectives/
 
 # Corpus pilot results (generated from API calls)
 tests/efficacy/corpus/results/
+
+# Real-world evaluation fixtures and results (fetched from GitHub API)
+tests/real-world/fixtures/
+tests/real-world/results/

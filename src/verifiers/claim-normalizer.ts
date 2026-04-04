@@ -38,6 +38,7 @@ export type ClaimCategory =
   | "secrets"
   | "rbac"
   | "rate-limiting"
+  | "http-security"
   | "generic";
 
 /**
@@ -200,6 +201,32 @@ const KEYWORD_TAXONOMY: Record<ClaimCategory, [string, number][]> = {
     ["ddos", 0.6],
     ["dos protect", 0.7],
   ],
+  "http-security": [
+    ["helmet", 1.0],
+    ["security header", 1.0],
+    ["content-security-policy", 1.0],
+    ["content security policy", 1.0],
+    ["x-frame-options", 1.0],
+    ["x-content-type-options", 1.0],
+    ["x-xss-protection", 1.0],
+    ["referrer-policy", 1.0],
+    ["strict-transport-security", 1.0],
+    ["cross-origin-opener", 0.9],
+    ["cross-origin-embedder", 0.9],
+    ["cross-origin-resource", 0.9],
+    ["x-powered-by", 0.8],
+    ["x-download-options", 0.8],
+    ["x-dns-prefetch", 0.8],
+    ["x-permitted-cross-domain", 0.8],
+    ["frame-ancestors", 0.9],
+    ["upgrade-insecure-requests", 0.9],
+    ["hsts", 1.0],
+    ["cors", 0.8],
+    ["csrf", 1.0],
+    ["clickjack", 0.9],
+    ["xss", 0.6],
+    ["cross-site script", 0.6],
+  ],
   generic: [],
 };
 
@@ -208,6 +235,24 @@ const KEYWORD_TAXONOMY: Record<ClaimCategory, [string, number][]> = {
  * Below this, the claim falls through to "generic".
  */
 const MIN_MATCH_SCORE = 0.3;
+
+/**
+ * Match a keyword against text with appropriate boundary checking.
+ *
+ * Short keywords (<=4 chars) like "sso", "jwt", "xss", "cors" require word
+ * boundaries to avoid false matches (e.g., "crossOrigin" matching "sso").
+ * Longer keywords use simple substring matching since accidental substring
+ * matches are rare for longer strings.
+ */
+function matchesKeyword(text: string, keyword: string): boolean {
+  if (keyword.length <= 4) {
+    // Use word boundary regex for short keywords
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`\\b${escaped}\\b`, "i");
+    return regex.test(text);
+  }
+  return text.includes(keyword);
+}
 
 /**
  * Normalize a claim's natural-language text to a verifier category.
@@ -227,7 +272,7 @@ export function normalizeClaim(claim: Claim): NormalizedClaim {
     let totalScore = 0;
 
     for (const [keyword, weight] of keywords) {
-      if (text.includes(keyword)) {
+      if (matchesKeyword(text, keyword)) {
         matchedKeywords.push(keyword);
         totalScore += weight;
       }
@@ -296,6 +341,7 @@ export function categoryToClaimType(
   if (category.startsWith("authentication")) return "authentication";
   if (category === "rbac") return "authentication"; // RBAC uses auth-family verifiers
   if (category === "rate-limiting") return "generic"; // Handled by RateLimitingVerifier directly
+  if (category === "http-security") return "generic"; // Handled by HttpSecurityVerifier directly
   return category as ClaimType;
 }
 
@@ -344,6 +390,7 @@ function formatCategory(category: ClaimCategory): string {
     secrets: "Secrets Management",
     rbac: "Role-Based Access Control",
     "rate-limiting": "Rate Limiting",
+    "http-security": "HTTP Security Headers",
     generic: "Generic",
   };
   return labels[category] || category;

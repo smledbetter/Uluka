@@ -126,11 +126,26 @@ export class EncryptionVerifier extends BaseVerifier {
 
     // Fall back to algorithm-based detection
     if (claimedAlgorithms.length === 0) {
+      // Before giving up, check for direct encryption API patterns in source
+      // (handles cases like jose's own source code which uses relative imports)
+      const directPatterns = this.detectDirectEncryptionPatterns(productionCode);
+      if (directPatterns.length > 0) {
+        let explanation = `Found encryption patterns: ${directPatterns.join(", ")}`;
+        if (weakWarnings.length > 0) {
+          explanation += `. WARNING: ${weakWarnings.join("; ")}`;
+        }
+        return {
+          supporting: [],
+          contradicting: [],
+          confidence: "medium",
+          explanation,
+        };
+      }
       return {
         supporting: [],
         contradicting: [],
         confidence: "low",
-        explanation: "No specific algorithm mentioned in claim.",
+        explanation: "No specific algorithm mentioned in claim and no encryption patterns found in source.",
       };
     }
 
@@ -358,6 +373,36 @@ export class EncryptionVerifier extends BaseVerifier {
     }
 
     return warnings;
+  }
+
+  /**
+   * Detect encryption-related API patterns directly in source code,
+   * without requiring a matching library import. Handles cases where
+   * the source IS the encryption library (e.g., jose's own source).
+   */
+  private detectDirectEncryptionPatterns(
+    sourceCode: Map<string, string>,
+  ): string[] {
+    const patterns: { regex: RegExp; label: string }[] = [
+      { regex: /\bencrypt\s*\(|\bdecrypt\s*\(/i, label: "encrypt/decrypt calls" },
+      { regex: /\bCompactEncrypt\b|\bFlattenedEncrypt\b|\bGeneralEncrypt\b/i, label: "JWE encryption classes" },
+      { regex: /\bcompactDecrypt\b|\bflattenedDecrypt\b|\bgeneralDecrypt\b/i, label: "JWE decryption functions" },
+      { regex: /\bjwtVerify\b|\bjwtDecrypt\b/i, label: "JWT verify/decrypt" },
+      { regex: /\bSignJWT\b|\bCompactSign\b|\bFlattenedSign\b/i, label: "JWS signing classes" },
+      { regex: /\bgenerateKeyPair\b|\bgenerateSecret\b/i, label: "key generation" },
+      { regex: /\bcreateSecretKey\b|\bcreatePublicKey\b|\bcreatePrivateKey\b/i, label: "key creation" },
+      { regex: /\bcreateCipher\b|\bcreateDecipher\b|\bcreateHash\b|\bcreateHmac\b/i, label: "Node.js crypto API" },
+    ];
+
+    const found: string[] = [];
+    for (const [, content] of sourceCode) {
+      for (const { regex, label } of patterns) {
+        if (regex.test(content) && !found.includes(label)) {
+          found.push(label);
+        }
+      }
+    }
+    return found;
   }
 
   private extractAlgorithmsFromClaim(claimText: string): string[] {

@@ -274,6 +274,12 @@ export class AuthVerifier extends BaseVerifier {
       { regex: /req\.session\.destroy/i, label: "session destroy" },
       { regex: /maxAge\s*:/i, label: "session maxAge" },
       { regex: /cookie\s*:\s*\{/i, label: "cookie config" },
+      // Passport session patterns
+      { regex: /passport\.session\s*\(/i, label: "passport.session()" },
+      { regex: /serializeUser/i, label: "user serialization" },
+      { regex: /deserializeUser/i, label: "user deserialization" },
+      // Generic session middleware patterns
+      { regex: /\.session\s*\(/i, label: "session middleware" },
     ];
 
     this.scanPatterns(sourceCode, sessionPatterns, evidence);

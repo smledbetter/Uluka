@@ -183,7 +183,7 @@ export function extractClaimsFromDocument(
       });
     }
 
-    if (accepted) {
+    if (accepted && !isNonClaimSentence(sentence)) {
       const claimText = sentence.trim().substring(0, 300);
       const id = createHash("md5")
         .update(`doc-${filePath}-${line}-${claimText}`)
@@ -377,6 +377,79 @@ export function extractClaimsFromAllDocuments(
 }
 
 /**
+ * Check if a sentence is NOT a security claim despite containing security keywords.
+ *
+ * Filters out:
+ * - Instructional/imperative sentences ("To hash a password:", "You can use this...")
+ * - API reference/code examples ("app.use(helmet.foo())")
+ * - Version/compatibility notes ("Node Version | Bcrypt Version")
+ * - See also / reference links ("See MDN's article on...")
+ * - Warnings about API behavior (not claims about security properties)
+ * - Standalone header names used as section titles
+ */
+function isNonClaimSentence(sentence: string): boolean {
+  const s = sentence.trim();
+  const lower = s.toLowerCase();
+
+  // Instructional: "To do X:", "You can use this..."
+  if (/^to\s+\w+\s/i.test(s) && s.endsWith(":")) return true;
+  if (/^you can (use|set|disable|enable|get|configure)/i.test(s)) return true;
+
+  // API usage patterns: "app.use(helmet.foo())", "helmet.foo()"
+  if (/app\.use\(|helmet\.\w+\(|require\s*\(|import\s+/i.test(s) &&
+      !lower.includes("protect") && !lower.includes("secur")) return true;
+
+  // "See X for more info" / "Read about X" reference patterns
+  if (/^see\s|^read\s|^refer\sto|^learn\smore|^for\smore/i.test(s)) return true;
+
+  // Configuration option descriptions: "if true, ...", "when set to ..."
+  if (/^if\s+(true|false|set|enabled|disabled)/i.test(s)) return true;
+
+  // "To disable/enable the X header:"
+  if (/^to (disable|enable) the/i.test(s)) return true;
+
+  // Standalone HTML tag references or code identifiers as "sentences"
+  if (/^<\/?[\w-]+>/.test(s)) return true;
+
+  // npm badge/shield lines that slipped through
+  if (lower.includes("badgen.net") || lower.includes("shields.io") ||
+      lower.includes("npm-downloads") || lower.includes("npm-version") ||
+      lower.includes("npm-url") || lower.includes("npmjs.org/package")) return true;
+
+  // Pure link references: "[text]: url"
+  if (/^\[[\w-]+\]:\s*https?:\/\//.test(s)) return true;
+
+  // Sentences that are just a keyword/header name with no predicate
+  // e.g., "Refreshing JWTs", "JSON Web Encryption (JWE)"
+  if (s.split(/\s+/).length <= 4 && !/\b(is|are|has|does|can|will|must|should|protect|secure|prevent|ensure|require|implement|support)\b/i.test(s)) {
+    return true;
+  }
+
+  // Negation or absence patterns — these describe what ISN'T done, not claims
+  // e.g., "Helmet performs very little validation"
+  if (/\b(very little|no|not|don't|doesn't|won't|never|without|lack)\b.*\b(validat|encrypt|auth|protect|secur)/i.test(s)) {
+    return true;
+  }
+
+  // Legal/compliance mentions that aren't security claims
+  if (/\b(laws?|legal|compliance|regulation|gdpr|ccpa|hipaa)\b.*\b(require|permission|consent)\b/i.test(s)) {
+    return true;
+  }
+
+  // Warning/caveat text from documentation (not claims about what the code does)
+  if (/^>\s*warning|^>\s*note|^>\s*caution|^warning:/i.test(s)) {
+    return true;
+  }
+
+  // Options/config descriptions: "* optionName: if true ..."
+  if (/^\*\s+\w+.*:\s+(if|when|set|boolean)/i.test(s)) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Extract sentences from markdown lines, skipping code blocks, headings used as decoration,
  * and other non-prose content.
  */
@@ -405,6 +478,14 @@ function extractSentences(
     if (/^<[^>]+>$/.test(trimmed)) continue;
     if (/^\[.*\]\(.*\)$/.test(trimmed)) continue;
     if (/^!\[/.test(trimmed)) continue; // image links
+
+    // Skip badge/shield lines and bare URLs
+    if (/^\[?!\[/.test(trimmed)) continue; // nested image badges
+    if (/^https?:\/\//.test(trimmed)) continue; // bare URLs
+    if (/^[\w-]+:\s*https?:\/\//.test(trimmed)) continue; // "key: https://..." reference lines
+
+    // Skip table rows (version compatibility tables, etc.)
+    if (/^\|.*\|$/.test(trimmed) && trimmed.includes("|")) continue;
 
     // Extract text from headings (include them — headings are also claims)
     let text = trimmed;
@@ -436,6 +517,20 @@ function extractSentences(
  * Score a sentence against the security keyword taxonomy.
  * Returns sum of matched keyword weights.
  */
+/**
+ * Match a keyword against text with appropriate boundary checking.
+ * Short keywords (<=4 chars) like "sso", "jwt", "xss" require word
+ * boundaries to avoid false substring matches.
+ */
+function matchesKeywordInText(text: string, keyword: string): boolean {
+  if (keyword.length <= 4) {
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`\\b${escaped}\\b`, "i");
+    return regex.test(text);
+  }
+  return text.includes(keyword);
+}
+
 function scoreSentence(text: string): {
   score: number;
   matchedKeywords: string[];
@@ -445,7 +540,7 @@ function scoreSentence(text: string): {
   const matchedKeywords: string[] = [];
 
   for (const [keyword, weight] of SECURITY_SENTENCE_KEYWORDS) {
-    if (lower.includes(keyword)) {
+    if (matchesKeywordInText(lower, keyword)) {
       score += weight;
       matchedKeywords.push(keyword);
     }

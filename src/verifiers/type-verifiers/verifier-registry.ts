@@ -8,6 +8,7 @@ import { InputValidationVerifier } from "./input-validation-verifier.js";
 import { PythonASTVerifier } from "./python-ast-verifier.js";
 import { RBACVerifier } from "./rbac-verifier.js";
 import { RateLimitingVerifier } from "./rate-limiting-verifier.js";
+import { HttpSecurityVerifier } from "./http-security-verifier.js";
 import { LLMVerifier } from "./llm-verifier.js";
 import { normalizeClaim } from "../claim-normalizer.js";
 
@@ -33,6 +34,7 @@ export class VerifierRegistry {
       new EncryptionVerifier(),
       new AuthVerifier(),
       new InputValidationVerifier(),
+      new HttpSecurityVerifier(),
     ];
 
     // Conditionally register LLM verifier if enabled

@@ -179,5 +179,21 @@ export function classifyClaimType(claimText: string): ClaimType {
     return "secrets";
   }
 
+  // HTTP security headers
+  if (
+    text.includes("helmet") ||
+    text.includes("csp") ||
+    text.includes("content-security-policy") ||
+    text.includes("x-frame") ||
+    text.includes("hsts") ||
+    text.includes("strict-transport") ||
+    text.includes("referrer-policy") ||
+    text.includes("x-content-type") ||
+    text.includes("cors") ||
+    text.includes("csrf")
+  ) {
+    return "generic"; // Routed via normalizer to HttpSecurityVerifier
+  }
+
   return "generic";
 }
