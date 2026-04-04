@@ -13,11 +13,16 @@ coverage/
 # Development directories
 .planning/
 .claude/
-docs/milestones/
+.flowstate/
+docs/
 .vscode/
 .idea/
 .git/
 .github/
+
+# Efficacy study data
+tests/efficacy/
+corpus/
 
 # Configuration files
 vitest.config.ts

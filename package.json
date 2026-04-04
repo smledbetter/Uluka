@@ -1,11 +1,18 @@
 {
   "name": "uluka",
-  "version": "2.1.0",
-  "description": "Security Evaluation CLI - Verify that code does what it claims to do",
+  "version": "3.0.0",
+  "description": "Security claim verification for JS/TS — extracts claims from docs, verifies them against code, reports drift",
   "type": "module",
   "engines": {
     "node": ">=18.0.0"
   },
+  "files": [
+    "dist/",
+    "bin/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
@@ -20,11 +27,24 @@
   },
   "keywords": [
     "security",
-    "linter",
     "static-analysis",
-    "cli"
+    "cli",
+    "verification",
+    "claims",
+    "documentation-drift",
+    "encryption",
+    "authentication",
+    "typescript"
   ],
-  "author": "",
+  "author": "Steven M. Ledbetter",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/smledbetter/uluka.git"
+  },
+  "homepage": "https://github.com/smledbetter/uluka#readme",
+  "bugs": {
+    "url": "https://github.com/smledbetter/uluka/issues"
+  },
   "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.75.0",

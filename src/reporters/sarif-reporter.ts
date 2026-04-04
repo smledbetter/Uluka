@@ -164,7 +164,7 @@ function buildRun(
     tool: {
       driver: {
         name: toolName === "uluka" ? "Uluka" : toolName,
-        version: toolName === "uluka" ? "2.0.0" : undefined,
+        version: toolName === "uluka" ? "3.0.0" : undefined,
         informationUri:
           toolName === "uluka" ? "https://github.com/uluka/uluka" : undefined,
         rules,

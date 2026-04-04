@@ -71,7 +71,7 @@ describe('SARIF Multi-Run Output', () => {
     expect(sarif.runs.length).toBe(1);
     const ulukaRun = sarif.runs[0];
     expect(ulukaRun.tool.driver.name).toBe('Uluka');
-    expect(ulukaRun.tool.driver.version).toBe('2.0.0');
+    expect(ulukaRun.tool.driver.version).toBe('3.0.0');
   });
 
   it('should add claim verification results only to Uluka run', () => {
