@@ -5,10 +5,14 @@
 
 import { mkdirSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
+import type { RepoSpec } from "./repo-list.js";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN ?? "";
 
-interface RepoSpec {
+/**
+ * Legacy repo spec format (kept for backward compatibility with existing tests).
+ */
+export interface LegacyRepoSpec {
   owner: string;
   repo: string;
   /** Key source files to fetch (relative to repo root) */
@@ -17,90 +21,48 @@ interface RepoSpec {
 
 /**
  * Target repos: small-to-medium npm packages with security-relevant READMEs.
+ * Legacy list kept for backward compatibility with pipeline-eval.test.ts.
  */
-export const TARGET_REPOS: RepoSpec[] = [
+export const TARGET_REPOS: LegacyRepoSpec[] = [
   {
     owner: "helmetjs",
     repo: "helmet",
-    files: [
-      "README.md",
-      "package.json",
-      "index.ts",
-    ],
+    files: ["README.md", "package.json", "index.ts"],
   },
   {
     owner: "express-rate-limit",
     repo: "express-rate-limit",
-    files: [
-      "README.md",
-      "package.json",
-      "source/lib.ts",
-      "source/types.ts",
-    ],
+    files: ["README.md", "package.json", "source/lib.ts", "source/types.ts"],
   },
   {
     owner: "kelektiv",
     repo: "node.bcrypt.js",
-    files: [
-      "README.md",
-      "package.json",
-      "bcrypt.js",
-    ],
+    files: ["README.md", "package.json", "bcrypt.js"],
   },
   {
     owner: "auth0",
     repo: "node-jsonwebtoken",
-    files: [
-      "README.md",
-      "package.json",
-      "index.js",
-      "sign.js",
-      "verify.js",
-    ],
+    files: ["README.md", "package.json", "index.js", "sign.js", "verify.js"],
   },
   {
     owner: "expressjs",
     repo: "session",
-    files: [
-      "README.md",
-      "package.json",
-      "index.js",
-      "session/session.js",
-      "session/cookie.js",
-    ],
+    files: ["README.md", "package.json", "index.js", "session/session.js", "session/cookie.js"],
   },
   {
     owner: "jaredhanson",
     repo: "passport",
-    files: [
-      "README.md",
-      "package.json",
-      "lib/index.js",
-      "lib/authenticator.js",
-      "lib/middleware/authenticate.js",
-    ],
+    files: ["README.md", "package.json", "lib/index.js", "lib/authenticator.js", "lib/middleware/authenticate.js"],
   },
   {
     owner: "panva",
     repo: "jose",
-    files: [
-      "README.md",
-      "package.json",
-      "src/index.ts",
-      "src/jwt/verify.ts",
-      "src/jwt/sign.ts",
-      "src/jwe/compact/encrypt.ts",
-    ],
+    files: ["README.md", "package.json", "src/index.ts", "src/jwt/verify.ts", "src/jwt/sign.ts", "src/jwe/compact/encrypt.ts"],
   },
   {
     owner: "hapijs",
     repo: "joi",
-    files: [
-      "README.md",
-      "package.json",
-      "lib/index.js",
-      "lib/validator.js",
-    ],
+    files: ["README.md", "package.json", "lib/index.js", "lib/validator.js"],
   },
 ];
 
@@ -135,7 +97,7 @@ async function fetchFile(
 }
 
 /**
- * Fetch all target repos into local fixture directories.
+ * Fetch all target repos (legacy format) into local fixture directories.
  * Returns the base directory containing all fetched repos.
  */
 export async function fetchAllRepos(baseDir: string): Promise<string[]> {
@@ -173,6 +135,57 @@ export async function fetchAllRepos(baseDir: string): Promise<string[]> {
       fetched.push(repoDir);
     } else {
       console.warn(`  WARN: No README.md for ${spec.owner}/${spec.repo}, skipping`);
+    }
+  }
+
+  return fetched;
+}
+
+/**
+ * Fetch repos from the new RepoSpec format (with categories).
+ * README.md and package.json are always fetched in addition to spec.files.
+ */
+export async function fetchRepoSpecs(
+  specs: RepoSpec[],
+  baseDir: string,
+): Promise<Map<string, string>> {
+  const fetched = new Map<string, string>(); // repoKey -> repoDir
+
+  for (const spec of specs) {
+    const repoKey = `${spec.owner}/${spec.repo}`;
+    const repoDir = join(baseDir, `${spec.owner}--${spec.repo}`);
+
+    // Skip if already fetched
+    if (existsSync(join(repoDir, "README.md"))) {
+      console.log(`[cached] ${repoKey}`);
+      fetched.set(repoKey, repoDir);
+      continue;
+    }
+
+    console.log(`[fetch] ${repoKey}`);
+    mkdirSync(repoDir, { recursive: true });
+
+    // Always fetch README.md and package.json
+    const filesToFetch = new Set(["README.md", "package.json", ...spec.files]);
+
+    let hasReadme = false;
+    for (const file of filesToFetch) {
+      const content = await fetchFile(spec.owner, spec.repo, file);
+      if (content !== null) {
+        const filePath = join(repoDir, file);
+        const dir = filePath.substring(0, filePath.lastIndexOf("/"));
+        if (dir !== repoDir) {
+          mkdirSync(dir, { recursive: true });
+        }
+        writeFileSync(filePath, content, "utf-8");
+        if (file === "README.md") hasReadme = true;
+      }
+    }
+
+    if (hasReadme) {
+      fetched.set(repoKey, repoDir);
+    } else {
+      console.warn(`  WARN: No README.md for ${repoKey}, skipping`);
     }
   }
 
