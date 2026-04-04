@@ -154,6 +154,49 @@ export function buildCorpus(
   return entries;
 }
 
+/**
+ * Build corpus entries from pre-labeled PackageResults.
+ * Uses existing labels (LLM or heuristic) as ground truth instead of
+ * re-labeling with heuristics. This allows LLM labels to flow through
+ * the evaluation pipeline when available.
+ */
+export function buildCorpusFromResults(
+  results: PackageResult[],
+  advisories: GHSAAdvisory[],
+  readmes: ReadmeExtraction[],
+): CorpusEntry[] {
+  const advisoryMap = new Map(advisories.map((a) => [a.ghsaId, a]));
+  const readmeMap = new Map(readmes.map((r) => [r.ghsaId, r]));
+  const seenPackages = new Set<string>();
+  const entries: CorpusEntry[] = [];
+
+  for (const result of results) {
+    if (seenPackages.has(result.packageName)) continue;
+    seenPackages.add(result.packageName);
+
+    if (!result.readmeFound || result.pairs.length === 0) continue;
+
+    const adv = advisoryMap.get(result.ghsaId);
+    const readme = readmeMap.get(result.ghsaId);
+    if (!adv || !readme || !readme.found) continue;
+
+    // Use existing labels from the pairs (may be LLM or heuristic)
+    const hasContradiction = result.pairs.some((p) => p.contradicts === true);
+    const primaryCategory = result.pairs[0].claim.category;
+    const labelSource = result.pairs[0].labelSource;
+
+    entries.push({
+      advisory: adv,
+      readme,
+      groundTruth: hasContradiction,
+      groundTruthCategory: primaryCategory,
+      labelSource,
+    });
+  }
+
+  return entries;
+}
+
 // ── Evaluation ─────────────────────────────────────────────────
 
 /**
@@ -354,9 +397,14 @@ export function formatFullReport(results: CorpusEvalResults): string {
   // Limitations
   lines.push("-".repeat(50));
   lines.push("  Limitations:");
-  lines.push("  - Ground truth uses keyword-heuristic labels (not LLM+human verified)");
-  lines.push("  - LLM baseline deferred (no API keys available)");
-  lines.push("  - Corpus may have class imbalance (most CVEs contradict security claims)");
+  const labelSources = Object.keys(results.corpusStats.labelSourceCounts);
+  if (labelSources.includes("llm")) {
+    lines.push("  - Ground truth uses LLM labels (Gemini 2.0 Flash via OpenRouter) — not human-verified");
+  } else {
+    lines.push("  - Ground truth uses keyword-heuristic labels (not LLM+human verified)");
+  }
+  lines.push("  - Prompted LLM baseline deferred");
+  lines.push("  - Corpus may have class imbalance");
   lines.push("");
   lines.push("=".repeat(70));
 

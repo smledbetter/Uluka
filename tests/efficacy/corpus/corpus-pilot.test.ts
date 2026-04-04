@@ -20,7 +20,7 @@ import {
   cveRelatesTo,
   cveContradictsSecurityPosture,
 } from "./claim-detector.js";
-import { labelWithHeuristic, labelPairs } from "./llm-labeler.js";
+import { labelWithHeuristic, labelPairs, resolveApiConfig } from "./llm-labeler.js";
 import { computeYield, formatYieldReport, extractUsablePairs } from "./yield-analyzer.js";
 import { runPilot } from "./run-pilot.js";
 
@@ -412,15 +412,86 @@ describe("llm-labeler", () => {
     });
 
     it("uses heuristic when no API key is available", async () => {
-      const originalEnv = process.env.OPENAI_API_KEY;
+      const originalOpenai = process.env.OPENAI_API_KEY;
+      const originalOpenrouter = process.env.OPENROUTER_API_KEY;
       delete process.env.OPENAI_API_KEY;
+      delete process.env.OPENROUTER_API_KEY;
 
       const pairs = [makePair()];
       const result = await labelPairs(pairs, [makeAdvisory()]);
 
       expect(result[0].labelSource).toBe("keyword-heuristic");
 
-      if (originalEnv) process.env.OPENAI_API_KEY = originalEnv;
+      if (originalOpenai) process.env.OPENAI_API_KEY = originalOpenai;
+      if (originalOpenrouter) process.env.OPENROUTER_API_KEY = originalOpenrouter;
+    });
+  });
+
+  describe("resolveApiConfig", () => {
+    it("prefers explicit apiKey and baseUrl", () => {
+      const config = resolveApiConfig({
+        apiKey: "sk-explicit",
+        baseUrl: "https://custom.api/v1",
+        model: "custom-model",
+      });
+      expect(config.apiKey).toBe("sk-explicit");
+      expect(config.baseUrl).toBe("https://custom.api/v1");
+      expect(config.model).toBe("custom-model");
+    });
+
+    it("defaults to OpenRouter when OPENROUTER_API_KEY is set", () => {
+      const original = process.env.OPENROUTER_API_KEY;
+      process.env.OPENROUTER_API_KEY = "sk-or-test";
+
+      const config = resolveApiConfig();
+      expect(config.apiKey).toBe("sk-or-test");
+      expect(config.baseUrl).toBe("https://openrouter.ai/api/v1");
+      expect(config.model).toBe("google/gemini-2.0-flash-001");
+
+      if (original) {
+        process.env.OPENROUTER_API_KEY = original;
+      } else {
+        delete process.env.OPENROUTER_API_KEY;
+      }
+    });
+
+    it("falls back to OpenAI when only OPENAI_API_KEY is set", () => {
+      const origOR = process.env.OPENROUTER_API_KEY;
+      const origOA = process.env.OPENAI_API_KEY;
+      delete process.env.OPENROUTER_API_KEY;
+      process.env.OPENAI_API_KEY = "sk-openai-test";
+
+      const config = resolveApiConfig();
+      expect(config.apiKey).toBe("sk-openai-test");
+      expect(config.baseUrl).toBe("https://api.openai.com/v1");
+      expect(config.model).toBe("gpt-4o");
+
+      if (origOR) process.env.OPENROUTER_API_KEY = origOR;
+      if (origOA) {
+        process.env.OPENAI_API_KEY = origOA;
+      } else {
+        delete process.env.OPENAI_API_KEY;
+      }
+    });
+
+    it("returns undefined apiKey when no keys are set", () => {
+      const origOR = process.env.OPENROUTER_API_KEY;
+      const origOA = process.env.OPENAI_API_KEY;
+      delete process.env.OPENROUTER_API_KEY;
+      delete process.env.OPENAI_API_KEY;
+
+      const config = resolveApiConfig();
+      expect(config.apiKey).toBeUndefined();
+
+      if (origOR) process.env.OPENROUTER_API_KEY = origOR;
+      if (origOA) process.env.OPENAI_API_KEY = origOA;
+    });
+
+    it("uses explicit apiKey with OpenRouter defaults when no baseUrl", () => {
+      const config = resolveApiConfig({ apiKey: "sk-custom" });
+      expect(config.apiKey).toBe("sk-custom");
+      expect(config.baseUrl).toBe("https://openrouter.ai/api/v1");
+      expect(config.model).toBe("google/gemini-2.0-flash-001");
     });
   });
 });

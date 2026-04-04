@@ -49,6 +49,8 @@ interface HarvestOptions {
   token?: string;
   /** Severity filter: critical, high, medium, low */
   severity?: string;
+  /** Sort direction: asc or desc (default: desc — most recent first) */
+  direction?: "asc" | "desc";
 }
 
 /**
@@ -69,6 +71,8 @@ export async function fetchAdvisories(
       ecosystem: "npm",
       per_page: String(perPage),
       page: String(page),
+      sort: "updated",
+      direction: opts.direction ?? "desc",
     });
     if (opts.severity) {
       params.set("severity", opts.severity);

@@ -17,12 +17,14 @@ import {
 } from "./stats.js";
 import {
   buildCorpus,
+  buildCorpusFromResults,
   evaluateUluka,
   evaluateKeywordBaseline,
   runFullEval,
   formatFullReport,
   type CorpusEntry,
 } from "./corpus-eval.js";
+import type { PackageResult } from "./types.js";
 import {
   evaluatePolarityCase,
   runPolarityTest,
@@ -364,6 +366,108 @@ describe("corpus-eval", () => {
       };
       const corpus = buildCorpus(advisories, [noReadme]);
       expect(corpus).toHaveLength(0);
+    });
+  });
+
+  describe("buildCorpusFromResults", () => {
+    it("builds corpus from pre-labeled PackageResults", () => {
+      const results: PackageResult[] = [
+        {
+          ghsaId: "GHSA-auth-001",
+          packageName: "auth-pkg",
+          repoUrl: "https://github.com/test/auth-pkg",
+          readmeFound: true,
+          claimsDetected: 2,
+          pairs: [
+            {
+              ghsaId: "GHSA-auth-001",
+              cveId: "CVE-2024-0001",
+              packageName: "auth-pkg",
+              claim: { text: "All endpoints require JWT authentication", category: "authentication", method: "keyword", confidence: 0.8 },
+              cveSummary: "Authentication bypass allows unauthorized access",
+              contradicts: true,
+              labelSource: "llm",
+              humanVerified: false,
+            },
+          ],
+        },
+      ];
+
+      const corpus = buildCorpusFromResults(results, advisories, readmes);
+      expect(corpus).toHaveLength(1);
+      expect(corpus[0].groundTruth).toBe(true);
+      expect(corpus[0].labelSource).toBe("llm");
+    });
+
+    it("deduplicates by package name", () => {
+      const results: PackageResult[] = [
+        {
+          ghsaId: "GHSA-auth-001",
+          packageName: "auth-pkg",
+          repoUrl: "https://github.com/test/auth-pkg",
+          readmeFound: true,
+          claimsDetected: 1,
+          pairs: [{
+            ghsaId: "GHSA-auth-001", cveId: null, packageName: "auth-pkg",
+            claim: { text: "JWT auth", category: "authentication", method: "keyword", confidence: 0.8 },
+            cveSummary: "bypass", contradicts: true, labelSource: "llm", humanVerified: false,
+          }],
+        },
+        {
+          ghsaId: "GHSA-auth-002",
+          packageName: "auth-pkg",
+          repoUrl: "https://github.com/test/auth-pkg",
+          readmeFound: true,
+          claimsDetected: 1,
+          pairs: [{
+            ghsaId: "GHSA-auth-002", cveId: null, packageName: "auth-pkg",
+            claim: { text: "JWT auth", category: "authentication", method: "keyword", confidence: 0.8 },
+            cveSummary: "another bypass", contradicts: true, labelSource: "llm", humanVerified: false,
+          }],
+        },
+      ];
+
+      const corpus = buildCorpusFromResults(results, advisories, readmes);
+      expect(corpus).toHaveLength(1);
+    });
+
+    it("skips results with no pairs", () => {
+      const results: PackageResult[] = [
+        {
+          ghsaId: "GHSA-unrelated-001",
+          packageName: "util-pkg",
+          repoUrl: "https://github.com/test/util-pkg",
+          readmeFound: true,
+          claimsDetected: 0,
+          pairs: [],
+        },
+      ];
+
+      const corpus = buildCorpusFromResults(results, advisories, readmes);
+      expect(corpus).toHaveLength(0);
+    });
+
+    it("preserves LLM label source in corpus entries", () => {
+      const results: PackageResult[] = [
+        {
+          ghsaId: "GHSA-crypto-001",
+          packageName: "crypto-pkg",
+          repoUrl: "https://github.com/test/crypto-pkg",
+          readmeFound: true,
+          claimsDetected: 1,
+          pairs: [{
+            ghsaId: "GHSA-crypto-001", cveId: null, packageName: "crypto-pkg",
+            claim: { text: "AES-256 encryption", category: "encryption", method: "keyword", confidence: 0.9 },
+            cveSummary: "Weak encryption", contradicts: false, labelSource: "llm", humanVerified: false,
+          }],
+        },
+      ];
+
+      const corpus = buildCorpusFromResults(results, advisories, readmes);
+      expect(corpus).toHaveLength(1);
+      expect(corpus[0].groundTruth).toBe(false);
+      expect(corpus[0].labelSource).toBe("llm");
+      expect(corpus[0].groundTruthCategory).toBe("encryption");
     });
   });
 

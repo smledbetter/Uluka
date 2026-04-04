@@ -1,11 +1,15 @@
 /**
- * LLM Labeler — uses GPT-4o (OpenAI) to determine whether a CVE
- * contradicts a security claim from a README.
+ * LLM Labeler — uses an external LLM (via OpenRouter or OpenAI-compatible API)
+ * to determine whether a CVE contradicts a security claim from a README.
  *
  * Deliberately NOT Claude to avoid shared-bias confound with Uluka's
  * internals (Uluka uses Claude for LLM extraction).
  *
- * Falls back to keyword heuristic when OPENAI_API_KEY is not set.
+ * Falls back to keyword heuristic when no API key is set.
+ *
+ * Supports:
+ * - OpenRouter (OPENROUTER_API_KEY) — default, uses google/gemini-2.0-flash-001
+ * - OpenAI (OPENAI_API_KEY) — uses gpt-4o
  */
 
 import type { ClaimCVEPair, DetectedClaim, GHSAAdvisory } from "./types.js";
@@ -27,10 +31,12 @@ interface ChatCompletion {
 // ── LLM labeling ────────────────────────────────────────────────
 
 interface LabelOptions {
-  /** OpenAI API key. If not set, falls back to keyword heuristic. */
+  /** API key (OpenRouter or OpenAI). If not set, falls back to keyword heuristic. */
   apiKey?: string;
-  /** Model to use (default: gpt-4o) */
+  /** Model to use (default: google/gemini-2.0-flash-001 for OpenRouter, gpt-4o for OpenAI) */
   model?: string;
+  /** Base URL for the API (default: auto-detected from key source) */
+  baseUrl?: string;
   /** Dry run: don't call LLM, use keyword heuristic */
   dryRun?: boolean;
 }
@@ -63,20 +69,72 @@ Does this CVE contradict the security claim?`;
 }
 
 /**
- * Label a single claim/CVE pair using GPT-4o.
+ * Resolve API configuration from environment and options.
+ * Priority: explicit options > OPENROUTER_API_KEY > OPENAI_API_KEY
+ */
+export function resolveApiConfig(opts: LabelOptions = {}): {
+  apiKey: string | undefined;
+  model: string;
+  baseUrl: string;
+} {
+  const openrouterKey = process.env.OPENROUTER_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+
+  if (opts.apiKey && opts.baseUrl) {
+    return {
+      apiKey: opts.apiKey,
+      model: opts.model ?? "google/gemini-2.0-flash-001",
+      baseUrl: opts.baseUrl,
+    };
+  }
+
+  if (opts.apiKey) {
+    // If explicit key but no baseUrl, assume OpenRouter
+    return {
+      apiKey: opts.apiKey,
+      model: opts.model ?? "google/gemini-2.0-flash-001",
+      baseUrl: opts.baseUrl ?? "https://openrouter.ai/api/v1",
+    };
+  }
+
+  if (openrouterKey) {
+    return {
+      apiKey: openrouterKey,
+      model: opts.model ?? "google/gemini-2.0-flash-001",
+      baseUrl: opts.baseUrl ?? "https://openrouter.ai/api/v1",
+    };
+  }
+
+  if (openaiKey) {
+    return {
+      apiKey: openaiKey,
+      model: opts.model ?? "gpt-4o",
+      baseUrl: opts.baseUrl ?? "https://api.openai.com/v1",
+    };
+  }
+
+  return {
+    apiKey: undefined,
+    model: opts.model ?? "google/gemini-2.0-flash-001",
+    baseUrl: opts.baseUrl ?? "https://openrouter.ai/api/v1",
+  };
+}
+
+/**
+ * Label a single claim/CVE pair using an LLM via OpenAI-compatible API.
  * Returns the pair with the `contradicts` field filled in.
  */
 async function labelWithLLM(
   pair: ClaimCVEPair,
   advisory: GHSAAdvisory,
-  opts: Required<Pick<LabelOptions, "apiKey" | "model">>,
+  opts: { apiKey: string; model: string; baseUrl: string },
 ): Promise<ClaimCVEPair> {
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: buildUserPrompt(pair.claim, advisory) },
   ];
 
-  const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+  const resp = await fetch(`${opts.baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -92,7 +150,7 @@ async function labelWithLLM(
 
   if (!resp.ok) {
     const body = await resp.text();
-    throw new Error(`OpenAI API error: ${resp.status} — ${body}`);
+    throw new Error(`LLM API error (${opts.baseUrl}): ${resp.status} — ${body}`);
   }
 
   const data = (await resp.json()) as ChatCompletion;
@@ -144,9 +202,8 @@ export async function labelPairs(
   advisories: GHSAAdvisory[],
   opts: LabelOptions = {},
 ): Promise<ClaimCVEPair[]> {
-  const apiKey = opts.apiKey ?? process.env.OPENAI_API_KEY;
-  const model = opts.model ?? "gpt-4o";
-  const dryRun = opts.dryRun ?? !apiKey;
+  const config = resolveApiConfig(opts);
+  const dryRun = opts.dryRun ?? !config.apiKey;
 
   const advisoryMap = new Map(advisories.map((a) => [a.ghsaId, a]));
   const labeled: ClaimCVEPair[] = [];
@@ -163,8 +220,9 @@ export async function labelPairs(
 
       try {
         const result = await labelWithLLM(pair, adv, {
-          apiKey: apiKey!,
-          model,
+          apiKey: config.apiKey!,
+          model: config.model,
+          baseUrl: config.baseUrl,
         });
         labeled.push(result);
       } catch {
@@ -172,8 +230,8 @@ export async function labelPairs(
         labeled.push(labelWithHeuristic(pair));
       }
 
-      // Rate limit: 1 request per second
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Rate limit: 500ms between requests
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
 
