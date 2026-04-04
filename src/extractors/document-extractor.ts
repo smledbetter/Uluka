@@ -446,6 +446,443 @@ function isNonClaimSentence(sentence: string): boolean {
     return true;
   }
 
+  // Error message strings (quoted): "'jwt signature is required'"
+  if (/^['"`]\w+.*['"`]$/.test(s.trim())) {
+    return true;
+  }
+  // Bullet-style error messages: "* 'jwt audience invalid...'"
+  if (/^\*\s+['"`]/.test(s)) {
+    return true;
+  }
+
+  // API parameter documentation: "paramName - REQUIRED - description"
+  // or "* paramName - description"
+  if (/^\*?\s*\w+\s+-\s+(REQUIRED|OPTIONAL|the\s|a\s|an\s)/i.test(s)) {
+    return true;
+  }
+
+  // License text: "Permission is hereby granted" / "THE SOFTWARE IS PROVIDED"
+  if (/permission is hereby granted|the software is provided|without warranty/i.test(lower)) {
+    return true;
+  }
+  // Copyright notices
+  if (/^the above copyright|^copyright\s/i.test(s)) {
+    return true;
+  }
+
+  // Setup/tutorial instructions: "Click on...", "Sign in at...", "Go to...", "Navigate to..."
+  if (/^(click|sign in|go to|navigate|open|visit|head to|log into|in your|in the|under)\s/i.test(s)) {
+    return true;
+  }
+
+  // "Obtain X from Y" instructions
+  if (/^obtain\s/i.test(s)) {
+    return true;
+  }
+
+  // "Make sure you have..." / "Note that you also need..." instructional
+  if (/^(make sure|note that|ensure that|remember to|don't forget)\s/i.test(s)) {
+    return true;
+  }
+
+  // Technique/example headers: "Technique 1 (generate a salt...)"
+  if (/^technique\s+\d|^method\s+\d|^approach\s+\d|^option\s+\d/i.test(s)) {
+    return true;
+  }
+
+  // API function documentation: "* functionName(args) - description"
+  if (/^\*\s+\w+\(.*\)\s*-/.test(s)) {
+    return true;
+  }
+
+  // Sentences describing what characters/format something uses (not security claims)
+  if (/^the characters that comprise/i.test(s)) {
+    return true;
+  }
+
+  // "Optional:" prefix (configuration option documentation)
+  if (/^optional:\s/i.test(s)) {
+    return true;
+  }
+
+  // "For Default Application Permissions" — setup instructions
+  if (/^for\s+(default|your)\s+/i.test(s) && lower.includes("permission")) {
+    return true;
+  }
+
+  // Sentences that describe what a boolean/option "will set" or "specifies"
+  // These are API docs, not claims about the codebase
+  if (/^specifies the\s|^sets the\s|^controls the\s|^determines the\s/i.test(s)) {
+    return true;
+  }
+
+  // "(Asynchronous) If a callback..." — API behavior docs
+  if (/^\((?:asynchronous|synchronous|sync|async)\)/i.test(s)) {
+    return true;
+  }
+
+  // "When signing with..." / "Backdate a jwt" — usage examples
+  if (/^when (signing|verifying|encrypting|decrypting)\s/i.test(s)) {
+    return true;
+  }
+  if (/^backdate\s/i.test(s)) {
+    return true;
+  }
+
+  // "As mentioned in..." reference patterns
+  if (/^as mentioned/i.test(s)) {
+    return true;
+  }
+
+  // "You can read about X" / informational references
+  if (/^you can read\s/i.test(s)) {
+    return true;
+  }
+
+  // Sentences describing API behavior rather than security properties
+  // "X uses whatever Y implementation is available"
+  if (/uses whatever\s/i.test(lower)) {
+    return true;
+  }
+
+  // Version-specific notes: "Versions < X suffer from..."
+  if (/^versions?\s*[<>=]/i.test(s)) {
+    return true;
+  }
+
+  // "If you use X outside..." — conditional warnings, not claims
+  if (/^if you (use|set|pass|call|supply|provide)\s/i.test(s)) {
+    return true;
+  }
+
+  // Dependency requirements: "X - This is only required to build..."
+  if (/only required to (build|install|compile|run)/i.test(lower)) {
+    return true;
+  }
+
+  // Sentence fragments that are option value descriptions
+  // "- 'lax' will set the SameSite attribute to Lax..."
+  if (/^-?\s*['"]?\w+['"]?\s+will set\s/i.test(s)) {
+    return true;
+  }
+
+  // Sentences about changing/invalidating: "Changing the X will..."
+  if (/^changing the\s/i.test(s)) {
+    return true;
+  }
+
+  // "the X without Y" partial sentence fragments from docs
+  if (/^the \w+ without\s/i.test(s)) {
+    return true;
+  }
+
+  // "if there is a direct X connection" — conditional description
+  if (/^if there is\s/i.test(s)) {
+    return true;
+  }
+
+  // Short description fragments about what something "is"
+  // "encoded private key for RSA" / "encoded public key for RSA"
+  if (/^encoded\s+(private|public)\s+key/i.test(s)) {
+    return true;
+  }
+
+  // "Synchronous/Asynchronous X with Y" — API usage pattern
+  if (/^(synchronous|asynchronous)\s+\w+\s+with\s/i.test(s)) {
+    return true;
+  }
+
+  // Claims about numbers of strategies/options without implementation detail
+  // "X has a comprehensive set of over N..."
+  if (/has (a |an )?(comprehensive|large|wide|extensive) (set|collection|range|number)/i.test(lower)) {
+    return true;
+  }
+
+  // "the X attribute is set, otherwise it is not" — description of behavior, not claim
+  if (/otherwise it is not/i.test(lower)) {
+    return true;
+  }
+
+  // "that requires that" — subordinate clause fragment
+  if (/^that requires that\s/i.test(s)) {
+    return true;
+  }
+
+  // Bulleted setup instructions: "- Click on...", "- In the left sidebar..."
+  // "- Sign in at...", "- Go to...", "- Change host to...", "- Note that..."
+  if (/^-\s+(click|in the|in your|sign in|go to|change|note\b|remove|for default|set up)/i.test(s)) {
+    return true;
+  }
+
+  // "Note:" / "Note that..." warnings (broader match)
+  if (/^note[:\s]+(?:using|that|you|if|this)/i.test(s)) {
+    return true;
+  }
+
+  // Section heading patterns used as claims (no verb, descriptive titles)
+  // "Simple Usage (Enable All CORS Requests)" / "Configuring CORS w/ Dynamic Origin"
+  if (/^(simple|basic|advanced|custom)\s+usage/i.test(s)) {
+    return true;
+  }
+  if (/^(configuring|customizing|enabling|disabling)\s+\w+\s+(w\/|with|for|settings)/i.test(s)) {
+    return true;
+  }
+
+  // "This function is called for each..." — API behavior description
+  if (/^this function (is|was|will be)\s/i.test(s)) {
+    return true;
+  }
+
+  // "For APIs that require..." — general guidance, not claim about this code
+  if (/^for (APIs?|applications?|projects?|services?) that\s/i.test(s)) {
+    return true;
+  }
+
+  // "A simple example using..." — example description
+  if (/^a\s+(simple|basic|quick|complete)\s+example/i.test(s)) {
+    return true;
+  }
+
+  // "X is one that uses..." — definitional, not a claim
+  if (/is one that uses/i.test(lower)) {
+    return true;
+  }
+
+  // Descriptions of what an option/setting does (API docs)
+  // "The name of the X token added to..."
+  if (/^the (name|value|type|path|size|length|number) of\s/i.test(s)) {
+    return true;
+  }
+
+  // "Shorthand setting to..." — API configuration docs
+  if (/^shorthand (setting|option|flag|property)/i.test(s)) {
+    return true;
+  }
+
+  // "The preload flag is required for..." — browser/spec requirements, not code claims
+  if (/^the \w+ flag is required for\s/i.test(s)) {
+    return true;
+  }
+
+  // "Applies X to all subdomains" — describes what an option does
+  if (/^applies\s+\w+\s+to\s/i.test(s)) {
+    return true;
+  }
+
+  // "Enables X" — config toggle description
+  if (/^enables?\s+(content|strict|cross|x-|referrer)/i.test(s)) {
+    return true;
+  }
+
+  // "X middleware allows you to achieve this by..." — describes the library
+  if (/middleware allows you/i.test(lower)) {
+    return true;
+  }
+
+  // "Pass the X to..." / "preflightContinue: Pass..." — config option docs
+  if (/:\s*pass the\s/i.test(lower)) {
+    return true;
+  }
+
+  // "Bearer tokens are typically issued using..." — general knowledge
+  if (/^bearer tokens\s/i.test(s)) {
+    return true;
+  }
+
+  // "is a toolkit for..." — project description, not claim
+  if (/^is a (toolkit|library|framework|package|module|tool) for\s/i.test(s)) {
+    return true;
+  }
+
+  // "X implementation (symmetric and asymmetric)" — project tagline
+  if (/implementation\s*\(.*\)$/i.test(s) && s.split(/\s+/).length <= 8) {
+    return true;
+  }
+
+  // Bulleted list items describing features as list: "- Santizing: sanitize..."
+  // These are feature lists, not verifiable claims about implementation
+  if (/^-\s+\w+ing:\s+/i.test(s)) {
+    return true;
+  }
+
+  // "The X library is not susceptible to..." — claim about library, not code
+  if (/^the \w+ library is/i.test(s) && lower.includes("not susceptible")) {
+    return true;
+  }
+
+  // Suffixed by asterisk (reference/footnote marker)
+  if (/^[*]\s+\w+::\w+\s+-\s/i.test(s)) {
+    return true;
+  }
+
+  // "* Versions < X" already caught, but "* Versions" starting with bullet
+  if (/^\*\s+versions?\s/i.test(s)) {
+    return true;
+  }
+
+  // "* OpenSSL - This is only required..." — dependency notes with bullet
+  if (/^\*\s+\w+\s+-\s+this is/i.test(s)) {
+    return true;
+  }
+
+  // "* Customizing X" — section/heading-style bullet points
+  if (/^\*\s+(customizing|configuring|enabling|disabling|simple)\s/i.test(s)) {
+    return true;
+  }
+
+  // "- Two-Factor Authentication (2FA) Email codes..." — feature list items
+  // (list items that name a feature but don't describe implementation)
+  if (/^-\s+\w[\w-]*\s+\(/.test(s) && !lower.includes("implement") && !lower.includes("protect") && !lower.includes("secur")) {
+    return true;
+  }
+
+  // "- Generate a Service API Key" / "- Copy and paste..." — instruction lists
+  if (/^-\s+(generate|copy|paste|then|from|for|api key|your)\s/i.test(s)) {
+    return true;
+  }
+
+  // API key setup: "XAPIKEY" / "set it up as an"
+  if (/^\w+APIKEY\b/i.test(s) || /\bAPIKEY\b/.test(s)) {
+    return true;
+  }
+
+  // "The nokey tests are tests that..." — test description
+  if (/^the \w+ tests? (is|are) tests? that/i.test(s)) {
+    return true;
+  }
+
+  // "* secret String - Optional" — API param with type annotation
+  if (/^\*\s+\w+\s+(string|number|boolean|object|array|function)\s*-/i.test(s)) {
+    return true;
+  }
+
+  // "- 'none' will set..." / option value descriptions starting with bullet+quote
+  if (/^-\s+['"]/.test(s)) {
+    return true;
+  }
+
+  // "The secret can be any type" / "The secret itself should be..."
+  // Configuration guidance about what values/types a parameter accepts
+  if (/^the (secret|key|password|token) (can|itself|should|must|is)\s/i.test(s)) {
+    return true;
+  }
+
+  // "This can be either a..." — description of parameter values
+  if (/^this can be (either|a|an)\s/i.test(s)) {
+    return true;
+  }
+
+  // "For this reason, the..." — explanatory text
+  if (/^for this reason/i.test(s)) {
+    return true;
+  }
+
+  // "X is a string (utf-8 encoded)..." — type annotations/API docs
+  if (/is a (string|number|boolean|buffer|object|array|function)\s*\(/i.test(lower) && lower.includes("encoded")) {
+    return true;
+  }
+
+  // "The project focuses on providing..." — project mission statements
+  if (/^the project (focuses|aims|seeks|intends)\s/i.test(s)) {
+    return true;
+  }
+
+  // "The server will then check to make sure..." — describing protocol, not implementation
+  if (/^the server will then\s/i.test(s)) {
+    return true;
+  }
+
+  // "As the web moves towards..." — industry trend commentary
+  if (/^as the (web|internet|industry)\s/i.test(s)) {
+    return true;
+  }
+
+  // "Copy and paste..." instruction
+  if (/^copy and paste\s/i.test(s)) {
+    return true;
+  }
+
+  // "- XAPIKEY : Your..." — env var documentation
+  if (/^-\s+\w+APIKEY\s*:/i.test(s)) {
+    return true;
+  }
+
+  // "Your secrets are securely synced" — marketing copy, not verifiable claim
+  if (/^your secrets are\s/i.test(s)) {
+    return true;
+  }
+
+  // "You should rely on..." — recommendation, not claim
+  if (/^you should (rely|use|consider|check)\s/i.test(s)) {
+    return true;
+  }
+
+  // "X disables browsers'..." — describes what a tool does in browser context
+  if (/disables? browsers'/i.test(lower)) {
+    return true;
+  }
+
+  // "- Key and Secret Generation Functions" — section heading in a list
+  if (/^-\s+(key|secret|token|certificate)\s+(and|or)\s/i.test(s) && s.split(/\s+/).length <= 7) {
+    return true;
+  }
+
+  // Error messages: "* message: 'jwt not active'" / "- message: 'X'"
+  if (/^\*?\s*-?\s*message:\s*'/i.test(s)) {
+    return true;
+  }
+
+  // "- false will not set..." / boolean option descriptions
+  if (/^-?\s*(false|true|null|undefined)\s+(will|does|is)\s/i.test(s)) {
+    return true;
+  }
+
+  // "The cookie.X option can also be set to..." — configuration option docs
+  if (/^the (cookie|session|token|header|body)\.\w+ option/i.test(s)) {
+    return true;
+  }
+
+  // "is secure (HTTPS), the SameSite..." — sentence fragment
+  if (/^is (secure|insecure|safe|unsafe)\s*\(/i.test(s)) {
+    return true;
+  }
+
+  // "Any HTTP client (curl, Postman...) can call..." — general knowledge
+  if (/^any (http|web|api)\s+(client|server|request)/i.test(s)) {
+    return true;
+  }
+
+  // "Just remove..." / "You will only need to update..." — instructions
+  if (/^just (remove|add|delete|update|change)\s/i.test(s)) {
+    return true;
+  }
+  if (/^you will (only )?need to (update|change|add|remove)\s/i.test(s)) {
+    return true;
+  }
+
+  // "upgrade-insecure-requests, a directive that..." — explaining what a header does
+  if (/^[\w-]+,\s+a directive that/i.test(s)) {
+    return true;
+  }
+
+  // "HTTP security headers are configured" — auto-discovery inferred claim
+  // Actually this is an inferred claim, not extraction. Skip for now.
+
+  // "X implementation (symmetric and asymmetric)" — already caught above but let's also catch variations
+  if (/^json web token\s/i.test(s)) {
+    return true;
+  }
+
+  // Link/anchor tag references in README setup instructions
+  if (/^-\s+.*<a\s+href=/i.test(s)) {
+    return true;
+  }
+
+  // "Set up X" / "Restrict this key" — setup instructions
+  if (/^(set up|restrict|register|create|configure|install|update)\s+(this|your|the|a|an)\s/i.test(s)) {
+    return true;
+  }
+
   return false;
 }
 

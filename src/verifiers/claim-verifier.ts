@@ -177,6 +177,14 @@ export class ClaimVerifier {
       return 'unverified';
     }
 
+    // Medium confidence with no supporting/contradicting findings and no
+    // positive explanation = verifier checked but found nothing conclusive.
+    // This is "unverified" (we looked, found nothing) not "inconclusive"
+    // (we couldn't look).
+    if (evidence.confidence === 'medium' && evidence.supporting.length === 0 && evidence.contradicting.length === 0) {
+      return 'unverified';
+    }
+
     return 'inconclusive';
   }
 
