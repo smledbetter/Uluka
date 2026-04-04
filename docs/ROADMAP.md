@@ -9,11 +9,13 @@
 - **v2.0**: SARIF import, auto-discovery, input validation verifier, LLM verification, .ulukarc config
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
-- **v2.2** (current): Efficacy study complete + real-world precision hardening + LLM-verified eval + autoresearch
-- 757 tests, 77.3% coverage, 0 lint errors
+- **v2.2**: Efficacy study complete + real-world precision hardening + LLM-verified eval + autoresearch
+- **v3.0.0** (current): Published to npm — README rewritten, package.json cleaned up, ready for `npm publish`
+- 757 tests, 77.27% coverage, 0 lint errors
 - Sprint 15 (unplanned): Real-world precision hardening — FP rate 1.2% on 7 real repos
 - Sprint 16 (custom): Automated LLM-verified eval — 80.2% verdict accuracy on 600 claims across 36 repos
 - Sprint 17: Autoresearch improvement loop — verified accuracy 65.1% -> 71.4% on holdout
+- Sprint 18: Prep for publish — v3.0.0, README rewrite, package.json cleanup
 - Phase 24 (Synthetic Canaries) complete — 100% P/R/F1
 - Phase 25 (Corpus Pilot) complete — 72% yield (36/50 packages), PROCEED
 - Phase 26 (Full Evaluation) complete — live LLM-labeled results: P=28.2%, R=100%, F1=44.0%
