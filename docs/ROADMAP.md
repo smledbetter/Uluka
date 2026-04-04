@@ -9,14 +9,15 @@
 - **v2.0**: SARIF import, auto-discovery, input validation verifier, LLM verification, .ulukarc config
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
-- **v2.2** (current): Efficacy study complete + real-world precision hardening + LLM-verified eval
-- 740 tests, 77.14% coverage, 0 lint errors
+- **v2.2** (current): Efficacy study complete + real-world precision hardening + LLM-verified eval + autoresearch
+- 757 tests, 77.3% coverage, 0 lint errors
 - Sprint 15 (unplanned): Real-world precision hardening — FP rate 1.2% on 7 real repos
 - Sprint 16 (custom): Automated LLM-verified eval — 80.2% verdict accuracy on 600 claims across 36 repos
+- Sprint 17: Autoresearch improvement loop — verified accuracy 65.1% -> 71.4% on holdout
 - Phase 24 (Synthetic Canaries) complete — 100% P/R/F1
 - Phase 25 (Corpus Pilot) complete — 72% yield (36/50 packages), PROCEED
 - Phase 26 (Full Evaluation) complete — live LLM-labeled results: P=28.2%, R=100%, F1=44.0%
-- Phase 27 (Autoresearch) deferred — only 11 usable pairs (need 60)
+- Phase 27 (Autoresearch) DONE — 6 iterations, holdout verified accuracy +6.3pp
 
 ---
 
@@ -122,8 +123,9 @@
 
 **Acceptance**: All hypotheses evaluated. Results document with CIs and baseline comparisons. Ablation reporting complete.
 
-### Phase 27: Autoresearch Improvement Loop (Sprint 14) — DEFERRED
-**Precondition**: Phase 26 corpus ≥60 usable pairs. **NOT MET** (11 usable pairs from 93 packages).
+### ~~Phase 27: Autoresearch Improvement Loop (Sprint 17)~~ — DONE
+**Original precondition**: Phase 26 corpus ≥60 usable pairs (NOT MET for CVE corpus).
+**Adapted**: Used 600 LLM-labeled verdicts from Sprint 16 real-world eval as training data instead.
 
 - **Split corpus** 70/30 before any experiments (holdout locked)
 - **Autoresearch harness** — Agent modifies extractors/verifiers, runs eval on train split, accepts/rejects based on F1
