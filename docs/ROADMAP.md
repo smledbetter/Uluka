@@ -9,11 +9,12 @@
 - **v2.0**: SARIF import, auto-discovery, input validation verifier, LLM verification, .ulukarc config
 - **v2.1**: Cross-file data flow, Python AST, RBAC/rate-limit verifiers, incremental caching, Claude Code hooks
 - **v2.1.1**: All tech debt resolved — template literal taint, 0 lint errors, hook CLI UX
-- **v2.2** (current): Efficacy study in progress
-- 673 tests, 78.88% coverage, 0 lint errors
+- **v2.2** (current): Efficacy study complete
+- 682 tests, 76.38% coverage, 0 lint errors
 - Phase 24 (Synthetic Canaries) complete — 100% P/R/F1
 - Phase 25 (Corpus Pilot) complete — 72% yield (36/50 packages), PROCEED
-- Phase 26 (Full Evaluation) complete — evaluation pipeline with CIs, baselines, ablation
+- Phase 26 (Full Evaluation) complete — live LLM-labeled results: P=28.2%, R=100%, F1=44.0%
+- Phase 27 (Autoresearch) deferred — only 11 usable pairs (need 60)
 
 ---
 
@@ -119,8 +120,8 @@
 
 **Acceptance**: All hypotheses evaluated. Results document with CIs and baseline comparisons. Ablation reporting complete.
 
-### Phase 27: Autoresearch Improvement Loop (Sprint 14) — conditional
-**Precondition**: Phase 26 corpus ≥60 usable pairs.
+### Phase 27: Autoresearch Improvement Loop (Sprint 14) — DEFERRED
+**Precondition**: Phase 26 corpus ≥60 usable pairs. **NOT MET** (11 usable pairs from 93 packages).
 
 - **Split corpus** 70/30 before any experiments (holdout locked)
 - **Autoresearch harness** — Agent modifies extractors/verifiers, runs eval on train split, accepts/rejects based on F1
